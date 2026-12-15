@@ -88,10 +88,29 @@ def findHost() -> Path | None:
 	from linuxPlatform.wine import paths
 
 	assets = paths.resolveWineAssets()
-	if assets is None:
-		return None
-	path = assets.binDir / HOST_NAME
-	return path if path.is_file() else None
+	candidates = [assets.binDir / HOST_NAME] if assets is not None else []
+	# Without the Wine bridge, the package installs the host alone, where the bridge's files would be.
+	from linuxPlatform import installSettings
+
+	if libDir := installSettings.get("LINDA_LIB_DIR"):
+		candidates.append(Path(libDir) / "wine" / "bin" / HOST_NAME)
+	return next((path for path in candidates if path.is_file()), None)
+
+
+def unavailableReason() -> str | None:
+	"""Why Windows speech engines cannot be offered here, in words for the user, or None if they can."""
+	if findHost() is None:
+		# Translators: Shown when Windows speech engines through Wine are turned on, but this
+		# installation of LNVDA was built without the program that runs them.
+		return _("This installation of LNVDA does not include the program that runs Windows speech engines.")
+	from linuxPlatform.wine import setup
+
+	try:
+		setup.resolveRunner(_prefix())
+	except FileNotFoundError:
+		# Translators: Shown when Windows speech engines through Wine are turned on, but Wine is not installed.
+		return _("Wine is not installed. On Ubuntu, install it with: sudo apt install wine")
+	return None
 
 
 def windowsPath(path: str | os.PathLike[str]) -> str:

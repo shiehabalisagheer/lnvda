@@ -1077,7 +1077,14 @@ class SynthesizerSelectionDialog(SettingsDialog):
 		self.updateSynthesizerList()
 
 	def onWineChanged(self, evt):
-		config.conf["speech"]["windowsEnginesThroughWine"] = self.wineCheckBox.IsChecked()
+		checked = self.wineCheckBox.IsChecked()
+		config.conf["speech"]["windowsEnginesThroughWine"] = checked
+		if checked:
+			from linuxPlatform import vocalizerWine
+
+			if reason := vocalizerWine.unavailableReason():
+				# Translators: The title of the message that says why Windows speech engines cannot be offered.
+				gui.messageBox(reason, _("Windows speech engines"), wx.OK | wx.ICON_WARNING, self)
 		self.updateSynthesizerList()
 
 	def onCancel(self, evt):

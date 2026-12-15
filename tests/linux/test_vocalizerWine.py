@@ -239,3 +239,35 @@ def test_theEngineSpeaksThroughWine(tmp_path: Path, engine: dict[str, str]):
 	assert value["during"] == [[150]]
 	assert value["stoppedAfter"] == 1
 	assert value["offAgain"] is False
+
+
+def test_theInstalledHostAndAMissingWine(tmp_path: Path):
+	"""Without the Wine bridge the package puts the host where the bridge's files would be, and with no
+	Wine the setting says so instead of offering nothing."""
+	libDir = tmp_path / "lib"
+	(libDir / "wine" / "bin").mkdir(parents=True)
+	(libDir / "wine" / "bin" / "linda_ve_host64.exe").write_bytes(b"MZ")
+	noWine = tmp_path / "bin"
+	noWine.mkdir()
+	done = harness.runChild(
+		tmp_path,
+		"""
+		from linuxPlatform import vocalizerWine
+
+		result = {"host": str(vocalizerWine.findHost()), "reason": vocalizerWine.unavailableReason()}
+		""",
+		env={
+			"LINDA_VE_HOST": "",
+			"LINDA_WINE_DIR": str(tmp_path / "none"),
+			"LINDA_WINE_BIN_DIR": "",
+			"LINDA_LIB_DIR": str(libDir),
+			"LINDA_VE_WINEPREFIX": str(tmp_path / "prefix"),
+			"WINELOADER": "",
+			"PATH": str(noWine),
+		},
+	)
+	done.assertClean()
+	assert done.value == {
+		"host": str(libDir / "wine" / "bin" / "linda_ve_host64.exe"),
+		"reason": "Wine is not installed. On Ubuntu, install it with: sudo apt install wine",
+	}
