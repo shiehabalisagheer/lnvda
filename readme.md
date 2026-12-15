@@ -57,12 +57,30 @@ What does not work yet:
 * The accessibility bus, which is the package `at-spi2-core` nearly everywhere and is usually installed already.
 * The Nix package manager with flakes switched on. Nix is how Linda is built and delivered on every distribution for now. It installs beside your distribution's own packages and changes none of them.
 
+## Installing LNVDA on Ubuntu with one script
+
+On Ubuntu 24.04 LTS or later, `packaging/ubuntu/install-lnvda.sh` does the steps below for you: it installs what Nix needs, the accessibility bus and PipeWire from Ubuntu, Nix itself if it is not there, LNVDA in your Nix profile, and linda-keyd for a Wayland session.
+Run it as yourself, not with sudo; it asks for your password when a step needs it.
+The first install compiles parts of LNVDA, which takes around twenty minutes and several gigabytes of disk, and is silent while it works.
+
+```
+curl -fLO https://raw.githubusercontent.com/shiehabalisagheer/lnvda/main/packaging/ubuntu/install-lnvda.sh
+```
+
+```
+bash install-lnvda.sh --ocr --autostart
+```
+
+`--ocr` also installs Tesseract with English and Arabic, for OCR; `--wine` also installs Wine, for a Windows speech engine such as Vocalizer Expressive, which stays off until you turn it on in Select Synthesizer; and `--autostart` starts LNVDA when you sign in.
+Leave out any of the three that you do not want. Running the script again brings LNVDA up to date.
+Afterwards, sign out and in again once, and start LNVDA with the command `linda`.
+
 ## Try it
 
 With the requirements in place, one command fetches, builds and starts Linda.
 
 ```
-nix run github:Mudb0y/linda
+nix run github:shiehabalisagheer/lnvda
 ```
 
 There is no ready-made download yet, so the first start compiles parts of Linda on your machine.
@@ -117,7 +135,7 @@ On NixOS, `services.brltty.enable = true;` runs BRLTTY and makes the group inste
 
 ### NixOS
 
-Nothing needs installing to try it in an X11 session: `nix run github:Mudb0y/linda` is enough once flakes are on.
+Nothing needs installing to try it in an X11 session: `nix run github:shiehabalisagheer/lnvda` is enough once flakes are on.
 
 Your configuration needs the accessibility bus and PipeWire.
 
@@ -139,7 +157,7 @@ If your system is configured by a flake, `/etc/nixos/flake.nix`, add Linda to it
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    linda.url = "github:Mudb0y/linda";
+    linda.url = "github:shiehabalisagheer/lnvda";
   };
 
   outputs = { nixpkgs, linda, ... }: {
@@ -164,7 +182,7 @@ If your system is configured by `/etc/nixos/configuration.nix` alone, put this i
 ```nix
 { pkgs, ... }:
 let
-  linda = builtins.getFlake "github:Mudb0y/linda";
+  linda = builtins.getFlake "github:shiehabalisagheer/lnvda";
 in
 {
   imports = [ linda.nixosModules.linda-keyd ];
@@ -287,7 +305,7 @@ Each package but the ARM one for Arch Linux, for which Arch Linux publishes no i
 On Debian and Ubuntu, this downloads the package into the folder you are in, since apt cannot install from a web address.
 
 ```
-curl -fLO https://github.com/Mudb0y/linda/releases/download/linda-keyd/linda-keyd_amd64.deb
+curl -fLO https://github.com/shiehabalisagheer/lnvda/releases/download/linda-keyd/linda-keyd_amd64.deb
 ```
 
 This installs it, makes the helper's system user, loads the kernel's virtual keyboard module, and starts the service now and at every boot, as Debian does with a service a package installs.
@@ -299,13 +317,13 @@ sudo apt install ./linda-keyd_amd64.deb
 On Fedora, this downloads and installs the package, makes the helper's system user, installs the SELinux policy module for `/dev/uinput`, reloads polkit, and loads the kernel's virtual keyboard module. The packages are not signed until there is a package repository for them, and Fedora 45 refuses a package without a signature unless `--no-gpgchecks` is given.
 
 ```
-sudo dnf install --no-gpgchecks https://github.com/Mudb0y/linda/releases/download/linda-keyd/linda-keyd.x86_64.rpm
+sudo dnf install --no-gpgchecks https://github.com/shiehabalisagheer/lnvda/releases/download/linda-keyd/linda-keyd.x86_64.rpm
 ```
 
 On Arch Linux, this downloads the package into the folder you are in, since pacman takes a package without a signature only from a file.
 
 ```
-curl -fLO https://github.com/Mudb0y/linda/releases/download/linda-keyd/linda-keyd-x86_64.pkg.tar.zst
+curl -fLO https://github.com/shiehabalisagheer/lnvda/releases/download/linda-keyd/linda-keyd-x86_64.pkg.tar.zst
 ```
 
 This installs it, makes the helper's system user and loads the kernel's virtual keyboard module.
@@ -340,11 +358,11 @@ Where the distribution's own Rust is older than 1.89, as Debian 13's is, [rustup
 Fetch the source and go into it.
 
 ```
-git clone https://github.com/Mudb0y/linda
+git clone https://github.com/shiehabalisagheer/lnvda
 ```
 
 ```
-cd linda
+cd lnvda
 ```
 
 Set up a build of the libraries and the helper alone, with the files that run it as a system service. The prefix is `/usr` because polkit reads the helper's action only from there.
@@ -473,7 +491,7 @@ The `allowedGroup` setting above narrows it to the members of one group.
 
 This is what to run and listen for when you try Linda on a Wayland desktop and report how it went.
 
-In a terminal of the Wayland session, this prints what Linda knows of the session and exits. With `nix run` it is `nix run github:Mudb0y/linda -- --session-report`.
+In a terminal of the Wayland session, this prints what Linda knows of the session and exits. With `nix run` it is `nix run github:shiehabalisagheer/lnvda -- --session-report`.
 
 ```
 linda --session-report
@@ -524,7 +542,7 @@ export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
 This puts the `linda` command in your Nix profile, so that `linda` starts it from then on.
 
 ```
-nix profile install github:Mudb0y/linda
+nix profile install github:shiehabalisagheer/lnvda
 ```
 
 This brings it up to date later.
@@ -568,8 +586,8 @@ automatically restarts if the reader crashes.
 ## When something goes wrong
 
 * Linda went quiet or stopped answering: start it again. The new copy replaces the old one within a few seconds.
-* Linda will not start since you changed a setting or added an add-on: start it on a fresh settings folder with `linda -c ~/linda-fresh-settings`, or without add-ons with `linda --disable-addons`. With `nix run`, options go after two dashes, as in `nix run github:Mudb0y/linda -- --disable-addons`.
-* There is no speech at all: check PipeWire as above, then try `linda say "Hello"`, which prints one line saying what it did or what failed. With `nix run` that is `nix run github:Mudb0y/linda -- say "Hello"`.
+* Linda will not start since you changed a setting or added an add-on: start it on a fresh settings folder with `linda -c ~/linda-fresh-settings`, or without add-ons with `linda --disable-addons`. With `nix run`, options go after two dashes, as in `nix run github:shiehabalisagheer/lnvda -- --disable-addons`.
+* There is no speech at all: check PipeWire as above, then try `linda say "Hello"`, which prints one line saying what it did or what failed. With `nix run` that is `nix run github:shiehabalisagheer/lnvda -- say "Hello"`.
 * A program is not read: restart that program while Linda runs, or set the variables above.
 * The screen reader's keys do nothing: run `linda --session-report`, which says what kind of session Linda finds and whether linda-keyd is there. In a Wayland session, check that linda-keyd runs with `systemctl is-active linda-keyd`.
 * Typing stopped reaching programs: hold Backspace, Escape and Enter together, as under "The emergency chord".
