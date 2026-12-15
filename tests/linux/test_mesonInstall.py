@@ -149,6 +149,13 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 		f"{PREFIX}/share/man/man1/linda-say.1",
 		*(f"{installed.libDir}/linda/{name}" for name in LIBRARIES),
 		f"{PREFIX}/libexec/linda/linda-keyd",
+		# With the prefix /usr, what lets Linda speak on GDM's login screen, where polkit and GDM look.
+		"/usr/lib/systemd/user/linda-gdm.service",
+		"/usr/lib/systemd/user/gnome-session@gnome-login.target.d/50-linda.conf",
+		"/usr/share/gdm/greeter/autostart/linda-gdm.desktop",
+		"/usr/share/polkit-1/actions/io.github.mudb0y.linda.gdm.policy",
+		"/usr/lib/linda-gdm/launch.py",
+		"/usr/lib/linda-gdm/linda-set-gdm-autostart",
 	}
 	found = set()
 	appDir = installed.appDir
