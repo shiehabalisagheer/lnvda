@@ -1,6 +1,6 @@
 """The Linux side of screenBitmap.ScreenBitmap, whose capture goes through GDI: the screen's pixels as
 the X server gives them, and in a GNOME Wayland session the pixel under the pointer as Linda's GNOME Shell
-extension gives it."""
+extension gives it, and an area for OCR as the desktop's screenshot portal gives it."""
 
 import ctypes
 import threading
@@ -138,8 +138,11 @@ class ScreenBitmap:
 		lies past the screen's edges is black.
 
 		This may be called from any thread. It reads the screen on a connection of its own, so that a
-		large area does not hold up the pointer, whose connection this is not.
+		large area does not hold up the pointer, whose connection this is not. In a GNOME Wayland session
+		it asks the screenshot portal (screenshotPortal), x, y, w and h being the desktop's logical pixels.
 		"""
+		if displayServer.isWayland():
+			return self._portalPixels(x, y, w, h)
 		from Xlib import X
 
 		left, top = max(x, 0), max(y, 0)
@@ -165,6 +168,20 @@ class ScreenBitmap:
 				data[start : start + width * 4] = image[row * width * 4 : (row + 1) * width * 4]
 		if (self.width, self.height) != (w, h):
 			data = _scale(data, w, h, self.width, self.height)
+		return ((PixelQuad * self.width) * self.height).from_buffer_copy(data)
+
+	def _portalPixels(self, x: int, y: int, w: int, h: int) -> ctypes.Array:
+		from linuxPlatform import screenshotPortal
+
+		if displayServer.compositor() != "gnome":
+			raise NoLinuxImplementation("screen capture", "this is a Wayland session")
+		try:
+			shot = screenshotPortal.take()
+		except screenshotPortal.NotAvailable as e:
+			raise NoLinuxImplementation("screen capture", str(e)) from None
+		data, width, height = shot.crop(x, y, w, h)
+		if (self.width, self.height) != (width, height):
+			data = _scale(data, width, height, self.width, self.height)
 		return ((PixelQuad * self.width) * self.height).from_buffer_copy(data)
 
 

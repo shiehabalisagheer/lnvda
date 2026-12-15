@@ -28,7 +28,8 @@ class Feature(Enum):
 	#: Moving the pointer to the navigator object and the navigator object to the pointer, which in a
 	#: Wayland session needs Linda's GNOME Shell extension to say where windows and the pointer are.
 	POINTER_PLACE = auto()
-	#: OCR, which reads the screen from the X server at the places AT-SPI gives.
+	#: OCR, which reads the screen from the X server at the places AT-SPI gives, and in a GNOME Wayland
+	#: session from the screenshot portal at the places Linda's GNOME Shell extension finds.
 	CONTENT_RECOGNITION = auto()
 
 
@@ -44,6 +45,12 @@ _WAYLAND_UNSUPPORTED: frozenset[Feature] = frozenset(
 		Feature.CONTENT_RECOGNITION,
 	},
 )
+#: GNOME, whose screenshot portal gives OCR the screen, and whose windows Linda's GNOME Shell extension
+#: places on it. Only a session whose keys and windows are Wayland's: under Xwayland alone the X path
+#: would read an X screen that is not the desktop's.
+_GNOME_WAYLAND = displayServer.isWayland() and displayServer.compositor() == "gnome"
+if _GNOME_WAYLAND:
+	_WAYLAND_UNSUPPORTED = _WAYLAND_UNSUPPORTED - {Feature.CONTENT_RECOGNITION}
 WAYLAND_UNAVAILABLE_MESSAGE = "Not available in this Wayland session."
 UNAVAILABLE_MESSAGE = WAYLAND_UNAVAILABLE_MESSAGE
 _UNSUPPORTED: frozenset[Feature] = _WAYLAND_UNSUPPORTED if displayServer.saysWayland() else frozenset()

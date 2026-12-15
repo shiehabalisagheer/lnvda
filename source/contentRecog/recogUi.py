@@ -303,6 +303,22 @@ def recognizeNavigatorObject(recognizer: ContentRecognizer):
 		return
 	if not recognizer.validateCaptureBounds(nav.location):
 		return
+	from linuxPlatform import pointer as _linuxPointer
+
+	try:
+		# In a Wayland session an object's place is its window's; the screen's is found through Linda's
+		# GNOME Shell extension. On X the two are the same.
+		left, top = _linuxPointer.navigatorScreenPoint(nav, left, top)
+	except LookupError as e:
+		log.debugWarning(f"No place on the screen for the navigator object: {e}")
+		import platformFeatures
+		from linuxPlatform import shellWindows
+
+		if not shellWindows.isAvailable():
+			ui.message(platformFeatures.GNOME_EXTENSION_MESSAGE)
+		else:
+			ui.message(notVisibleMsg)
+		return
 	try:
 		imgInfo = RecogImageInfo.createFromRecognizer(left, top, width, height, recognizer)
 	except ValueError:

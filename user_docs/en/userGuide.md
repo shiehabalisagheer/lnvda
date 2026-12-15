@@ -1764,13 +1764,18 @@ NVDA can use this to recognize text from images or inaccessible applications.
 Tesseract is not part of NVDA: install it with your distribution's package manager, for example `sudo dnf install tesseract` on Fedora or `sudo apt install tesseract-ocr` on Debian and Ubuntu.
 
 You can set the language to use for text recognition in the [Tesseract OCR category](#Win10OcrSettings) of the [NVDA Settings](#NVDASettings) dialog.
-Additional languages are separate packages, such as `tesseract-langpack-fra` on Fedora or `tesseract-ocr-fra` on Debian and Ubuntu for French.
+Additional languages are separate packages, such as `tesseract-langpack-fra` on Fedora or `tesseract-ocr-fra` on Debian and Ubuntu for French, or `tesseract-langpack-ara` and `tesseract-ocr-ara` for Arabic.
+When NVDA's language has Tesseract data, recognition uses it until you choose another, so with NVDA in Arabic and the Arabic data installed, text is recognized as Arabic.
+Small Arabic text on the screen may come out with a letter's dots misread, such as ت for ن; larger text, or the screen zoomed in, reads better.
 
 When you want to monitor constantly changing content, such as when watching a video with subtitles, you can optionally enable automatic refresh of the recognized content.
 This can also be done in the [Tesseract OCR category](#Win10OcrSettings) of the [NVDA Settings](#NVDASettings) dialog.
 
 Recognition reads what is on the screen, so the content must be visible and not covered by another window.
-It is only available in X11 sessions, and can be used while [Screen Curtain](#VisionScreenCurtain) is enabled.
+It is available in X11 sessions, where it can be used while [Screen Curtain](#VisionScreenCurtain) is enabled, and in GNOME's Wayland session, the one Ubuntu and Fedora start.
+In GNOME's Wayland session the screen is read through the desktop's screenshot portal, which GNOME provides, and the navigator object is found on the screen through NVDA's GNOME Shell extension, which must be installed and enabled.
+Each recognition takes a screenshot of the whole desktop and removes its file once it is read.
+Other Wayland sessions let no program read the screen, so recognition is not available there.
 On screens whose contents are scaled up, such as with `GDK_SCALE=2`, the area that is recognized may not be the one of the navigator object.
 
 If Tesseract is not installed, or has no language data, NVDA says so when you press the recognition command, and the Tesseract OCR category of the settings dialog says so too.

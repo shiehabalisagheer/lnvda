@@ -36,7 +36,7 @@ What works today in an X11 session:
 * Scripts that speak through Orca keep working: while Linda runs it answers `PresentMessage` on `org.gnome.Orca.Service`.
 * `linda say`, which speaks one sentence from the command line and exits.
 * Braille displays, through BRLTTY.
-* OCR (`Linda+r`) with Tesseract, in place of Windows OCR, to read text in images and inaccessible programs. It needs Tesseract installed, as under "What you need".
+* OCR (`Linda+r`) with Tesseract, in place of Windows OCR, to read text in images and inaccessible programs, Arabic among its languages. It needs Tesseract installed, as under "What you need". In GNOME's Wayland session it reads the screen through GNOME's screenshot portal and needs the GNOME Shell extension; other Wayland sessions let no program read the screen.
 * Remote Access: controlling one computer from another through a relay server, with NVDA on Windows at the other end too.
 * MATE's screen locker: Linda says that the screen is locked, reads only the unlock prompt, and speaks none of the password.
 
