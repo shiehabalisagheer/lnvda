@@ -1057,7 +1057,7 @@ class _BrowseRigHarness:
 		self.launch = desktop.startNVDA(webSession.BROWSE_CONFIG, env=env)
 		deadline = time.monotonic() + STARTUP_TIMEOUT
 		while not self.infoFile.is_file():
-			assert time.monotonic() < deadline, "Linda did not write wine-bridge.json"
+			assert time.monotonic() < deadline, "LNVDA did not write wine-bridge.json"
 			time.sleep(0.05)
 		if desktop.standIn is not None:
 			desktop.standIn.waitFor(lambda: desktop.standIn.capturing, 10.0)

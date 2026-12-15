@@ -145,7 +145,7 @@ def test_voiceSettingsSpeakEachControlAndItsChanges(desktop: DesktopSession, tmp
 	mark = step(
 		desktop,
 		"Insert+control+v",
-		"Linda Settings: Speech (normal configuration) dialog",
+		"LNVDA Settings: Speech (normal configuration) dialog",
 		"Synthesizer grouping",
 		"Synthesizer edit read only Voiced transcript (testing)",
 	)
@@ -182,7 +182,7 @@ def test_voiceSettingsSpeakEachControlAndItsChanges(desktop: DesktopSession, tmp
 def test_welcomeDialogOfAFirstStartSetsUpTheKeyboard(desktop: DesktopSession, tmp_path: Path):
 	config = sessionConfig(tmp_path / "config", drop=("showWelcomeDialogAtStartup", "NVDAModifierKeys"))
 	nvda = start(desktop, config)
-	welcome = "Welcome to Linda dialog Welcome to Linda! Most commands for controlling Linda require you…"
+	welcome = "Welcome to LNVDA dialog Welcome to LNVDA! Most commands for controlling LNVDA require you…"
 	desktop.expect(
 		welcome,
 		"Options grouping",
@@ -191,15 +191,15 @@ def test_welcomeDialogOfAFirstStartSetsUpTheKeyboard(desktop: DesktopSession, tm
 		timeout=STARTUP_BOUND,
 	)
 	spoken = desktop.spokenSince(0)
-	texts = [text for text in spoken if text.startswith("Welcome to Linda dialog")]
+	texts = [text for text in spoken if text.startswith("Welcome to LNVDA dialog")]
 	assert len(texts) == 1, spoken
-	assert texts[0].endswith("access other Linda functions."), texts[0]
+	assert texts[0].endswith("access other LNVDA functions."), texts[0]
 
 	step(desktop, "Down", "laptop")
 	# Enter in the open list chooses from it, and leaves the dialog open.
 	step(desktop, "alt+Down", "laptop 2 of 2")
 	step(desktop, "Return", "Keyboard layout: combo box laptop collapsed Alt plus K")
-	step(desktop, "Tab", "Use Caps Lock as a Linda modifier key check box not checked Alt plus U")
+	step(desktop, "Tab", "Use Caps Lock as an LNVDA modifier key check box not checked Alt plus U")
 	step(desktop, "space", "checked")
 	step(desktop, "shift+Tab", "Keyboard layout: combo box laptop collapsed Alt plus K")
 	# Enter on the closed list presses OK, as on Windows.
@@ -216,14 +216,14 @@ def test_startAfterSignInIsOfferedAndSaysWhyThisCopyCannot(desktop: DesktopSessi
 	config = sessionConfig(tmp_path / "config", drop=("showWelcomeDialogAtStartup",))
 	autostart = tmp_path / "xdgConfig" / "autostart"
 	nvda = start(desktop, config, env={"XDG_CONFIG_HOME": str(tmp_path / "xdgConfig")})
-	desktop.expect("Welcome to Linda dialog…", "Keyboard layout: combo box…", since=0, timeout=STARTUP_BOUND)
-	step(desktop, "Tab", "Use Caps Lock as a Linda modifier key check box…")
-	step(desktop, "Tab", "Start Linda after I sign in check box not checked Alt plus A")
+	desktop.expect("Welcome to LNVDA dialog…", "Keyboard layout: combo box…", since=0, timeout=STARTUP_BOUND)
+	step(desktop, "Tab", "Use Caps Lock as an LNVDA modifier key check box…")
+	step(desktop, "Tab", "Start LNVDA after I sign in check box not checked Alt plus A")
 	step(desktop, "space", "checked")
 	step(
 		desktop,
 		"Return",
-		"Start after sign-in dialog Linda cannot start after you sign in, because this copy…",
+		"Start after sign-in dialog LNVDA cannot start after you sign in, because this copy…",
 		"OK button Alt plus O",
 	)
 	(said,) = [text for text in desktop.spokenSince(0) if text.startswith("Start after sign-in dialog")]
@@ -243,9 +243,9 @@ def test_startAfterSignInIsOfferedAndSaysWhyThisCopyCannot(desktop: DesktopSessi
 		mark = desktop.mark()
 		desktop.press("Tab")
 		time.sleep(SETTLE)
-		if any(text.startswith("Start Linda after I sign in") for text in desktop.spokenSince(mark)):
+		if any(text.startswith("Start LNVDA after I sign in") for text in desktop.spokenSince(mark)):
 			break
-	desktop.expect("Start Linda after I sign in check box not checked Alt plus A", since=mark)
+	desktop.expect("Start LNVDA after I sign in check box not checked Alt plus A", since=mark)
 	step(desktop, "Escape", *AT_START)
 	desktop.close()
 	assertExitedCleanly(nvda)
@@ -299,7 +299,7 @@ def test_inputGesturesAreReadAndChangedFromTheKeyboard(desktop: DesktopSession):
 	step(desktop, "Right", "expanded")
 	step(desktop, "Down", "level 3 shift plus f 12 (keyboard, all layouts) 1 of 3")
 	# The item that takes its place is read.
-	step(desktop, "Delete", "Linda plus numpad 5 (keyboard, all layouts) 1 of 2…")
+	step(desktop, "Delete", "LNVDA plus numpad 5 (keyboard, all layouts) 1 of 2…")
 	step(desktop, "alt+o", *AT_START)
 	mark = desktop.mark()
 	desktop.press("shift+F12")
@@ -316,7 +316,7 @@ def test_logViewerOpensAtOnceOnABigLogAndIsReadByLine(desktop: DesktopSession):
 	step(desktop, "Insert+n", "Preferences sub Menu P 1 of 9")
 	step(desktop, "t", "View log L 1 of …")
 	started = time.monotonic()
-	step(desktop, "l", "Linda Log Viewer", "edit read only…", timeout=60)
+	step(desktop, "l", "LNVDA Log Viewer", "edit read only…", timeout=60)
 	elapsed = time.monotonic() - started
 	assert elapsed < 3, f"the log viewer took {elapsed:.1f} s to open"
 	# It holds the end of the log, from the start of a line.
@@ -344,7 +344,7 @@ def test_brailleViewerOpensAndClosesFromTheToolsMenu(desktop: DesktopSession):
 		step(desktop, "t", "View log L 1 of …")
 		desktop.press("b")
 		deadline = time.monotonic() + 5
-		while ("Linda Braille Viewer" in desktopSession.topLevelNames()) != shown:
+		while ("LNVDA Braille Viewer" in desktopSession.topLevelNames()) != shown:
 			assert time.monotonic() < deadline, (
 				f"the braille viewer was {'not ' if shown else ''}shown\n{nvda.describe()}"
 			)
@@ -370,7 +370,7 @@ def test_categoriesAreFoundByFirstLetters(desktop: DesktopSession, tmp_path: Pat
 	step(
 		desktop,
 		"Return",
-		"Linda Settings: General (normal configuration) dialog",
+		"LNVDA Settings: General (normal configuration) dialog",
 		"Categories: list",
 		f"General 1 of {count}",
 	)
@@ -483,7 +483,7 @@ def test_settingsDialogFromTheMenuChangesTheNvdaKeysAndLayout(desktop: DesktopSe
 	mark = step(
 		desktop,
 		"Return",
-		"Linda Settings: General (normal configuration) dialog",
+		"LNVDA Settings: General (normal configuration) dialog",
 		# The list is spoken before the item it has selected, as on Windows.
 		"Categories: list",
 		"General 1 of 19",
@@ -503,7 +503,7 @@ def test_settingsDialogFromTheMenuChangesTheNvdaKeysAndLayout(desktop: DesktopSe
 	downToKeyboard(desktop)
 	# Applied, and kept although the dialog was then cancelled.
 	step(desktop, "Tab", "Keyboard layout: combo box laptop collapsed Alt plus K")
-	step(desktop, "Tab", "Select Linda Modifier Keys list", "caps lock check box not checked 1 of 3")
+	step(desktop, "Tab", "Select LNVDA Modifier Keys list", "caps lock check box not checked 1 of 3")
 	step(desktop, "space", "checked")
 	# The check box for first-letter navigation in lists and trees (issue 130), on by default; its
 	# mnemonic toggles it, as on Windows.

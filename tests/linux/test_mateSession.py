@@ -109,7 +109,7 @@ def assertInitializationEndsOnceLindaIsUp(session: MateSession) -> None:
 	ended = session.waitForPhase("INITIALIZATION", "ending", PHASE_TIMEOUT + STARTUP_BOUND)
 	assertRegistered(linda)
 	# Linda registers as it says its first words, and the phase ends with that.
-	assert abs(ended - spoke) < 5, f"the phase ended {ended - spoke:.1f} s after Linda spoke\n{session.log()}"
+	assert abs(ended - spoke) < 5, f"the phase ended {ended - spoke:.1f} s after LNVDA spoke\n{session.log()}"
 	assert ended - linda.started < PHASE_TIMEOUT / 2, session.log()
 	assert not managerSaid(session, NOT_REGISTERED), session.log()
 	# Before the window manager, which the rest of the desktop follows.
@@ -166,7 +166,7 @@ def test_logoutEndsLindaWithItsSettingsSaved(session: MateSession):
 	assert linda.waitForExit(EXIT_BOUND) == 0, linda.describe()
 	exited = time.monotonic()
 	assertEndsPromptly(session, asked)
-	assert exited - asked < 10, f"Linda took {exited - asked:.1f} s to exit\n{linda.describe()}"
+	assert exited - asked < 10, f"LNVDA took {exited - asked:.1f} s to exit\n{linda.describe()}"
 	assert changed is None and savedSetting(session) is not None, "the setting the key changed was not saved"
 	log = linda.text("nvda.log")
 	for said in ("asked whether the session may end", "the session is ending", "NVDA exit"):
@@ -418,7 +418,7 @@ def test_registeredLindaStartsOnceInTheInitializationPhase(session: MateSession,
 	spoke = linda.started + linda.waitForSpeech(SENTENCE, STARTUP_BOUND)
 	ended = session.waitForPhase("INITIALIZATION", "ending", PHASE_TIMEOUT + STARTUP_BOUND)
 	assert session.phaseTime("INITIALIZATION") <= linda.started <= ended, session.log()
-	assert abs(ended - spoke) < 5, f"the phase ended {ended - spoke:.1f} s after Linda spoke\n{session.log()}"
+	assert abs(ended - spoke) < 5, f"the phase ended {ended - spoke:.1f} s after LNVDA spoke\n{session.log()}"
 	assertRegistered(linda)
 	time.sleep(max(0, session.waitForPhase("RUNNING") + SECOND_COPY_WAIT - time.monotonic()))
 	assert len(session.runs()) == 1, session.log()

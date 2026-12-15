@@ -30,7 +30,7 @@ from waylandSession import WINDOW_TITLE, typeInto
 
 #: The line as the source has it, and as Linda says it.
 LINE = "NVDA's idea of the keyboard layout differs from the desktop's"
-SAID = LINE.replace("NVDA", "Linda")
+SAID = LINE.replace("NVDA", "LNVDA")
 #: The count-only record said with it, which holds nothing but numbers besides its words.
 RECORD = re.compile(
 	r"Keyboard layout: (\d+) of the last (\d+) characters typed differed from NVDA's layout; "

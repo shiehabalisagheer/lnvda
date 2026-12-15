@@ -36,7 +36,7 @@ CAPTURE_BOUND = 10.0
 GTK = ("gtkFixture", "Fixture window")
 AT_START = ("Fixture window", "Press me button Does nothing Alt plus P")
 NO_HELPER = (
-	"Linda cannot take keys in this Wayland session until linda-keyd runs. It reads the screen "
+	"LNVDA cannot take keys in this Wayland session until linda-keyd runs. It reads the screen "
 	"meanwhile. The readme says how to install linda-keyd."
 )
 HINT = "If typing stops reaching programs, hold Backspace, Escape and Enter together."

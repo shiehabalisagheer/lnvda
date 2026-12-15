@@ -546,7 +546,7 @@ def test_radioButtonsAreCountedInTheOrderTheyAreSeen(
 ) -> None:
 	reader = startReader(desktop, tmp_path, socketDir, program)
 	radios = reader.command(f"radios {PROGRAMS[program][0]}")["radios"]
-	print(f"{sessionName()}: {program} through Linda: {json.dumps(radios)}")
+	print(f"{sessionName()}: {program} through LNVDA: {json.dumps(radios)}")
 	assert sorted(radios) == sorted(RADIOS), radios
 	assert [radios[name]["place"] for name in RADIOS] == [[1, 3], [2, 3], [3, 3]], radios
 	assertInOrder({name: entry["location"] for name, entry in radios.items()})

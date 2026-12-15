@@ -293,7 +293,7 @@ def main() -> NoReturn:
 						break
 					time.sleep(singleInstance._POLL_INTERVAL)
 				if outcome != controlSocket.ANSWERED:
-					_fail(f"could not install {absPath} in running Linda ({outcome})")
+					_fail(f"could not install {absPath} in running LNVDA ({outcome})")
 			for url in remoteUrls:
 				outcome = controlSocket.UNREACHABLE
 				while time.monotonic() < deadline:
@@ -302,7 +302,7 @@ def main() -> NoReturn:
 						break
 					time.sleep(singleInstance._POLL_INTERVAL)
 				if outcome != controlSocket.ANSWERED:
-					_fail(f"could not open Remote Access URL in running Linda ({outcome})")
+					_fail(f"could not open Remote Access URL in running LNVDA ({outcome})")
 			sys.exit(0)
 	if isAlreadyRunning and not appArgs.easeOfAccess:
 		if appArgs.check_running:
@@ -330,7 +330,7 @@ def main() -> NoReturn:
 	if session.greeterActiveForOtherUser():
 		_tell(
 			"another user's display manager greeter is active on seat0; "
-			"run Linda as the greeter user inside the greeter session",
+			"run LNVDA as the greeter user inside the greeter session",
 		)
 		sys.exit(0)
 	# Before anything else can fail: a copy killed with the screen curtain on, its guard with it, left

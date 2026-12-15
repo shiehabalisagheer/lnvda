@@ -49,7 +49,7 @@ def missingVariables() -> str | None:
 	if not Path(os.environ.get("LINDA_PWSINK_LIB", "")).is_file():
 		missing.append("set LINDA_PWSINK_LIB to the built libpwsink.so")
 	if monitorProgram() is None:
-		missing.append("put Linda's pwmon on PATH or set LINDA_PWMON to its executable")
+		missing.append("put LNVDA's pwmon on PATH or set LINDA_PWMON to its executable")
 	if not missing:
 		return None
 	return "PipeWire fixture needs these dependencies: " + "; ".join(missing)
@@ -309,7 +309,7 @@ class Monitor:
 		self.raw = fixture.workDir / f"monitor-{sink}-{time.monotonic_ns()}.raw"
 		program = monitorProgram()
 		if program is None:
-			pytest.fail("cannot find Linda's pwmon on PATH or through LINDA_PWMON", pytrace=False)
+			pytest.fail("cannot find LNVDA's pwmon on PATH or through LINDA_PWMON", pytrace=False)
 		args = [program, sink, "--raw", str(self.raw)]
 		if passive:
 			args.append("--passive")

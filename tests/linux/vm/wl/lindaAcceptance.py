@@ -63,8 +63,8 @@ MARKER = "kqzmxjwv"
 
 #: What Linda says, as the synthesizer is given it: the source's NVDA is spoken as Linda. A text ending
 #: in PREFIX_MARK need only start a speak record.
-NO_HELPER = "Linda cannot take keys in this Wayland session until linda-keyd runs\N{HORIZONTAL ELLIPSIS}"
-HAS_KEYBOARD = "Linda has the keyboard"
+NO_HELPER = "LNVDA cannot take keys in this Wayland session until linda-keyd runs\N{HORIZONTAL ELLIPSIS}"
+HAS_KEYBOARD = "LNVDA has the keyboard"
 HINT = "If typing stops reaching programs, hold Backspace, Escape and Enter together."
 #: What Linda logs when linda-keyd's light probe shows the desktop reads its keyboard, which comes before
 #: Linda takes the keyboard and so before the hint would be said.
@@ -77,9 +77,9 @@ def hintsExpected(ground) -> int:
 	return 0 if ground.lindaLogRecords(PROBE_PROVED) else 1
 
 
-LOST = "Linda has lost the keyboard and takes it again as soon as linda-keyd lets it."
-LET_GO = "Linda has let go of the keyboard and has no keys now.\N{HORIZONTAL ELLIPSIS}"
-UNHEARD = "Linda cannot hear one of the keyboards, so its keys reach programs without Linda."
+LOST = "LNVDA has lost the keyboard and takes it again as soon as linda-keyd lets it."
+LET_GO = "LNVDA has let go of the keyboard and has no keys now.\N{HORIZONTAL ELLIPSIS}"
+UNHEARD = "LNVDA cannot hear one of the keyboards, so its keys reach programs without LNVDA."
 #: What Linda logs on the Wayland route with no helper holding the keyboard.
 WITHOUT_KEYS = "NVDA has no keys in this Wayland session"
 LAYOUT_LOG = "Keyboard layout from gnome: "
@@ -114,7 +114,7 @@ def saidOnce(ground: "Ground", since: "Mark", expected: str, timeout: float = 10
 	at = ground.waitForSpeech(expected, since, timeout)
 	ground.settle(ONCE)
 	count = saidCount(ground, since, expected)
-	assert count == 1, f"Linda said {expected!r} {count} times: {said(ground, since)}"
+	assert count == 1, f"LNVDA said {expected!r} {count} times: {said(ground, since)}"
 	return at
 
 
@@ -185,7 +185,7 @@ def assertNoXConnection(ground: "Ground", pid: int, when: str) -> dict:
 	"""Experiment E8: Linda's processes hold no connection to an X socket, though Xwayland runs."""
 	found = xSockets(ground, pid)
 	ground.machine.log(
-		f"E8 {when}: Linda's processes {found['pids']} hold {found['sockets']} Unix sockets, "
+		f"E8 {when}: LNVDA's processes {found['pids']} hold {found['sockets']} Unix sockets, "
 		f"{len(found['toX'])} to an X server; the X server's clients by name: {found['xClients']}"
 	)
 	assert found["sockets"], found
@@ -263,7 +263,7 @@ _STRING_ITEM = re.compile(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"")
 #: The fault that the IO records above hold what was typed: typing echo speaks each typed character
 #: as a speak record of its own, and inputHook's _TypedKeyMask masks only inputCore's "Input:" records.
 TYPED_IN_IO = (
-	"Linda's log at --debug-logging writes what was typed, in speech.speak's IO-level 'Speaking' records "
+	"LNVDA's log at --debug-logging writes what was typed, in speech.speak's IO-level 'Speaking' records "
 	"(each typed character's echo) and speakTypedCharacters' 'typed word' records, which "
 	"inputHook._TypedKeyMask, masking only inputCore's 'Input:' records, does not cover"
 )
@@ -334,7 +334,7 @@ def typedMarker(ground: "Ground", keyboard: "FakeKeyboard", log: str) -> None:
 	keyboard.tap(*keys)
 	ground.waitForKeys("app", [(key, value) for key in keys for value in (1, 0)], mark)
 	ground.settle(1)
-	assertLogClean(ground, {"Linda's log as the marker was typed": logSince(ground, log, offset)})
+	assertLogClean(ground, {"LNVDA's log as the marker was typed": logSince(ground, log, offset)})
 	assertNotHolding({"linda-keyd's journal": "\n".join(m for _t, m in ground.helperLog(mark))})
 
 

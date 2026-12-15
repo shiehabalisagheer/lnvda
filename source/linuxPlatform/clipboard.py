@@ -909,7 +909,7 @@ class _WindowRoute(_Selection):
 		try:
 			wire.send(self._shell, 2, _uint(xdgSurface) + _uint(surface))
 			wire.send(xdgSurface, 1, _uint(toplevel))
-			wire.send(toplevel, 2, _string("Linda"))
+			wire.send(toplevel, 2, _string("LNVDA"))
 			wire.send(surface, 6)
 			if not wire.waitFor(lambda: self._keyboardSerial is not None, FOCUS_TIMEOUT):
 				raise ClipboardRefused(

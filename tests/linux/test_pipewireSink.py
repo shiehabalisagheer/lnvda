@@ -393,7 +393,7 @@ def test_channelVolumesAndTheProcessGainApplyInTheSinkOnly(pipewire: PipewireFix
 	expected = 0.25 / math.sqrt(2)
 	assert abs(decibels(rms(left) / (expected * 0.5 * 0.5))) < 0.5
 	assert abs(decibels(rms(right) / (expected * 0.25 * 0.5))) < 0.5
-	assert value["props"], "Linda's node was not found"
+	assert value["props"], "LNVDA's node was not found"
 	for props in value["props"]:
 		(params,) = props
 		assert params["volume"] == 1.0
@@ -405,11 +405,11 @@ def test_channelVolumesAndTheProcessGainApplyInTheSinkOnly(pipewire: PipewireFix
 
 
 EXPECTED_PROPERTIES = {
-	"application.name": "Linda",
+	"application.name": "LNVDA",
 	"application.id": "linda",
-	"media.name": "Linda",
+	"media.name": "LNVDA",
 	"node.name": "linda",
-	"node.description": "Linda",
+	"node.description": "LNVDA",
 	"media.type": "Audio",
 	"media.category": "Playback",
 	"media.role": "Accessibility",

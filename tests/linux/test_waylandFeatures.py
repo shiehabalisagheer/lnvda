@@ -263,7 +263,7 @@ def test_theCurtainAndTheHighlightAreLeftOutOfTheSettings(desktop: DesktopSessio
 	step(
 		desktop,
 		"Return",
-		"Linda Settings: General (normal configuration) dialog",
+		"LNVDA Settings: General (normal configuration) dialog",
 		"Categories: list",
 		CATEGORIES[0],
 	)

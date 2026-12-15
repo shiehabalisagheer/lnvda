@@ -116,10 +116,10 @@ def test_settingsFromTheMenuWindowSeeWhatTheyDoOnX(session: WaylandSession) -> N
 	returned = linda.waitFor("popupReturned", since=popup["t"])
 	assert returned["t"] >= handler["t"]
 	session.listener.activation(
-		lambda event: event["pid"] == session.lindaID and event["name"].startswith("Linda Settings"),
+		lambda event: event["pid"] == session.lindaID and event["name"].startswith("LNVDA Settings"),
 		since=chosen,
 	)
-	linda.expect("Linda Settings: General (normal configuration) dialog", "Categories: list", since=mark)
+	linda.expect("LNVDA Settings: General (normal configuration) dialog", "Categories: list", since=mark)
 	escaped = session.press("Escape")
 	session.listener.activation(lambda event: event["pid"] == session.probe.process.pid, since=escaped)
 

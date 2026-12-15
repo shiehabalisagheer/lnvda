@@ -149,7 +149,7 @@ def logLinda(ground: "Ground", what: str, offset: int) -> None:
 		for i, header in enumerate(headers)
 	]
 	kept = [r for r in records if any(w in r for w in LINDA_WORDS) and "Input:" not in r]
-	ground.machine.log(f"what Linda did, {what}:\n" + "\n".join(kept[-80:]))
+	ground.machine.log(f"what LNVDA did, {what}:\n" + "\n".join(kept[-80:]))
 
 
 def said(ground: "Ground", since: "Mark") -> list[str]:
@@ -160,7 +160,7 @@ def saidIn(ground: "Ground", since: "Mark", part: str, timeout: float = SHOWN) -
 	"""Wait until a speak record after since holds part."""
 	try:
 		ground.waitFor(
-			lambda: any(part in text for text in said(ground, since)), f"Linda to say {part!r}", timeout
+			lambda: any(part in text for text in said(ground, since)), f"LNVDA to say {part!r}", timeout
 		)
 	except AssertionError as e:
 		raise AssertionError(f"{e}; it said {said(ground, since)}") from None
@@ -233,7 +233,7 @@ def switcher(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 		finally:
 			for (schema, key), value in before.items():
 				gsettings(ground, "set", schema, key, value)
-	ground.machine.log(f"Alt+Tab, as Linda said it: {json.dumps(figures)}")
+	ground.machine.log(f"Alt+Tab, as LNVDA said it: {json.dumps(figures)}")
 
 
 def runDialog(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
@@ -251,7 +251,7 @@ def runDialog(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None
 
 
 def heardOnly(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("the overview and a notification, as Linda hears them"):
+	with ground.subtest("the overview and a notification, as LNVDA hears them"):
 		mark = ground.mark()
 		keyboard.tap("KEY_LEFTMETA")
 		ground.settle(3)
@@ -265,7 +265,7 @@ def heardOnly(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None
 		ground.settle(4)
 		figures["a notification"] = said(ground, mark)
 		logEvents(ground, "for a notification", mark)
-		ground.machine.log(f"the overview and a notification, as Linda said them: {json.dumps(figures)}")
+		ground.machine.log(f"the overview and a notification, as LNVDA said them: {json.dumps(figures)}")
 
 
 def typedUnspoken(ground: "Ground", keyboard: "FakeKeyboard", password: str) -> list[str]:
@@ -276,7 +276,7 @@ def typedUnspoken(ground: "Ground", keyboard: "FakeKeyboard", password: str) -> 
 
 
 def polkit(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("pkexec raises polkit's dialog, which Linda reads"):
+	with ground.subtest("pkexec raises polkit's dialog, which LNVDA reads"):
 		mark = ground.mark()
 		ground.start("pkexec", ["/run/wrappers/bin/pkexec", "/run/current-system/sw/bin/touch", RAN])
 		saidIn(ground, mark, POLKIT_MESSAGE)
@@ -286,7 +286,7 @@ def polkit(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 		logEvents(ground, "for pkexec", mark)
 		assert any(POLKIT_TITLE in t for t in figures["polkit's dialog"]), figures["polkit's dialog"]
 
-	with ground.subtest("a wrong password typed there is not spoken, and Linda says it was wrong"):
+	with ground.subtest("a wrong password typed there is not spoken, and LNVDA says it was wrong"):
 		figures["typing the wrong password"] = typedUnspoken(ground, keyboard, WRONG)
 		mark = ground.mark()
 		keyboard.tap("KEY_ENTER")
@@ -309,7 +309,7 @@ def polkit(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 
 
 def keyring(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("secret-tool raises the keyring's prompt, which Linda reads"):
+	with ground.subtest("secret-tool raises the keyring's prompt, which LNVDA reads"):
 		mark = ground.mark()
 		ground.start("keyring", ["sh", "-c", KEYRING_COMMAND])
 		saidIn(ground, mark, PROTECTED)
@@ -363,7 +363,7 @@ def run(ground: "Ground") -> None:
 			# Its day buttons, which the shell selects as it builds the calendar.
 			days = [t for t in lock["the prompt"] + lock["on unlocking"] if t.strip().isdigit()]
 			assert not days, days
-		with ground.subtest("neither password is in Linda's log or the helper's journal"):
+		with ground.subtest("neither password is in LNVDA's log or the helper's journal"):
 			figures["the password's occurrences"] = assertPasswordAbsent(ground)
 			texts = {
 				"lindaLog": ground.lindaLog(),

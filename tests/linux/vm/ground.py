@@ -560,7 +560,7 @@ class Ground:
 
 	def stopLinda(self) -> None:
 		self.session({"op": "signal", "name": "linda", "signal": "SIGTERM"})
-		self.waitFor(lambda: not self.running("linda"), "Linda to exit", 30)
+		self.waitFor(lambda: not self.running("linda"), "LNVDA to exit", 30)
 
 	def signalLinda(self, signal: str) -> None:
 		"""Send Linda a signal by its name, as "SIGSTOP"."""
@@ -588,7 +588,7 @@ class Ground:
 			return bool(found)
 
 		try:
-			self.waitFor(arrived, f"Linda to speak {expected!r}", timeout)
+			self.waitFor(arrived, f"LNVDA to speak {expected!r}", timeout)
 		except AssertionError as e:
 			raise AssertionError(f"{e}; it spoke {self.speech(since)}\n{self.lindaLogTail()}") from None
 		return found[0]
@@ -619,7 +619,7 @@ class Ground:
 			return len(found) >= count
 
 		try:
-			self.waitFor(arrived, f"Linda to log {text!r} {count} times", timeout)
+			self.waitFor(arrived, f"LNVDA to log {text!r} {count} times", timeout)
 		except AssertionError as e:
 			raise AssertionError(f"{e}; it logged it {len(found)} times\n{self.lindaLogTail()}") from None
 		return found[count - 1]
@@ -636,7 +636,7 @@ class Ground:
 				return
 			if not self.running("linda") or time.monotonic() >= deadline:
 				raise AssertionError(
-					f"Linda did not speak {list(texts)} in order within {timeout} s; it spoke {spoken}\n"
+					f"LNVDA did not speak {list(texts)} in order within {timeout} s; it spoke {spoken}\n"
 					f"running: {self.running('linda')}\n{self.lindaLogTail()}"
 				)
 			time.sleep(0.1)
@@ -849,7 +849,7 @@ def main(
 		if ground.lindaStarted:
 			errors = _loadFile("harness", harness).nvdaLogErrorRecords(ground.lindaLog())
 			whole = [record for _t, record in ground.lindaLogRecords("") if record.startswith(tuple(errors))]
-			assert not errors, f"Linda's log holds {len(errors)} records at ERROR or above:\n" + "\n".join(
+			assert not errors, f"LNVDA's log holds {len(errors)} records at ERROR or above:\n" + "\n".join(
 				whole or errors
 			)
 	except BaseException:

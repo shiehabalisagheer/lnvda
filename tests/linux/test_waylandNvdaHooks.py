@@ -27,7 +27,7 @@ from keydStandIn import StandIn
 from keySession import STARTUP_TIMEOUT, configText
 
 WAYLAND = "Not available in this Wayland session."
-CLICK = "Linda cannot click here"
+CLICK = "LNVDA cannot click here"
 CURTAIN = "Screen Curtain is not available in this Wayland session. The screen can be seen."
 #: What NVDA says when it tried to enable a curtain and could not, as the alert's title.
 COULD_NOT = "Could not enable screen curtain"

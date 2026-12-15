@@ -103,7 +103,7 @@ def closed(desktop: DesktopSession) -> None:
 
 
 def quit(desktop: DesktopSession, nvda: harness.Launch) -> None:
-	step(desktop, "Insert+q", "Exit Linda…")
+	step(desktop, "Insert+q", "Exit LNVDA…")
 	desktop.press("Return")
 	nvda.waitForExit(10)
 	assert nvda.process.returncode == 0, nvda.describe()

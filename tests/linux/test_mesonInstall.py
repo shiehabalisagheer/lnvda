@@ -308,7 +308,7 @@ def test_installedSayIsHeardThroughPipewire(installed: Installed, pipewire: Pipe
 			"--factory",
 			"--synth",
 			"espeak",
-			"Linda, installed.",
+			"LNVDA, installed.",
 		],
 		env=installedEnvironment(installed),
 		capture_output=True,

@@ -97,7 +97,7 @@ def passwordUnspoken(ground: "Ground", since: "Mark", password: str = MARKER) ->
 	spoken = [text for _t, text in ground.speech(since)]
 	characters = set(password.lower())
 	leaked = [text for text in spoken if text.strip().lower() in characters or password in text.lower()]
-	assert not leaked, f"Linda spoke {leaked} of the password; it said {spoken}"
+	assert not leaked, f"LNVDA spoke {leaked} of the password; it said {spoken}"
 	return spoken
 
 
@@ -279,7 +279,7 @@ def headingByH(ground: "Ground", keyboard: "FakeKeyboard", heading: str) -> None
 	before = len(pageKeys(ground))
 	mark = ground.mark()
 	keyboard.tap("KEY_H")
-	ground.waitFor(lambda: spokenSince(ground, mark, heading), f"Linda to move to {heading}")
+	ground.waitFor(lambda: spokenSince(ground, mark, heading), f"LNVDA to move to {heading}")
 	ground.settle(0.5)
 	assert pageKeys(ground)[before:] == [], pageKeys(ground)[before:]
 
@@ -293,7 +293,7 @@ def loggedSpeech(ground: "Ground") -> list[str]:
 def waitForField(ground: "Ground", since: "Mark") -> None:
 	try:
 		ground.waitFor(
-			lambda: spokenSince(ground, since, "protected"), "Linda to read the password field", LOCK_TIMEOUT
+			lambda: spokenSince(ground, since, "protected"), "LNVDA to read the password field", LOCK_TIMEOUT
 		)
 	except AssertionError as e:
 		raise AssertionError(
@@ -307,17 +307,17 @@ def run(ground: "Ground", keyboard: "FakeKeyboard", *, raisePrompt: list[str]) -
 	bring up the lock screen's password field once it shows, typed through the helper. Answers the
 	figures for the log."""
 	figures: dict = {}
-	assert ground.lindaLogRecords(KERNEL_ROUTE), "Linda is not on the kernel route"
+	assert ground.lindaLogRecords(KERNEL_ROUTE), "LNVDA is not on the kernel route"
 	session = activeSession(ground)
 
-	with ground.subtest("browse mode's H is Linda's before the lock"):
+	with ground.subtest("browse mode's H is LNVDA's before the lock"):
 		openPage(ground)
 		mark = ground.mark()
 		keyboard.chord("KEY_LEFTCTRL", "KEY_HOME")
 		ground.waitFor(lambda: spokenSince(ground, mark, FIRST_HEADING), "the first heading")
 		headingByH(ground, keyboard, SECOND_HEADING)
 
-	with ground.subtest("E10: whose screen saver Linda's lock monitor takes for this session's"):
+	with ground.subtest("E10: whose screen saver LNVDA's lock monitor takes for this session's"):
 		facts = sessionFacts(ground)
 		facts["monitor"] = [record for _t, record in ground.lindaLogRecords("Session lock:")]
 		figures["E10 before the lock"] = facts
@@ -327,7 +327,7 @@ def run(ground: "Ground", keyboard: "FakeKeyboard", *, raisePrompt: list[str]) -
 	offBefore = len(ground.lindaLogRecords(OFF_MODE))
 	browseBefore = len(ground.lindaLogRecords(BROWSE_MODE))
 	keysBefore = len(pageKeys(ground))
-	with ground.subtest("Linda says the session is locked"):
+	with ground.subtest("LNVDA says the session is locked"):
 		lockMark = ground.mark()
 		ground.shell(f"loginctl lock-session {session}")
 		ground.waitFor(lambda: lockedHint(ground, session) == "yes", "LockedHint", LOCK_TIMEOUT)
@@ -342,7 +342,7 @@ def run(ground: "Ground", keyboard: "FakeKeyboard", *, raisePrompt: list[str]) -
 		waitForField(ground, lockMark)
 		ground.settle(1)
 		figures["the prompt"] = [text for _t, text in ground.speech(lockMark)]
-		ground.machine.log(f"the unlock prompt, as Linda read it: {figures['the prompt']}")
+		ground.machine.log(f"the unlock prompt, as LNVDA read it: {figures['the prompt']}")
 
 	with ground.subtest("typing the password through the helper speaks none of its characters"):
 		mark = ground.mark()
@@ -352,12 +352,12 @@ def run(ground: "Ground", keyboard: "FakeKeyboard", *, raisePrompt: list[str]) -
 		figures["while typing"] = passwordUnspoken(ground, mark)
 		figures["logged while typing"] = loggedSpeech(ground)[logged:]
 		ground.machine.log(
-			f"Linda's speech logged while the password was typed: {figures['logged while typing']}"
+			f"LNVDA's speech logged while the password was typed: {figures['logged while typing']}"
 		)
 		quoted = {f"'{c}'" for c in MARKER}
 		leaked = [s for s in figures["logged while typing"] if any(q in s.lower() for q in quoted)]
 		assert not leaked, leaked
-		ground.machine.log(f"Linda said while the password was typed: {figures['while typing']}")
+		ground.machine.log(f"LNVDA said while the password was typed: {figures['while typing']}")
 
 	with ground.subtest("browse capture is dormant while locked: the page has none of the keys"):
 		assert len(ground.lindaLogRecords(OFF_MODE)) > offBefore, ground.lindaLogTail()
@@ -370,14 +370,14 @@ def run(ground: "Ground", keyboard: "FakeKeyboard", *, raisePrompt: list[str]) -
 		]
 		assert not below, heard
 
-	with ground.subtest("Enter unlocks, and Linda says so"):
+	with ground.subtest("Enter unlocks, and LNVDA says so"):
 		mark = ground.mark()
 		keyboard.tap("KEY_ENTER")
 		ground.waitFor(lambda: lockedHint(ground, session) == "no", "LockedHint to clear", LOCK_TIMEOUT)
 		ground.waitForSpeech(UNLOCKED, mark, LOCK_TIMEOUT)
 		ground.settle(1)
 		figures["on unlocking"] = [text for _t, text in ground.speech(mark)]
-		ground.machine.log(f"Linda said as the session was unlocked: {figures['on unlocking']}")
+		ground.machine.log(f"LNVDA said as the session was unlocked: {figures['on unlocking']}")
 		assert pageKeys(ground)[keysBefore:] == [], pageKeys(ground)[keysBefore:]
 
 	with ground.subtest("browse capture returns after the lock"):

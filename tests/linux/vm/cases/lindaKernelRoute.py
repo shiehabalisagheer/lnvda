@@ -149,14 +149,14 @@ def menuHidden(ground: "Ground", mark: "Mark | None" = None) -> bool:
 
 
 def startedRoute(ground: "Ground") -> None:
-	with ground.subtest("Linda's log says keys come from the kernel, and when"):
+	with ground.subtest("LNVDA's log says keys come from the kernel, and when"):
 		kernelAt, record = ground.waitForLindaLog(KERNEL_ROUTE, timeout=30)
 		assert "linda-keyd admitted NVDA" in record, record
 		startAt = ground.lindaLogRecords("Starting NVDA version")[0][0]
 		xAt, xRecord = ground.lindaLogRecords(X_ROUTE)[0]
 		assert "until linda-keyd holds the keyboard" in xRecord, xRecord
 		ground.machine.log(
-			f"Linda read keys from X {xAt - startAt:.3f} s after its start, and from the kernel "
+			f"LNVDA read keys from X {xAt - startAt:.3f} s after its start, and from the kernel "
 			f"{kernelAt - startAt:.3f} s after it, {kernelAt - xAt:.3f} s after the X route"
 		)
 
@@ -164,7 +164,7 @@ def startedRoute(ground: "Ground") -> None:
 def virtualControls(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 	ground.settle(1)
 
-	with ground.subtest("the virtual keyboard has the controls the desktop set before Linda started"):
+	with ground.subtest("the virtual keyboard has the controls the desktop set before LNVDA started"):
 		found = json.loads(controls(ground, "read"))
 		ground.machine.log(f"each keyboard's repeat delay, interval and sticky keys: {found}")
 		assert found[VIRTUAL_KEYBOARD] == found["Virtual core keyboard"] == [300, 20, True], found
@@ -182,7 +182,7 @@ def virtualControls(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 
 
 def kernelRoute(ground: "Ground", keyboard: "FakeKeyboard") -> None:
-	with ground.subtest("on the kernel route the Linda key with T is Linda's alone"):
+	with ground.subtest("on the kernel route the LNVDA key with T is LNVDA's alone"):
 		for name, press in (
 			(UHID, lambda: keyboard.chord(*CHORD_KEYS)),
 			(VIRTIO_KEYBOARD, lambda: ground.press("insert-t")),
@@ -215,7 +215,7 @@ def menu(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 		ground.waitFor(lambda: menuShown(ground, mark), "the File menu to be shown")
 		ground.expect("File\N{HORIZONTAL ELLIPSIS}", since=mark)
 
-	with ground.subtest("in the open menu the Linda key with T is spoken and the menu never has it"):
+	with ground.subtest("in the open menu the LNVDA key with T is spoken and the menu never has it"):
 		for name, press in (
 			(VIRTIO_KEYBOARD, lambda: ground.press("insert-t")),
 			(UHID, lambda: keyboard.chord(*CHORD_KEYS)),
@@ -238,7 +238,7 @@ def menu(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 
 
 def helperGoesAndComes(ground: "Ground", keyboard: "FakeKeyboard") -> None:
-	with ground.subtest("with the helper stopped, Linda reads X and the Linda key is still its own"):
+	with ground.subtest("with the helper stopped, LNVDA reads X and the LNVDA key is still its own"):
 		ground.settle(APART)
 		ground.shell("systemctl stop linda-keyd.service")
 		ground.waitForLindaLog(X_ROUTE, count=2, timeout=10)
@@ -252,7 +252,7 @@ def helperGoesAndComes(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 		assert not reached(ground, mark), reached(ground, mark)
 		ground.settle(APART)
 
-	with ground.subtest("while the helper comes back, the Linda key with T is Linda's throughout"):
+	with ground.subtest("while the helper comes back, the LNVDA key with T is LNVDA's throughout"):
 		mark = ground.mark()
 		ground.shell("systemctl start linda-keyd.service")
 		presses = 0
@@ -264,21 +264,21 @@ def helperGoesAndComes(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 			ground.waitFor(lambda want=presses: titles(ground, mark) >= want, f"title number {presses}", 10)
 			assert not reached(ground, mark), (presses, reached(ground, mark))
 			after += switched
-			assert presses < 40, "Linda did not move to the kernel route within 30 s of the helper's start"
+			assert presses < 40, "LNVDA did not move to the kernel route within 30 s of the helper's start"
 			ground.settle(APART)
 		ground.settle(0.5)
 		assert titles(ground, mark) == presses, (presses, ground.speech(mark))
 		assert not reached(ground, mark), reached(ground, mark)
 		ground.machine.log(
-			f"{presses} presses of the Linda key with T over the change, {presses - after} of them before Linda "
-			"logged the kernel route, every one Linda's"
+			f"{presses} presses of the LNVDA key with T over the change, {presses - after} of them before LNVDA "
+			"logged the kernel route, every one LNVDA's"
 		)
 
 
 def grab(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 	ground.openWindow(GRABBER, name="grabber", grab=True)
 
-	with ground.subtest("a program holding the keyboard never has the Linda key with T"):
+	with ground.subtest("a program holding the keyboard never has the LNVDA key with T"):
 		ground.settle(APART)
 		mark = ground.mark()
 		keyboard.chord(*CHORD_KEYS)
@@ -300,9 +300,9 @@ def grab(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 		keyboard.chord(*CHORD_KEYS)
 		ground.expect(f"{GRABBER}\N{HORIZONTAL ELLIPSIS}", since=mark)
 		ground.settle(1)
-		with ground.expectedFailure("on the X route Linda's key reaches a program that holds the keyboard"):
+		with ground.expectedFailure("on the X route LNVDA's key reaches a program that holds the keyboard"):
 			assert not reached(ground, mark), (
-				f"the grabbing window had Linda's chord: {reached(ground, mark)}"
+				f"the grabbing window had LNVDA's chord: {reached(ground, mark)}"
 			)
 
 

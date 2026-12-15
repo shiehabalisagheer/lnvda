@@ -20,11 +20,11 @@ from pathlib import Path
 import pytest
 from waylandSession import ACTIVATION_BOUND, MENU_TITLE, Lines, WaylandSession
 
-SETTINGS = "Linda Settings"
+SETTINGS = "LNVDA Settings"
 QUESTION = "Probe question"
 #: What Linda says of a window of its own the compositor did not give the keyboard, as the transcript has
 #: it, with the plus sign spoken.
-NOT_REACHED = "Linda's window opened but did not get the keyboard. Press Alt plus Tab to reach it."
+NOT_REACHED = "LNVDA's window opened but did not get the keyboard. Press Alt plus Tab to reach it."
 #: Seconds after which the line about an unreached window has had every chance to be said again.
 REPEAT_WINDOW = 3.0
 
@@ -94,7 +94,7 @@ def test_dialogBehindAnotherWindowIsBroughtBack(session: WaylandSession) -> None
 	assert activation["t"] - raised < ACTIVATION_BOUND, activation
 	assert linda.waitFor("presentAgain", since=raised)["title"].startswith(SETTINGS)
 	linda.waitForState(lambda state: state["active"], SETTINGS)
-	linda.expect("Linda Settings: General (normal configuration) dialog", since=mark)
+	linda.expect("LNVDA Settings: General (normal configuration) dialog", since=mark)
 	activeBefore = len(cover.lines)
 	session.press("Escape")
 	cover.waitFor(lambda line: line == "active", 5, since=activeBefore)

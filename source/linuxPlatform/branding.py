@@ -1,6 +1,6 @@
-"""Linda's name where NVDA would say its own.
+"""LNVDA's name where NVDA would say its own.
 
-Linda is NVDA brought to Linux under a name of its own. NVDA's messages stay as upstream wrote them,
+LNVDA is a fork of Linda, NVDA brought to Linux, and speaks under a name of its own: NAME. NVDA's messages stay as upstream wrote them,
 since every message edited here would lose its translations and conflict at each upstream merge.
 The translation languageHandler installs gives Linda instead wherever a message has the whole word
 NVDA, in every language, except in a message that speaks of NV Access, which is about the upstream
@@ -13,19 +13,21 @@ import re
 
 import buildVersion
 
-#: Linda's short name, which buildVersion gives on Linux.
+#: The program's short name, which buildVersion gives on Linux.
 NAME = buildVersion.name
-LONG_NAME = "Linda Is Non-visual Desktop Access"
-#: Where a problem with Linda is reported, which NV Access do not support.
-ISSUES_URL = "https://github.com/Mudb0y/linda/issues"
+LONG_NAME = "Linux Non-visual Desktop Access"
+#: The command that starts the program, which keeps Linda's name.
+COMMAND = buildVersion.command
+#: Where a problem with the program is reported, which NV Access do not support.
+ISSUES_URL = "https://github.com/shiehabalisagheer/lnvda/issues"
 UPSTREAM_NAME = "NVDA"
 #: A message holding any of these speaks of NV Access, its site or its repositories.
 _UPSTREAM_MARKS = ("NV Access", "nvaccess")
 # ASCII bounds rather than \b, which would not end the word before a letter of a script that writes
 # no spaces, as in 使用NVDA时.
 _UPSTREAM_WORD = re.compile(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_])")
-# Only in English, where "an NVDA modifier key" would otherwise become "an Linda modifier key". In
-# German an is a preposition.
+# Only in English, where "an NVDA modifier key" must become "a Linda modifier key" for a name that is
+# said with a consonant first. In German an is a preposition.
 _ENGLISH_UPSTREAM_WORD = re.compile(
 	r"(?:(?<![A-Za-z0-9_])(?P<article>[Aa])n )?(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_])"
 )
@@ -59,8 +61,16 @@ _LINUX_WORDING = {
 }
 
 
+#: Whether English writes "an" before NAME, as before a word or initialism that is said with a vowel
+#: first: "an LNVDA window", but "a Linda window".
+_NAME_TAKES_AN = NAME[:1] in "AEIOU" or (NAME.isupper() and NAME[:1] in "AEFHILMNORSX")
+
+
 def _englishName(match: re.Match[str]) -> str:
-	return f"{match['article']} {NAME}" if match["article"] else NAME
+	if not match["article"]:
+		return NAME
+	article = match["article"] + ("n" if _NAME_TAKES_AN else "")
+	return f"{article} {NAME}"
 
 
 def inEnglish(text: str) -> str:

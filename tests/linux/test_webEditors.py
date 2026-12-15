@@ -216,7 +216,7 @@ def nothingHiddenWasSpoken(session: Session) -> None:
 def exitCleanly(session: Session) -> None:
 	session.desktop.press("Escape")
 	time.sleep(SETTLE)
-	step(session, "Insert+q", "Exit Linda…")
+	step(session, "Insert+q", "Exit LNVDA…")
 	session.desktop.press("Return")
 	nvda = session.nvda
 	nvda.waitForExit(EXIT_BOUND)

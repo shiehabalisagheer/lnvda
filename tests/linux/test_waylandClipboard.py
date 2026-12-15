@@ -68,8 +68,8 @@ E17_ROUTES = {
 	"mutter": ("_WindowRoute", None),
 }
 COPIED = "Copied to clipboard: {}"
-CANNOT_COPY = "Linda cannot copy to the clipboard in this session"
-CANNOT_READ = "Linda cannot read the clipboard here"
+CANNOT_COPY = "LNVDA cannot copy to the clipboard in this session"
+CANNOT_READ = "LNVDA cannot read the clipboard here"
 NO_TEXT = "There is no text on the clipboard"
 POLISH = "Zażółć gęślą jaźń"
 #: Copied and read, and never to be found in Linda's log.
@@ -336,7 +336,7 @@ class Linda:
 		deadline = time.monotonic() + timeout
 		while text not in self.spoken()[since:]:
 			assert self.launch.process.poll() is None and time.monotonic() < deadline, (
-				f"Linda did not speak {text!r}; it spoke {self.spoken()[since:]}\n{self.launch.describe()}"
+				f"LNVDA did not speak {text!r}; it spoke {self.spoken()[since:]}\n{self.launch.describe()}"
 			)
 			time.sleep(0.05)
 
@@ -473,7 +473,7 @@ def test_whatLindaCopiesAnotherProgramPastes(session: ClipboardSession) -> None:
 
 def test_lindaReadsWhatAnotherProgramCopiedNotWhatItCopiedItself(session: ClipboardSession) -> None:
 	linda, other = session.linda, session.other
-	copied, _spoken = linda.copy("Linda's own copy")
+	copied, _spoken = linda.copy("LNVDA's own copy")
 	assert copied["copied"], copied
 
 	other.copy(MARKER)

@@ -493,7 +493,7 @@ class _ModeSwitchSuite:
 		_toggleBothWays(session, "Focus mode", "Browse mode")
 
 	def test_exitIsClean(self, session: Session):
-		step(session, "Insert+q", "Exit Linda…")
+		step(session, "Insert+q", "Exit LNVDA…")
 		session.desktop.press("Return")
 		nvda = session.nvda
 		nvda.waitForExit(EXIT_BOUND)

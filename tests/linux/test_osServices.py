@@ -321,29 +321,29 @@ def test_messagesNameLindaInEveryLanguage(tmp_path):
 	)
 	done.assertClean()
 	assert done.value["english"] == {
-		"plain": "Exit Linda",
-		"words": "Linda+n opens the Linda menu with Linda's settings, not nvda.ini or NVDAObjects",
-		"articles": "Can't change the active profile while a Linda dialog is open. A Linda key",
+		"plain": "Exit LNVDA",
+		"words": "LNVDA+n opens the LNVDA menu with LNVDA's settings, not nvda.ini or NVDAObjects",
+		"articles": "Can't change the active profile while an LNVDA dialog is open. An LNVDA key",
 		"aboutNVAccess": "NVDA is developed by NV Access",
 		"aboutItsSite": "NVDA is at https://www.nvaccess.org/",
-		"plural": "a Linda copy",
-		"context": "Linda",
-		"pluralContext": "{n} Linda copies",
+		"plural": "an LNVDA copy",
+		"context": "LNVDA",
+		"pluralContext": "{n} LNVDA copies",
 		"untouched": "Copyright (C) {years} NVDA Contributors",
 	}
 	assert done.value["polish"] == {
-		"exit": "Zakończ Linda",
+		"exit": "Zakończ LNVDA",
 		"profile": "Nie można zmienić aktualnie używanego profilu konfiguracyjnego, gdy jest otwarte okno "
-		"dialogowe Linda",
+		"dialogowe LNVDA",
 		"untouched": "Copyright (C) {years} Współautorzy NVDA",
 	}
 	assert done.value["installed"] == "RenamingTranslations"
-	assert done.value["name"] == "Linda"
-	assert done.value["longName"] == "Linda Is Non-visual Desktop Access"
+	assert done.value["name"] == "LNVDA"
+	assert done.value["longName"] == "Linux Non-visual Desktop Access"
 	assert done.value["copyright"].startswith("Copyright (C) 2006-")
 	assert done.value["copyright"].endswith(" Współautorzy NVDA")
 	about = done.value["about"]
-	assert about.startswith("Linda Is Non-visual Desktop Access (Linda)\nVersion: ")
+	assert about.startswith("Linux Non-visual Desktop Access (LNVDA)\nVersion: ")
 	assert "based on NVDA " in about
 	assert "not affiliated with or endorsed by NV Access" in about
 	assert "GNU General Public License (Version 2 or later)" in about
@@ -904,7 +904,7 @@ def test_startAfterSignInWritesTheUsersAutostartEntry(tmp_path):
 	system = tmp_path / "xdgSystem" / "autostart"
 	system.mkdir(parents=True)
 	(system / "linda.desktop").write_text(
-		"[Desktop Entry]\nType=Application\nName=Linda\nExec=linda\n", encoding="utf-8"
+		"[Desktop Entry]\nType=Application\nName=LNVDA\nExec=linda\n", encoding="utf-8"
 	)
 	done = run(
 		tmp_path,
@@ -958,15 +958,15 @@ def test_startAfterSignInWritesTheUsersAutostartEntry(tmp_path):
 	assert done.value == {
 		"before": True,
 		# Hidden, which also overrides the system directory's entry.
-		"off": [False, "[Desktop Entry]\nType=Application\nName=Linda\nExec=linda\nHidden=true\n"],
+		"off": [False, "[Desktop Entry]\nType=Application\nName=LNVDA\nExec=linda\nHidden=true\n"],
 		"on": [
 			True,
-			f"[Desktop Entry]\nType=Application\nName=Linda\nExec={quotedExec}\nX-MATE-Autostart-Phase=Initialization\n",
+			f"[Desktop Entry]\nType=Application\nName=LNVDA\nExec={quotedExec}\nX-MATE-Autostart-Phase=Initialization\n",
 		],
 		"offAgain": False,
 		"refused": [
 			False,
-			[["Linda cannot start after you sign in, because it cannot.", "Start after sign-in"]],
+			[["LNVDA cannot start after you sign in, because it cannot.", "Start after sign-in"]],
 		],
 	}
 	assert sorted(os.listdir(user)) == ["linda.desktop"]
@@ -1055,28 +1055,28 @@ def test_registeringWithTheDesktopNamesLindaAndStartsItFromItsOwnEntry(tmp_path)
 	done.assertClean()
 	entry = tmp_path / "xdgConfig" / "autostart" / "linda.desktop"
 	enabled = (
-		'[Desktop Entry]\nType=Application\nName=Linda\nExec="/opt/my linda/bin/linda"\n'
+		'[Desktop Entry]\nType=Application\nName=LNVDA\nExec="/opt/my linda/bin/linda"\n'
 		"X-MATE-Autostart-Phase=Initialization\n"
 	)
 	assert done.value == {
 		"before": ["orca", False, None],
-		"register": "MATE's screen reader is now linda in place of orca. Linda now starts when you sign in,"
+		"register": "MATE's screen reader is now linda in place of orca. LNVDA now starts when you sign in,"
 		f" before the rest of the desktop, from {entry}.",
 		# MATE knows Linda by its application entry and never starts it itself, as Linda's own entry does.
 		"registered": ["linda", False, enabled],
-		"again": "unchanged: MATE's screen reader is already linda, and Linda already starts when you sign"
+		"again": "unchanged: MATE's screen reader is already linda, and LNVDA already starts when you sign"
 		f" in, from {entry}",
-		"unregister": "MATE's screen reader is back to its default, orca, in place of linda. Linda no longer"
+		"unregister": "MATE's screen reader is back to its default, orca, in place of linda. LNVDA no longer"
 		f" starts when you sign in, as {entry} is turned off.",
 		"unregistered": [
 			"orca",
 			False,
-			"[Desktop Entry]\nType=Application\nName=Linda\nExec=linda\nHidden=true\n",
+			"[Desktop Entry]\nType=Application\nName=LNVDA\nExec=linda\nHidden=true\n",
 		],
-		"unregisterAgain": "unchanged: MATE's screen reader is already its default, orca, and Linda does not"
+		"unregisterAgain": "unchanged: MATE's screen reader is already its default, orca, and LNVDA does not"
 		" start when you sign in",
 		"fromMatesStart": "MATE's screen reader is now linda in place of orca. MATE no longer starts its"
-		" screen reader itself when you sign in, so that only one copy of Linda starts. Linda now starts"
+		" screen reader itself when you sign in, so that only one copy of LNVDA starts. LNVDA now starts"
 		f" when you sign in, before the rest of the desktop, from {entry}.",
 		"fromMatesStartState": ["linda", False],
 	}

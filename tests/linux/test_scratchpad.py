@@ -150,7 +150,7 @@ def test_advancedPanelEnablesOpensAndLoadsScratchpad(desktop: DesktopSession, tm
 	step(
 		desktop,
 		"Return",
-		"Linda Settings: General (normal configuration) dialog",
+		"LNVDA Settings: General (normal configuration) dialog",
 		"Categories: list",
 		"General 1 of 19",
 	)
@@ -163,7 +163,7 @@ def test_advancedPanelEnablesOpensAndLoadsScratchpad(desktop: DesktopSession, tm
 	step(
 		desktop,
 		"Tab",
-		"Linda Development grouping",
+		"LNVDA Development grouping",
 		"Enable loading custom code from Developer Scratchpad directory check box not checked",
 	)
 	step(desktop, "space", "checked")
@@ -207,7 +207,7 @@ def test_advancedPanelEnablesOpensAndLoadsScratchpad(desktop: DesktopSession, tm
 
 	# Exit cleanly and verify scratchpad loads automatically on a fresh startup too.
 	desktop.press("Insert+q")
-	desktop.expect("Exit Linda…", since=0, timeout=5)
+	desktop.expect("Exit LNVDA…", since=0, timeout=5)
 	desktop.press("Return")
 	nvda.waitForExit(EXIT_BOUND)
 	assertExitedCleanly(nvda)
@@ -274,7 +274,7 @@ try:
 	found = [name for name, _description in braille.display.getDisplayList()]
 finally:
 	bdDetect.terminate()
-# one of Linda's own that needs a port of its own, imported so that where it comes from is known
+# one of LNVDA's own that needs a port of its own, imported so that where it comes from is known
 importlib.import_module("brailleDisplayDrivers.baum")
 result = {
 	"found": found,

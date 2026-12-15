@@ -37,8 +37,8 @@ SETTLE = 1.0
 GTK = ("gtkFixture", "Fixture window")
 AT_START = ("Fixture window", "Press me button Does nothing Alt plus P")
 
-CANNOT_COPY = "Linda cannot copy to the clipboard in this session"
-CANNOT_READ = "Linda cannot read the clipboard here"
+CANNOT_COPY = "LNVDA cannot copy to the clipboard in this session"
+CANNOT_READ = "LNVDA cannot read the clipboard here"
 COPIED = "Copied to clipboard"
 COPIED_LINK = "Copied link"
 FRAGMENT_COPIED = "Log fragment copied to clipboard"

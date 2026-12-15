@@ -49,7 +49,7 @@ def warningText() -> str:
 		store=storeName(),
 		nvda=branding.UPSTREAM_NAME,
 		name=branding.NAME,
-		command=f"{branding.NAME.lower()} --disable-addons",
+		command=f"{branding.COMMAND} --disable-addons",
 	)
 
 

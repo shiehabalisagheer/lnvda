@@ -2,7 +2,8 @@
 
 LNVDA is a personal fork of [Linda](https://github.com/getlinda/linda), made for use on Ubuntu 24.04 LTS.
 It differs from Linda in two ways: the virtual buffer storage is written in Rust (`engine/crates/vbufstore`) instead of C++, and the Wine bridge is turned off in `flake.nix`.
-Inside the code, the program, its commands and its settings keep the name Linda.
+The program speaks and shows its name as LNVDA (Linux Non-visual Desktop Access): its dialogs, its menu, its key (the LNVDA key) and its desktop entry.
+The command is still `linda`, and its settings and logs stay in the `linda` directories, so an existing configuration carries over.
 
 ---
 

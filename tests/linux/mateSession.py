@@ -249,7 +249,7 @@ class MateSession:
 
 	def lindaEntry(self, phase: str | None = None) -> Path:
 		"""An autostart entry that starts the launcher, in phase or, with none, among the applications."""
-		lines = ["Type=Application", "Name=Linda", f"Exec={self.launcher}"]
+		lines = ["Type=Application", "Name=LNVDA", f"Exec={self.launcher}"]
 		if phase:
 			lines.append(f"X-MATE-Autostart-Phase={phase}")
 		return self.writeAutostart("linda.desktop", lines)
@@ -486,7 +486,7 @@ class MateSession:
 			if len(runs) > index and (pid := (runs[index] / "pid").read_text().strip()):
 				break
 			assert time.monotonic() < deadline, (
-				f"the session did not start Linda within {timeout} s\n{self.log()[-12000:]}"
+				f"the session did not start LNVDA within {timeout} s\n{self.log()[-12000:]}"
 			)
 			time.sleep(0.05)
 		run = runs[index]

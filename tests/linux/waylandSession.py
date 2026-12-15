@@ -40,7 +40,7 @@ EXIT_BOUND = 10.0
 #: Seconds the menu window has from PopupMenu to being activated, as the package asks.
 ACTIVATION_BOUND = 1.0
 #: The title of NVDA's menu window.
-MENU_TITLE = "Linda"
+MENU_TITLE = "LNVDA"
 #: Typed into a program in every test, and never to be found in Linda's log.
 MARKER = "kqzmxjwv"
 #: What the kernel source's route logs once the helper holds the keyboard for it.
@@ -71,7 +71,7 @@ INSERT_SETTLE = 1.5
 
 
 def lindaSays(text: str) -> str:
-	return text.replace("NVDA", "Linda")
+	return text.replace("NVDA", "LNVDA")
 
 
 # Children in the X rig: the Wayland route, and the owner's X session.
@@ -633,7 +633,7 @@ class Linda:
 		deadline = time.monotonic() + timeout
 		while not holdInOrder(texts, self.spoken()[since:]):
 			assert self.launch.process.poll() is None and time.monotonic() < deadline, (
-				f"Linda did not speak {list(texts)} in order; it spoke {self.spoken()[since:]}\n"
+				f"LNVDA did not speak {list(texts)} in order; it spoke {self.spoken()[since:]}\n"
 				f"{self.launch.describe()}"
 			)
 			time.sleep(0.05)
@@ -757,7 +757,7 @@ class WaylandLinda:
 		deadline = time.monotonic() + timeout
 		while not holdInOrder(fragments, self.desktop.spokenSince(mark)):
 			assert time.monotonic() < deadline, (
-				f"Linda did not say {list(fragments)} in order; it spoke {self.desktop.spokenSince(mark)}"
+				f"LNVDA did not say {list(fragments)} in order; it spoke {self.desktop.spokenSince(mark)}"
 			)
 			time.sleep(0.05)
 		time.sleep(SETTLE)

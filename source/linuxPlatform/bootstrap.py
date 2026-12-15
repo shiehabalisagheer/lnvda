@@ -60,7 +60,7 @@ def install() -> None:
 	try:
 		import louis  # noqa: F401
 	except ImportError as e:
-		raise RuntimeError("liblouis's Python binding is missing, and Linda cannot start without it") from e
+		raise RuntimeError("liblouis's Python binding is missing, and LNVDA cannot start without it") from e
 
 	if getattr(builtins, "WindowsError", WindowsError) is not WindowsError:
 		raise RuntimeError("builtins.WindowsError already exists and is not the Linux one")
