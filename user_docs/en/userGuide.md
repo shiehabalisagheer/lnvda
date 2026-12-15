@@ -1645,7 +1645,7 @@ You can enable Screen Curtain in the [Privacy and Security category](#PrivacyAnd
 <!-- KC:endInclude -->
 
 When Screen Curtain is enabled, some features that rely on what is literally on screen will not function.
-On supported systems, [Windows OCR](#Win10Ocr) can still be used while Screen Curtain is enabled.
+On supported systems, [Tesseract OCR](#Win10Ocr) can still be used while Screen Curtain is enabled.
 Some screenshot utilities may not work.
 
 Please note that while Windows Magnifier is running and inverted screen colors are being used, Screen Curtain cannot be enabled.
@@ -1749,7 +1749,7 @@ See the [Magnifier settings](#MagnifierSettingsCategory) section for details on 
 ## Content Recognition {#ContentRecognition}
 
 When authors don't provide sufficient information for a screen reader user to determine the content of something, various tools can be used to attempt to recognize the content from an image.
-NVDA supports the optical character recognition (OCR) functionality built into Windows 10 and later to recognize text from images.
+NVDA supports optical character recognition (OCR) with [Tesseract](https://github.com/tesseract-ocr/tesseract) to recognize text from images.
 Additional content recognizers can be provided in NVDA add-ons.
 
 When you use a content recognition command, NVDA recognizes content from the current [navigator object](#ObjectNavigation).
@@ -1762,23 +1762,31 @@ Pressing enter or space will activate (normally click) the text at the cursor if
 Pressing escape dismisses the recognition result.
 Pressing `NVDA+f5` refreshes the recognition result.
 
-### Windows OCR {#Win10Ocr}
+### Tesseract OCR {#Win10Ocr}
 
-Windows 10 and later includes OCR for many languages.
+Tesseract is a free OCR engine which includes data for many languages.
 NVDA can use this to recognize text from images or inaccessible applications.
+Tesseract is not part of NVDA: install it with your distribution's package manager, for example `sudo dnf install tesseract` on Fedora or `sudo apt install tesseract-ocr` on Debian and Ubuntu.
 
-You can set the language to use for text recognition in the [Windows OCR category](#Win10OcrSettings) of the [NVDA Settings](#NVDASettings) dialog.
-Additional languages can be installed by opening the Start menu, choosing Settings, selecting Time & Language -> Region & Language and then choosing Add a language.
+You can set the language to use for text recognition in the [Tesseract OCR category](#Win10OcrSettings) of the [NVDA Settings](#NVDASettings) dialog.
+Additional languages are separate packages, such as `tesseract-langpack-fra` on Fedora or `tesseract-ocr-fra` on Debian and Ubuntu for French, or `tesseract-langpack-ara` and `tesseract-ocr-ara` for Arabic.
+When NVDA's language has Tesseract data, recognition uses it until you choose another, so with NVDA in Arabic and the Arabic data installed, text is recognized as Arabic.
+Small Arabic text on the screen may come out with a letter's dots misread, such as ت for ن; larger text, or the screen zoomed in, reads better.
 
 When you want to monitor constantly changing content, such as when watching a video with subtitles, you can optionally enable automatic refresh of the recognized content.
-This can also be done in the [Windows OCR category](#Win10OcrSettings) of the [NVDA Settings](#NVDASettings) dialog.
+This can also be done in the [Tesseract OCR category](#Win10OcrSettings) of the [NVDA Settings](#NVDASettings) dialog.
 
-On supported systems, Windows OCR can still be used while [Screen Curtain](#VisionScreenCurtain) or NVDA's built-in [Magnifier](#Magnifier) is active.
-External visual aids may be partially or fully incompatible with Windows OCR.
-You may need to disable these aids before proceeding to a recognition.
+Recognition reads what is on the screen, so the content must be visible and not covered by another window.
+It is available in X11 sessions, where it can be used while [Screen Curtain](#VisionScreenCurtain) is enabled, and in GNOME's Wayland session, the one Ubuntu and Fedora start.
+In GNOME's Wayland session the screen is read through the desktop's screenshot portal, which GNOME provides, and the navigator object is found on the screen through NVDA's GNOME Shell extension, which must be installed and enabled.
+Each recognition takes a screenshot of the whole desktop and removes its file once it is read.
+Other Wayland sessions let no program read the screen, so recognition is not available there.
+On screens whose contents are scaled up, such as with `GDK_SCALE=2`, the area that is recognized may not be the one of the navigator object.
+
+If Tesseract is not installed, or has no language data, NVDA says so when you press the recognition command, and the Tesseract OCR category of the settings dialog says so too.
 
 <!-- KC:beginInclude -->
-To recognize the text in the current navigator object using Windows OCR, press NVDA+r.
+To recognize the text in the current navigator object using Tesseract OCR, press NVDA+r.
 <!-- KC:endInclude -->
 
 ## Application Specific Features {#ApplicationSpecificFeatures}
@@ -4105,9 +4113,9 @@ You will be asked to confirm before all trusted fingerprints are deleted.
 
 This option is only available if there are trusted fingerprints stored in your configuration.
 
-#### Windows OCR Settings {#Win10OcrSettings}
+#### Tesseract OCR Settings {#Win10OcrSettings}
 
-The settings in this category allow you to configure [Windows OCR](#Win10Ocr).
+The settings in this category allow you to configure [Tesseract OCR](#Win10Ocr).
 This category contains the following options:
 
 ##### Recognition language {#Win10OcrSettingsRecognitionLanguage}

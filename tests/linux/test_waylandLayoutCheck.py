@@ -367,12 +367,15 @@ compared = []
 compare = check.compare
 check.compare = lambda focus, text: (compared.append(text), compare(focus, text))
 typedChars._layoutCheck = check
+# typedChars notes the nodes whose inserts tell the typing by their keys, as a Node's.
+editorNode = types.SimpleNamespace(key=(":1.1", "/editor"))
+paragraphNode = types.SimpleNamespace(key=(":1.1", "/editor/paragraph"))
 editor = types.SimpleNamespace(
-	node="editor", atspiStates={"editable", "focused"}, role=Role.EDITABLETEXT, isProtected=False, toolkit="gtk"
+	node=editorNode, atspiStates={"editable", "focused"}, role=Role.EDITABLETEXT, isProtected=False, toolkit="gtk"
 )
-paragraph = types.SimpleNamespace(node="paragraph")
+paragraph = types.SimpleNamespace(node=paragraphNode)
 eventHandler.lastQueuedFocusObject = editor
-typedChars._isInsideFocus = lambda node, focus: node == "paragraph"
+typedChars._isInsideFocus = lambda node, focus: node is paragraphNode
 key("x", vk=0x58)
 key("y", vk=0x59)
 inputHook._lastKeyDown = types.SimpleNamespace(time=time.monotonic(), typing=True, text="y", vkCode=0x59)

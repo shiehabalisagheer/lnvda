@@ -418,6 +418,11 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
     )
   endif
 
+  tesseract = get_option('tesseract')
+  if tesseract != '' and not fs.is_file(tesseract)
+    error('-Dtesseract names @0@, which is not a file'.format(tesseract))
+  endif
+
   install_config = configuration_data({
     'ESPEAK_LIB': espeak_library,
     'ESPEAK_DATA_DIR': espeak_data,
@@ -426,6 +431,7 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
     'OPENEVV_DRIVER_DIR': openevv,
     'LOUIS_TABLES_DIR': tables,
     'PRIVATE_MODULES_DIR': private_modules,
+    'TESSERACT': tesseract,
   })
   install_config.set_quoted('GDM_HELPER', gdm_helper)
   install_config.set_quoted('LIB_DIR', pkglibdir)
