@@ -64,10 +64,10 @@ install() {
 	say "Installed into $userDir"
 	if have gsettings && [ "$(gsettings get org.gnome.shell disable-user-extensions 2>/dev/null)" = true ]; then
 		say "Note: user extensions are switched off in GNOME (disable-user-extensions); switch them on in"
-		say "the Extensions application for Linda to use this one."
+		say "the Extensions application for LNVDA to use this one."
 	fi
 	if have gnome-extensions && shellRuns && gnome-extensions enable "$uuid" 2>/dev/null; then
-		say "Enabled. Linda finds it the next time it is asked to move the mouse."
+		say "Enabled. LNVDA finds it the next time it is asked to move the mouse."
 	elif enableAtLogin; then
 		say "Enabled from the next login: GNOME Shell in a Wayland session loads a newly installed"
 		say "extension only then. Log out and back in."
