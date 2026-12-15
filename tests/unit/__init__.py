@@ -37,7 +37,11 @@ globalVars.appDir = SOURCE_DIR
 # Nothing may be written under tests/unit at run time: runs share the checkout, which may be read-only.
 _configDir = tempfile.TemporaryDirectory(prefix="nvda-unit-config-")
 globalVars.appArgs.configPath = _configDir.name
-# Give test_louisHelper custom tables in its private configuration, using the running build's tables.
+# Give test_louisHelper custom tables in its private configuration, using the running build's tables:
+# on Linux liblouis's own, which LINDA_LOUIS_TABLES_DIR names, as there is no source/louis.
+from linuxPlatform import installSettings
+
+_louisTablesDir = installSettings.get("LINDA_LOUIS_TABLES_DIR") or os.path.join(SOURCE_DIR, "louis", "tables")
 tableDir = os.path.join(_configDir.name, "brailleTables")
 os.mkdir(tableDir)
 for sourceName, targetName in (
@@ -45,9 +49,7 @@ for sourceName, targetName in (
 	("latinLetterDef8Dots.uti", "latinLetterDef8Dots.uti"),
 	("en-us-comp8-ext.utb", "test.utb"),
 ):
-	shutil.copyfile(
-		os.path.join(SOURCE_DIR, "louis", "tables", sourceName), os.path.join(tableDir, targetName)
-	)
+	shutil.copyfile(os.path.join(_louisTablesDir, sourceName), os.path.join(tableDir, targetName))
 globalVars.appArgs.disableAddons = True
 
 

@@ -1859,6 +1859,7 @@ def test_activateDeadAtSpiObjectResyncsAndRetriesWithoutClickingDesktop(tmp_path
 			buf._terminated = False
 			buf._gone = False
 			buf._tables = {}
+			buf._linkUris = {}
 			buf._loadHold = None
 			buf._unplacedFocus = None
 			buf._pendingActivateRetry = None
