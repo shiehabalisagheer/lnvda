@@ -53,7 +53,7 @@ What does not work yet:
 
 * A 64-bit Intel, AMD or ARM (aarch64) machine running Linux.
 * An X11 session, or one of the Wayland sessions under "Wayland sessions" with linda-keyd installed. MATE, Xfce and Cinnamon are X11 desktops. KDE Plasma has an X11 session on distributions that still ship it. GNOME has had none since GNOME 49.
-* PipeWire as the sound server.
+* PipeWire as the sound server. Without it, LNVDA plays through PulseAudio, and with no sound server at all straight through ALSA; `LINDA_AUDIO_SINK=pulse` or `LINDA_AUDIO_SINK=alsa` chooses one of them yourself.
 * The accessibility bus, which is the package `at-spi2-core` nearly everywhere and is usually installed already.
 * The Nix package manager with flakes switched on. Nix is how Linda is built and delivered on every distribution for now. It installs beside your distribution's own packages and changes none of them.
 
