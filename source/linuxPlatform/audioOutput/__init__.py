@@ -6,16 +6,17 @@ consume frames the way a sound device does and say how far it has got, much as W
 IAudioClient, IAudioRenderClient and IAudioClock do for upstream's player.
 
 Which sink is used is decided once per process, by the environment or else by what the installation
-fixed (linuxPlatform.installSettings). LINDA_AUDIO_SINK names it: null, capture, pipewire or pulse.
+fixed (linuxPlatform.installSettings). LINDA_AUDIO_SINK names it: null, capture, pipewire, pulse or
+alsa.
 Unset or empty, the capture sink is used when LINDA_AUDIO_CAPTURE_DIR names a directory, and the null
 sink otherwise. The capture sink writes what was played to that directory; neither it nor the null
 sink opens a sound device or loads a sound library.
 
 The PipeWire sink the installation names is not trusted unasked: a moment of silence is played
 through it, and a screen reader on a desktop where PulseAudio still serves the sound, and PipeWire
-links nothing, is heard through PulseAudio instead. A sink named in the environment is used as
-named, and when PulseAudio cannot be used either, the PipeWire sink is kept. Every other sink that
-cannot be used fails.
+links nothing, is heard through PulseAudio instead, and one with no sound server at all straight
+through ALSA. A sink named in the environment is used as named, and when neither PulseAudio nor ALSA
+can be used either, the PipeWire sink is kept. Every other sink that cannot be used fails.
 """
 
 import errno
@@ -28,7 +29,7 @@ from dataclasses import dataclass
 
 from linuxPlatform import installSettings
 
-#: Names the sink: null, capture, pipewire or pulse.
+#: Names the sink: null, capture, pipewire, pulse or alsa.
 SINK_VARIABLE = "LINDA_AUDIO_SINK"
 #: Names the directory the capture sink writes to.
 CAPTURE_DIR_VARIABLE = "LINDA_AUDIO_CAPTURE_DIR"
@@ -201,7 +202,7 @@ class SinkStream(ABC):
 class Sink(ABC):
 	"""Where every stream of the process goes."""
 
-	#: Which sink this is: "null", "capture", "pipewire" or "pulse".
+	#: Which sink this is: "null", "capture", "pipewire", "pulse" or "alsa".
 	kind: str
 	#: Says in the log which sink is in use.
 	description: str
@@ -305,32 +306,42 @@ def _probe(sink: Sink) -> bool:
 
 
 def _pipewireOrPulse() -> Sink:
-	"""The PipeWire sink when it reaches an output, else PulseAudio, else PipeWire as it was.
+	"""The PipeWire sink when it reaches an output, else PulseAudio, else ALSA, else PipeWire as it was.
 
 	The installed build names PipeWire, and a desktop can keep PulseAudio as the server that plays
 	while PipeWire runs beside it and links nothing: libpwsink then keeps time by the wall clock and
 	the screen reader is silent without an error to show for it. PulseAudio is tried only when a probe
-	shows PipeWire reaching no output; when it cannot be used either, the PipeWire sink is returned as
-	it was, so that a probe never takes the audio away.
+	shows PipeWire reaching no output, and ALSA only when PulseAudio cannot be used either, as on a
+	system that runs no sound server; ALSA is kept only when its own probe plays. When neither can be
+	used, the PipeWire sink is returned as it was, so that a probe never takes the audio away.
 	"""
 	from .pipewireSink import PipewireSink
 
 	sink = PipewireSink()
-	if not _reachesOutput(sink):
-		from logHandler import log
+	if _reachesOutput(sink):
+		return sink
+	from logHandler import log
 
-		log.warning("PipeWire took no audio to an output; trying PulseAudio")
+	log.warning("PipeWire took no audio to an output; trying PulseAudio")
+	try:
+		from .pulseSink import PulseSink
+
+		other: Sink = PulseSink()
+	except OSError as e:
+		log.warning(f"PulseAudio could not be used either, {e}; trying ALSA")
 		try:
-			from .pulseSink import PulseSink
+			from .alsaSink import AlsaSink
 
-			pulse = PulseSink()
+			other = AlsaSink()
 		except OSError as e:
-			log.warning(f"PulseAudio could not be used either, {e}; keeping the PipeWire sink")
+			log.warning(f"ALSA could not be used either, {e}; keeping the PipeWire sink")
 			return sink
-		# Its connection and thread, and the probe's stream, would otherwise stay for the session.
-		sink.shutdown()
-		return pulse
-	return sink
+		if not _reachesOutput(other):
+			log.warning("ALSA opened no output either; keeping the PipeWire sink")
+			return sink
+	# Its connection and thread, and the probe's stream, would otherwise stay for the session.
+	sink.shutdown()
+	return other
 
 
 def _selectSink() -> Sink:
@@ -361,4 +372,10 @@ def _selectSink() -> Sink:
 		from .pulseSink import PulseSink
 
 		return PulseSink()
-	raise OSError(errno.EINVAL, f"{SINK_VARIABLE} must be null, capture, pipewire or pulse, not {kind!r}")
+	if kind == "alsa":
+		from .alsaSink import AlsaSink
+
+		return AlsaSink()
+	raise OSError(
+		errno.EINVAL, f"{SINK_VARIABLE} must be null, capture, pipewire, pulse or alsa, not {kind!r}"
+	)

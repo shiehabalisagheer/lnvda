@@ -1683,6 +1683,9 @@ def test_theEnvironmentChoosesTheSink(tmp_path: Path):
 		class PulseStandIn:
 			kind = "pulse"
 
+		class AlsaStandIn:
+			kind = "alsa"
+
 		standIn = types.ModuleType("linuxPlatform.audioOutput.pipewireSink")
 		standIn.PipewireSink = StandIn
 		sys.modules[standIn.__name__] = standIn
@@ -1691,9 +1694,13 @@ def test_theEnvironmentChoosesTheSink(tmp_path: Path):
 		pulseStandIn.PulseSink = PulseStandIn
 		sys.modules[pulseStandIn.__name__] = pulseStandIn
 
+		alsaStandIn = types.ModuleType("linuxPlatform.audioOutput.alsaSink")
+		alsaStandIn.AlsaSink = AlsaStandIn
+		sys.modules[alsaStandIn.__name__] = alsaStandIn
+
 		captureDir = {str(captureDir)!r}
 		chosen = {{}}
-		for sinkName in (None, "", "null", "capture", "pipewire", "pulse", "alsa", "Null"):
+		for sinkName in (None, "", "null", "capture", "pipewire", "pulse", "alsa", "oss", "Null"):
 			for directory in (None, captureDir):
 				for name, value in (("LINDA_AUDIO_SINK", sinkName), ("LINDA_AUDIO_CAPTURE_DIR", directory)):
 					if value is None:
@@ -1709,7 +1716,7 @@ def test_theEnvironmentChoosesTheSink(tmp_path: Path):
 				chosen[f"{{sinkName}} {{'with' if directory else 'without'}} directory"] = outcome
 		import wasapi
 
-		os.environ["LINDA_AUDIO_SINK"] = "alsa"
+		os.environ["LINDA_AUDIO_SINK"] = "oss"
 		audioOutput._sink = None
 		try:
 			wasapi.wasPlay_startup()
@@ -1735,7 +1742,7 @@ def test_theEnvironmentChoosesTheSink(tmp_path: Path):
 	def unknown(name: str) -> list:
 		return [
 			"OSError",
-			f"[Errno 22] LINDA_AUDIO_SINK must be null, capture, pipewire or pulse, not {name!r}",
+			f"[Errno 22] LINDA_AUDIO_SINK must be null, capture, pipewire, pulse or alsa, not {name!r}",
 		]
 
 	assert done.value["chosen"] == {
@@ -1751,15 +1758,17 @@ def test_theEnvironmentChoosesTheSink(tmp_path: Path):
 		"pipewire with directory": ["StandIn", "pipewire", None],
 		"pulse without directory": ["PulseStandIn", "pulse", None],
 		"pulse with directory": ["PulseStandIn", "pulse", None],
-		"alsa without directory": unknown("alsa"),
-		"alsa with directory": unknown("alsa"),
+		"alsa without directory": ["AlsaStandIn", "alsa", None],
+		"alsa with directory": ["AlsaStandIn", "alsa", None],
+		"oss without directory": unknown("oss"),
+		"oss with directory": unknown("oss"),
 		"Null without directory": unknown("Null"),
 		"Null with directory": unknown("Null"),
 	}
 	assert done.value["startup"] == [
 		"WindowsError",
 		-2147467259,
-		"[Errno 22] LINDA_AUDIO_SINK must be null, capture, pipewire or pulse, not 'alsa'",
+		"[Errno 22] LINDA_AUDIO_SINK must be null, capture, pipewire, pulse or alsa, not 'oss'",
 	]
 
 
@@ -1767,7 +1776,7 @@ def test_theInstalledPipeWireSinkYieldsToPulseWhenSilent(tmp_path: Path):
 	"""A PipeWire sink named by the installation, and not by the environment, is probed, and a
 	desktop where it takes no audio to an output is heard through PulseAudio instead, with the
 	PipeWire sink shut down. When PulseAudio cannot be used either, the PipeWire sink is kept with a
-	warning. A sink that plays, one whose output wakes only by the second probe, and one the
+	warning, unless ALSA, tried last, opens an output. A sink that plays, one whose output wakes only by the second probe, and one the
 	environment named, are never given up. Stand-ins replace both sink modules, and a stand-in sink
 	only has to open a stream and say what it delivered, so nothing sounds."""
 	done = harness.runChild(
@@ -1823,26 +1832,50 @@ def test_theInstalledPipeWireSinkYieldsToPulseWhenSilent(tmp_path: Path):
 				if not type(self).usable:
 					raise OSError(2, "PulseAudio refused the connection")
 
-		def standIns(delivers, usable, wakesAt):
+		alsasMade = []
+
+		class Alsa:
+			kind = "alsa"
+			mode = "plays"
+
+			def __init__(self):
+				alsasMade.append(type(self).mode)
+				if type(self).mode == "unusable":
+					raise OSError(2, "no libasound.so.2")
+
+			def openStream(self, deviceId, fmt, wake):
+				if type(self).mode == "silent":
+					raise audioOutput.NoDevice(19, "ALSA could not open 'default'")
+				return Stream()
+
+			def deliveredFrames(self):
+				return 11025
+
+		def standIns(delivers, usable, wakesAt, alsaMode="plays"):
 			wire = types.ModuleType("linuxPlatform.audioOutput.pipewireSink")
 			wire.PipewireSink = lambda: Pipewire(delivers, wakesAt)
 			pulse = types.ModuleType("linuxPlatform.audioOutput.pulseSink")
 			pulse.PulseSink = type("PulseStandIn", (Pulse,), {"usable": usable})
+			alsa = types.ModuleType("linuxPlatform.audioOutput.alsaSink")
+			alsa.AlsaSink = type("AlsaStandIn", (Alsa,), {"mode": alsaMode})
 			sys.modules[wire.__name__] = wire
 			sys.modules[pulse.__name__] = pulse
+			sys.modules[alsa.__name__] = alsa
 
 		warnings = []
 		logHandler.log.warning = warnings.append
 
 		chosen = {}
-		for case, delivers, envName, usable, wakesAt in (
-			("installed silent", 0, None, True, 1),
-			("installed silent, no pulse", 0, None, False, 1),
-			("installed playing", 11025, None, True, 1),
-			("installed waking", 11025, None, True, 2),
-			("environment silent", 0, "pipewire", True, 1),
+		for case, delivers, envName, usable, wakesAt, alsaMode in (
+			("installed silent", 0, None, True, 1, "plays"),
+			("installed silent, no pulse", 0, None, False, 1, "plays"),
+			("installed silent, no pulse, ALSA silent", 0, None, False, 1, "silent"),
+			("installed silent, no pulse, no ALSA", 0, None, False, 1, "unusable"),
+			("installed playing", 11025, None, True, 1, "plays"),
+			("installed waking", 11025, None, True, 2, "plays"),
+			("environment silent", 0, "pipewire", True, 1, "plays"),
 		):
-			standIns(delivers, usable, wakesAt)
+			standIns(delivers, usable, wakesAt, alsaMode)
 			installSettings._installed = {"LINDA_AUDIO_SINK": "pipewire"}
 			if envName is None:
 				os.environ.pop("LINDA_AUDIO_SINK", None)
@@ -1850,39 +1883,44 @@ def test_theInstalledPipeWireSinkYieldsToPulseWhenSilent(tmp_path: Path):
 				os.environ["LINDA_AUDIO_SINK"] = envName
 			audioOutput._sink = None
 			pulsesMade.clear()
+			alsasMade.clear()
 			warnings.clear()
 			shutDown.clear()
 			sink = audioOutput.getSink()
 			outcome = [sink.kind]
 			if isinstance(sink, Pipewire):
 				outcome += [sink.delivers, sink.opened]
-			chosen[case] = [outcome, list(pulsesMade), list(warnings), list(shutDown)]
+			chosen[case] = [outcome, list(pulsesMade), list(alsasMade), list(warnings), list(shutDown)]
 		result = chosen
 		""",
 		prepare="bootstrap",
 		env={"LINDA_AUDIO_SINK": None, "LINDA_AUDIO_CAPTURE_DIR": None},
 	)
 	done.assertClean()
+	trying = "PipeWire took no audio to an output; trying PulseAudio"
+	noPulse = "PulseAudio could not be used either, [Errno 2] PulseAudio refused the connection; trying ALSA"
 	assert done.value == {
-		"installed silent": [
-			["pulse"],
-			[True],
-			["PipeWire took no audio to an output; trying PulseAudio"],
-			["pipewire"],
-		],
-		"installed silent, no pulse": [
+		"installed silent": [["pulse"], [True], [], [trying], ["pipewire"]],
+		"installed silent, no pulse": [["alsa"], [False], ["plays"], [trying, noPulse], ["pipewire"]],
+		"installed silent, no pulse, ALSA silent": [
 			["pipewire", 0, 2],
 			[False],
+			["silent"],
+			[trying, noPulse, "ALSA opened no output either; keeping the PipeWire sink"],
+			[],
+		],
+		"installed silent, no pulse, no ALSA": [
+			["pipewire", 0, 2],
+			[False],
+			["unusable"],
 			[
-				"PipeWire took no audio to an output; trying PulseAudio",
-				(
-					"PulseAudio could not be used either, [Errno 2] PulseAudio refused the connection; "
-					"keeping the PipeWire sink"
-				),
+				trying,
+				noPulse,
+				"ALSA could not be used either, [Errno 2] no libasound.so.2; keeping the PipeWire sink",
 			],
 			[],
 		],
-		"installed playing": [["pipewire", 11025, 1], [], [], []],
-		"installed waking": [["pipewire", 11025, 2], [], [], []],
-		"environment silent": [["pipewire", 0, 0], [], [], []],
+		"installed playing": [["pipewire", 11025, 1], [], [], [], []],
+		"installed waking": [["pipewire", 11025, 2], [], [], [], []],
+		"environment silent": [["pipewire", 0, 0], [], [], [], []],
 	}, done.value

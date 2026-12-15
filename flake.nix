@@ -314,6 +314,8 @@
               map lib.getDev (with pkgs; [ pipewire icu liblouis at-spi2-core ])
             );
             LINDA_PULSE_LIB = "${pkgs.pulseaudio}/lib/libpulse.so.0";
+            # The library the ALSA sink loads where no sound server runs; a system's own is found by name.
+            LINDA_ALSA_LIB = "${lib.getLib pkgs.alsa-lib}/lib/libasound.so.2";
             # The library the PipeWire sink loads, the same file the package's wrappers name, and the
             # recorder its tests listen with. The shell does not choose the sink: a run that wants
             # PipeWire sets LINDA_AUDIO_SINK itself.
