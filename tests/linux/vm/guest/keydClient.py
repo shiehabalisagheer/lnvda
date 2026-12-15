@@ -42,7 +42,8 @@ DIRECTORY = "/tmp/ground/keyd"
 SOCKET_PATH = "/run/linda-keyd/socket"
 MAX_MESSAGE = 256
 
-HELLO, START, STOP, VERDICT, HEARTBEAT, TYPE = range(0x01, 0x07)
+HELLO, START, STOP, VERDICT, HEARTBEAT, TYPE, LATE_PASS, SET_CONTROLLER = range(0x01, 0x09)
+FEATURE_TYPING, FEATURE_WAIT, FEATURE_LATE_PASS, FEATURE_VIRTUAL_SEEN, FEATURE_CONTROLLER = 1, 2, 4, 8, 16
 TYPE_MODES = {"decide": 0, "inject": 1}
 (
 	WELCOME,
@@ -95,6 +96,16 @@ CONTROLLER_KINDS = {1: "BUTTON", 2: "AXIS"}
 
 def typeKey(tag: int, code: int, down: bool, mode: int) -> bytes:
 	return struct.pack("<BIHBB", TYPE, tag & 0xFFFFFFFF, code, int(down), mode)
+
+
+def latePass(kept: int, before: int) -> bytes:
+	"""LATE_PASS: the kept press numbered kept goes out before the press numbered before."""
+	return struct.pack("<BQQ", LATE_PASS, kept, before)
+
+
+def setController(mode: int, deadzone: int = 25) -> bytes:
+	"""SET_CONTROLLER: how a game controller interrupts speech, and its sticks' dead zone in percent."""
+	return struct.pack("<BBB", SET_CONTROLLER, mode, deadzone)
 
 
 def keyName(code: int) -> str:
