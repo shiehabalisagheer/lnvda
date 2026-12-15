@@ -449,7 +449,20 @@ def changeVoice(synth, voice):
 	speechDictHandler.loadVoiceDict(synth)
 
 
+def _applyWindowsEngines() -> None:
+	"""Offer Windows speech engines through Wine or not, as the speech setting says."""
+	try:
+		enabled = bool(config.conf["speech"]["windowsEnginesThroughWine"])
+	except (KeyError, TypeError):
+		enabled = False
+	from linuxPlatform import vocalizerWine
+
+	keep = type(_curSynth).__module__ if _curSynth is not None else None
+	vocalizerWine.apply(enabled, keep)
+
+
 def _getSynthDriver(name: str) -> type[SynthDriver]:
+	_applyWindowsEngines()
 	return importlib.import_module("synthDrivers.%s" % name, package="synthDrivers").SynthDriver  # noqa: UP031
 
 

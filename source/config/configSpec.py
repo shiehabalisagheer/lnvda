@@ -44,6 +44,9 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	beepSpeechModePitch = integer(default=10000,min=50,max=11025)
 	autoLanguageSwitching = boolean(default=true)
 	autoDialectSwitching = boolean(default=false)
+	# LNVDA: offer speech engines that are Windows libraries, such as Vocalizer Expressive 2's, by running
+	# them in Wine. Off, since Wine is slower to start and adds a little delay.
+	windowsEnginesThroughWine = boolean(default=false)
 	reportLanguage = boolean(default=false)
 	reportNotSupportedLanguage = option("speech", "beep", "off", default="speech")
 	delayedCharacterDescriptions = boolean(default=false)
@@ -354,7 +357,7 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	bdDetect = boolean(default=False)
 	magnifier = boolean(default=False)
 
-[uwpOcr]
+[tesseractOcr]
 	language = string(default="")
 	autoRefresh = boolean(default=false)
 	autoRefreshInterval = integer(default=1500, min=100)

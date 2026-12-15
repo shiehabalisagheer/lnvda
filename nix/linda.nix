@@ -32,6 +32,9 @@
   nvdaCldr ? null,
   espeak ? null,
   openevvDriver ? null,
+  # A tesseract package, whose program OCR then runs and whose language data it then reads, in place
+  # of the system's, which is what Linda uses without one. Its languages are those it was built with.
+  tesseract ? null,
   # The LINDA_ variables the dev shell sets, which Meson must have fixed to the same values.
   runtimeEnv ? { },
   librariesOnly ? false,
@@ -42,6 +45,8 @@
   libraries ? null,
   # Cross-compiled Wine PE bridge and NVDA Controller Client binaries from nix/wine.nix.
   wineBridge ? null,
+  # linda_ve_host64.exe from nix/ve-host.nix, for a build without the Wine bridge.
+  veHost ? null,
 }:
 
 let
@@ -81,6 +86,9 @@ let
     }
     // lib.optionalAttrs (!librariesOnly && wineBridge != null) {
       LINDA_WINE_DIR = "${libDir}/wine";
+    }
+    // lib.optionalAttrs (!librariesOnly && tesseract != null) {
+      LINDA_TESSERACT = lib.getExe tesseract;
     };
 
   # NVDA's release, from the lines source/buildVersion.py sets it with.
@@ -159,6 +167,11 @@ stdenv.mkDerivation {
       (lib.mesonOption "espeak_library" "${espeak}/lib/libespeak-ng.so.1")
       (lib.mesonOption "espeak_data" "${espeak}/share/espeak-ng-data")
       (lib.mesonOption "openevv_driver" "${openevvDriver}")
+    ]
+    ++ lib.optional (!librariesOnly && tesseract != null) (
+      lib.mesonOption "tesseract" "${lib.getExe tesseract}"
+    )
+    ++ lib.optionals (!librariesOnly) [
       # icu-uc's pkg-config file names the dev output, which holds no library.
       (lib.mesonOption "icu_lib_dir" "${lib.getLib icu}/lib")
     ]
@@ -217,9 +230,14 @@ stdenv.mkDerivation {
     appstream
   ];
 
-  postInstall = lib.optionalString librariesOnly ''
-    install -Dm755 cargo-target/release/pwmon "$pwmon/bin/pwmon"
-  '';
+  postInstall =
+    lib.optionalString librariesOnly ''
+      install -Dm755 cargo-target/release/pwmon "$pwmon/bin/pwmon"
+    ''
+    # Where the bridge's files would be, which linuxPlatform/vocalizerWine.py looks in.
+    + lib.optionalString (!librariesOnly && wineBridge == null && veHost != null) ''
+      install -Dm644 ${veHost}/bin/linda_ve_host64.exe $out/lib/linda/wine/bin/linda_ve_host64.exe
+    '';
 
   # After wrapGAppsHook3 has gathered its arguments.
   postFixup = lib.optionalString (!librariesOnly) (
@@ -256,12 +274,18 @@ stdenv.mkDerivation {
       echo "error: libexec/linda holds no linda-keyd"
       exit 1
     fi
+    ${lib.optionalString (wineBridge == null && veHost != null) ''
+      if [ ! -f "$out/lib/linda/wine/bin/linda_ve_host64.exe" ]; then
+        echo "error: lib/linda/wine/bin holds no linda_ve_host64.exe"
+        exit 1
+      fi
+    ''}
     ${lib.optionalString (wineBridge != null) ''
       for pe in nvdaControllerClient64.dll nvdaControllerClient32.dll \
         linda_ncalrpc_host64.exe linda_ncalrpc_host32.exe \
         linda_wine_bridge64.exe linda_wine_helper32.exe \
         linda_hook64.dll linda_hook32.dll \
-        linda_browse64.dll linda_browse32.dll; do
+        linda_browse64.dll linda_browse32.dll linda_ve_host64.exe; do
         if [ ! -f "$out/lib/linda/wine/bin/$pe" ]; then
           echo "error: lib/linda/wine/bin holds no $pe"
           exit 1

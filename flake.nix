@@ -156,6 +156,7 @@
               espeak
               libraries
               wineBridge
+              veHost
               ;
             inherit openevvDriver;
           };
@@ -200,6 +201,12 @@
           mingw64McfgInc = "${lib.getDev pkgs.pkgsCross.mingw-msvcrt-x86_64.windows.mcfgthreads}/include";
           mingw32McfgInc = "${lib.getDev pkgs.pkgsCross.mingw-msvcrt-i686.windows.mcfgthreads}/include";
           wineBridge = null;
+          # The Vocalizer engine's Windows program alone, which the bridge's build would include.
+          veHost =
+            if wineBridge == null then
+              pkgs.callPackage ./nix/ve-host.nix { inherit mingw64Cc mingw64McfgLib; }
+            else
+              null;
         in
         {
           apps.default = app "linda" "Start Linda";
@@ -207,6 +214,10 @@
           packages = {
             default = linda;
             inherit linda;
+            # Linda with nixpkgs' tesseract, for OCR on a system that has none of its own. It has the
+            # data for every language: linda.override { tesseract = pkgs.tesseract.override {
+            # enableLanguages = [ "eng" ]; }; } has fewer.
+            linda-tesseract = linda.override { tesseract = pkgs.tesseract; };
             inherit (pythonInterpreter.pkgs)
               brlapi
               configobj
@@ -229,6 +240,8 @@
             linda-keyd-arch = keydPackages.arch;
           } // lib.optionalAttrs (wineBridge != null) {
             linda-wine = wineBridge;
+          } // lib.optionalAttrs (veHost != null) {
+            linda-ve-host = veHost;
           };
 
           checks = import ./tests/linux/vm {
@@ -268,6 +281,8 @@
               # programs and a Qt editor to read.
               marco
               xdotool
+              # OCR's engine, which Linda takes from the system, with English and Arabic for the tests.
+              (tesseract.override { enableLanguages = [ "eng" "ara" ]; })
               wmctrl
               setxkbmap
               caja
