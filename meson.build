@@ -144,6 +144,7 @@ wine_bin_files = [
   'linda_hook32.dll',
   'linda_browse64.dll',
   'linda_browse32.dll',
+  'linda_ve_host64.exe',
 ]
 if get_option('wine_bridge')
   prebuilt_wine = get_option('prebuilt_wine')

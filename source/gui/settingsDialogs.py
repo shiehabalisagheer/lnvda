@@ -1067,7 +1067,30 @@ class SynthesizerSelectionDialog(SettingsDialog):
 		synthListLabelText = _("&Synthesizer:")
 		self.synthList = settingsSizerHelper.addLabeledControl(synthListLabelText, wx.Choice, choices=[])
 		self.bindHelpEvent("SelectSynthesizerSynthesizer", self.synthList)
+		# Translators: A checkbox in the synthesizer dialog that offers Windows speech engines, such as
+		# Vocalizer Expressive, by running them in Wine.
+		wineLabel = _("Offer &Windows speech engines through Wine (slower to start)")
+		self.wineCheckBox = settingsSizerHelper.addItem(wx.CheckBox(self, label=wineLabel))
+		self._wineWas = bool(config.conf["speech"]["windowsEnginesThroughWine"])
+		self.wineCheckBox.SetValue(self._wineWas)
+		self.wineCheckBox.Bind(wx.EVT_CHECKBOX, self.onWineChanged)
+		self.bindHelpEvent("SelectSynthesizerWine", self.wineCheckBox)
 		self.updateSynthesizerList()
+
+	def onWineChanged(self, evt):
+		checked = self.wineCheckBox.IsChecked()
+		config.conf["speech"]["windowsEnginesThroughWine"] = checked
+		if checked:
+			from linuxPlatform import vocalizerWine
+
+			if reason := vocalizerWine.unavailableReason():
+				# Translators: The title of the message that says why Windows speech engines cannot be offered.
+				gui.messageBox(reason, _("Windows speech engines"), wx.OK | wx.ICON_WARNING, self)
+		self.updateSynthesizerList()
+
+	def onCancel(self, evt):
+		config.conf["speech"]["windowsEnginesThroughWine"] = self._wineWas
+		super().onCancel(evt)
 
 	def postInit(self):
 		# Finally, ensure that focus is on the synthlist

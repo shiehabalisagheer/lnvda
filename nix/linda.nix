@@ -45,6 +45,8 @@
   libraries ? null,
   # Cross-compiled Wine PE bridge and NVDA Controller Client binaries from nix/wine.nix.
   wineBridge ? null,
+  # linda_ve_host64.exe from nix/ve-host.nix, for a build without the Wine bridge.
+  veHost ? null,
 }:
 
 let
@@ -228,9 +230,14 @@ stdenv.mkDerivation {
     appstream
   ];
 
-  postInstall = lib.optionalString librariesOnly ''
-    install -Dm755 cargo-target/release/pwmon "$pwmon/bin/pwmon"
-  '';
+  postInstall =
+    lib.optionalString librariesOnly ''
+      install -Dm755 cargo-target/release/pwmon "$pwmon/bin/pwmon"
+    ''
+    # Where the bridge's files would be, which linuxPlatform/vocalizerWine.py looks in.
+    + lib.optionalString (!librariesOnly && wineBridge == null && veHost != null) ''
+      install -Dm644 ${veHost}/bin/linda_ve_host64.exe $out/lib/linda/wine/bin/linda_ve_host64.exe
+    '';
 
   # After wrapGAppsHook3 has gathered its arguments.
   postFixup = lib.optionalString (!librariesOnly) (
@@ -267,12 +274,18 @@ stdenv.mkDerivation {
       echo "error: libexec/linda holds no linda-keyd"
       exit 1
     fi
+    ${lib.optionalString (wineBridge == null && veHost != null) ''
+      if [ ! -f "$out/lib/linda/wine/bin/linda_ve_host64.exe" ]; then
+        echo "error: lib/linda/wine/bin holds no linda_ve_host64.exe"
+        exit 1
+      fi
+    ''}
     ${lib.optionalString (wineBridge != null) ''
       for pe in nvdaControllerClient64.dll nvdaControllerClient32.dll \
         linda_ncalrpc_host64.exe linda_ncalrpc_host32.exe \
         linda_wine_bridge64.exe linda_wine_helper32.exe \
         linda_hook64.dll linda_hook32.dll \
-        linda_browse64.dll linda_browse32.dll; do
+        linda_browse64.dll linda_browse32.dll linda_ve_host64.exe; do
         if [ ! -f "$out/lib/linda/wine/bin/$pe" ]; then
           echo "error: lib/linda/wine/bin holds no $pe"
           exit 1

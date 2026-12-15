@@ -156,6 +156,7 @@
               espeak
               libraries
               wineBridge
+              veHost
               ;
             inherit openevvDriver;
           };
@@ -200,6 +201,12 @@
           mingw64McfgInc = "${lib.getDev pkgs.pkgsCross.mingw-msvcrt-x86_64.windows.mcfgthreads}/include";
           mingw32McfgInc = "${lib.getDev pkgs.pkgsCross.mingw-msvcrt-i686.windows.mcfgthreads}/include";
           wineBridge = null;
+          # The Vocalizer engine's Windows program alone, which the bridge's build would include.
+          veHost =
+            if wineBridge == null then
+              pkgs.callPackage ./nix/ve-host.nix { inherit mingw64Cc mingw64McfgLib; }
+            else
+              null;
         in
         {
           apps.default = app "linda" "Start Linda";
@@ -233,6 +240,8 @@
             linda-keyd-arch = keydPackages.arch;
           } // lib.optionalAttrs (wineBridge != null) {
             linda-wine = wineBridge;
+          } // lib.optionalAttrs (veHost != null) {
+            linda-ve-host = veHost;
           };
 
           checks = import ./tests/linux/vm {
