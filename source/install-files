@@ -308,6 +308,7 @@ keyCommandsDoc.py
 keyLabels.py
 keyboardHandler.py
 languageHandler.py
+libmathcat_py.py
 linda.py
 linuxPlatform/__init__.py
 linuxPlatform/accessibility.py
@@ -323,6 +324,7 @@ linuxPlatform/atspi/status.py
 linuxPlatform/atspi/textSource.py
 linuxPlatform/atspi/typedChars.py
 linuxPlatform/audioOutput/__init__.py
+linuxPlatform/audioOutput/alsaSink.py
 linuxPlatform/audioOutput/captureSink.py
 linuxPlatform/audioOutput/nullSink.py
 linuxPlatform/audioOutput/pcm.py
