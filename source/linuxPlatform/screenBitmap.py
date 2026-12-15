@@ -85,6 +85,9 @@ class ScreenBitmap:
 		and the blur factor counts for nothing there."""
 		from linuxPlatform import shellWindows
 
+		if displayServer.compositor() != "gnome":
+			# Nothing else may read the screen, so this is refused as the pointer itself is.
+			raise NoLinuxImplementation("the mouse pointer", "this is a Wayland session")
 		try:
 			_x, _y, (red, green, blue) = shellWindows.pointerColor()
 		except shellWindows.NotAvailable as e:
