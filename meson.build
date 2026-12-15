@@ -36,7 +36,7 @@ if get_option('program')
   endif
   python = pymod.find_installation(python_name == '' ? 'python3' : python_name, required: false)
   if not python.found()
-    error(python_name == '' ? 'No python3 was found on PATH; name Python 3.13 with -Dpython'
+    error(python_name == '' ? 'No python3 was found on PATH; name Python 3.12 or newer with -Dpython'
       : '-Dpython names @0@, which is not a Python interpreter'.format(python_name))
   endif
   # Linda puts this directory ahead of the interpreter's site-packages, so configure's checks import
@@ -49,8 +49,8 @@ if get_option('program')
   if private_modules != ''
     probe_env.prepend('PYTHONPATH', private_modules)
   endif
-  if not python.language_version().version_compare('>=3.13')
-    error('Linda requires Python 3.13 or newer; @0@ is Python @1@'.format(
+  if not python.language_version().version_compare('>=3.12')
+    error('Linda requires Python 3.12 or newer; @0@ is Python @1@'.format(
       python.full_path(), python.language_version(),
     ))
   endif

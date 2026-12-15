@@ -786,7 +786,7 @@ class WineBuffer(VirtualBuffer):
 		nodeType: str,
 		direction: str = "next",
 		pos: textInfos.TextInfo | None = None,
-	) -> Generator[Any]:
+	) -> Generator[Any, None, None]:
 		items = super()._iterNodesByType(nodeType, direction, pos)
 		if nodeType != "table" or config.conf["documentFormatting"]["includeLayoutTables"]:
 			return items

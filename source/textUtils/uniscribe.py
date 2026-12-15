@@ -11,7 +11,7 @@ from collections.abc import Generator
 from linuxPlatform.utf16 import Utf16Buffer as _createUtf16Buffer
 
 
-def splitAtCharacterBoundaries(text: str) -> Generator[str]:
+def splitAtCharacterBoundaries(text: str) -> Generator[str, None, None]:
 	"""
 	Splits a given string into real visible characters (or glyphs), thereby respecting character boundaries.
 	Contrary to just iterating over a string, this respects surrogate pairs, decomposite characters, etc.

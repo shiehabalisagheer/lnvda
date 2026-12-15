@@ -210,7 +210,7 @@ class SayAllReadingUnitFlag(DisplayStringEnum):
 		}
 
 
-def getAvailableEnums() -> typing.Generator[tuple[str, FlagValueEnum]]:
+def getAvailableEnums() -> typing.Generator[tuple[str, FlagValueEnum], None, None]:
 	for name, value in globals().items():
 		if (
 			isinstance(value, type)  # is a class

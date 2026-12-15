@@ -47,7 +47,7 @@ def invalidateCachedFocusAncestors(index):
 def getFocusContextRegions(
 	obj: NVDAObject,
 	oldFocusRegions: list[Region] | None = None,
-) -> Generator[Region]:
+) -> Generator[Region, None, None]:
 	if objectBelowLockScreenAndWindowsIsLocked(obj):
 		return
 	global _cachedFocusAncestorsEnd
@@ -124,7 +124,7 @@ def getFocusContextRegions(
 def getFocusRegions(
 	obj: NVDAObject,
 	review: bool = False,
-) -> Generator[Region]:
+) -> Generator[Region, None, None]:
 	if objectBelowLockScreenAndWindowsIsLocked(obj):
 		return
 	# Allow objects to override normal behaviour.

@@ -128,7 +128,7 @@ class MathCATInteraction(mathPres.MathInteractionNVDAObject):
 	def getBrailleRegions(
 		self,
 		review: bool = False,
-	) -> Generator[braille.regions.base.Region]:
+	) -> Generator[braille.regions.base.Region, None, None]:
 		"""Yields braille.Region objects for this MathCATInteraction object."""
 		yield braille.regions.NVDAObject.NVDAObjectRegion(self, appendText=" ")
 		region: braille.regions.base.Region = braille.regions.base.Region()

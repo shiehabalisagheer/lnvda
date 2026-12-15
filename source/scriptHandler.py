@@ -160,7 +160,7 @@ def _getFocusAncestorScript(
 
 def _yieldObjectsForFindScript(
 	gesture: "inputCore.InputGesture",
-) -> Generator[tuple["NVDAObjects.NVDAObject", _ScriptFilterT | None]]:
+) -> Generator[tuple["NVDAObjects.NVDAObject", _ScriptFilterT | None], None, None]:
 	"""
 	This generator is used to determine which NVDAObject to perform an input gesture on,
 	in order of priority.

@@ -54,7 +54,7 @@ def _isLastLineOfParagraph(line: str) -> bool:
 	return stripped.endswith("\r") or stripped.endswith("\n")  # noqa: PIE810
 
 
-def _splitParagraphIntoChunks(paragraph: str) -> Generator[str]:
+def _splitParagraphIntoChunks(paragraph: str) -> Generator[str, None, None]:
 	"""
 	This function attempts to break large paragraphs into smaller chunks
 	with the goal of improving processing efficiency by some synthesizers.

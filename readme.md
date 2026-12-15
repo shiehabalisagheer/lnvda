@@ -57,23 +57,30 @@ What does not work yet:
 * The accessibility bus, which is the package `at-spi2-core` nearly everywhere and is usually installed already.
 * The Nix package manager with flakes switched on. Nix is how Linda is built and delivered on every distribution for now. It installs beside your distribution's own packages and changes none of them.
 
-## Installing LNVDA on Ubuntu with one script
+## Installing LNVDA on Ubuntu 24.04 as a package
 
-On Ubuntu 24.04 LTS or later, `packaging/ubuntu/install-lnvda.sh` does the steps below for you: it installs what Nix needs, the accessibility bus and PipeWire from Ubuntu, Nix itself if it is not there, LNVDA in your Nix profile, and linda-keyd for a Wayland session.
-Run it as yourself, not with sudo; it asks for your password when a step needs it.
-The first install compiles parts of LNVDA, which takes around twenty minutes and several gigabytes of disk, and is silent while it works.
+On Ubuntu 24.04 LTS, LNVDA installs as a small .deb package that runs on Ubuntu's own Python 3.12, GTK, AT-SPI, PipeWire, eSpeak NG and liblouis.
+apt installs those as the package's dependencies and keeps them up to date with the rest of the system, so the package itself is about 26 MB.
+Only what Ubuntu 24.04 does not have, or has too old, comes inside it, in `/usr/lib/lnvda/python`: wxPython 4.3.2, whose lists a screen reader can read, and a few small modules.
+
+Each run of the `ubuntu-deb` check on GitHub builds the package and keeps it as the run's artifact, `lnvda-deb`, to download.
+Install it with apt, which fetches its dependencies:
 
 ```
-curl -fLO https://raw.githubusercontent.com/shiehabalisagheer/lnvda/main/packaging/ubuntu/install-lnvda.sh
+sudo apt install ./lnvda_*.deb
 ```
 
+It also recommends PipeWire's audio, BRLTTY's Python module for braille, and Tesseract with Arabic for OCR, which apt installs too unless told not to, and suggests Wine, for Windows speech engines, which stays off until you turn it on in Select Synthesizer.
+Start it with the command `linda`; in a Wayland session, sign out and in again once first, so that linda-keyd, which the package installs and starts, gives it the keyboard.
+
+To build the package yourself on Ubuntu 24.04, with Rust 1.89 or newer from rustup:
+
 ```
-bash install-lnvda.sh --ocr --autostart
+bash packaging/ubuntu/build-deb.sh --install-build-deps
 ```
 
-`--ocr` also installs Tesseract with English and Arabic, for OCR; `--wine` also installs Wine, for a Windows speech engine such as Vocalizer Expressive, which stays off until you turn it on in Select Synthesizer; and `--autostart` starts LNVDA when you sign in.
-Leave out any of the three that you do not want. Running the script again brings LNVDA up to date.
-Afterwards, sign out and in again once, and start LNVDA with the command `linda`.
+The first build compiles wxPython, which takes about an hour on four cores; set `LNVDA_WHEELS` to a directory to keep it for later builds.
+The package lands in `dist/`.
 
 ## Try it
 
@@ -567,7 +574,7 @@ sway reads no autostart entries; there the line `exec linda` in sway's configura
 ### Starting Linda at the GNOME login screen
 
 Install Linda with Meson using `--prefix=/usr`, the standard `/usr/share` data directory, and a
-system-wide Python 3.13 environment. Polkit only reads the system action directory, so an install
+system-wide Python 3.12 or newer environment. Polkit only reads the system action directory, so an install
 under `/usr/local` does not provide greeter integration. Linda checks the installed code, interpreter,
 dependencies and their paths for root ownership and group/world write permissions before enabling
 the feature and before starting it in GDM.
@@ -599,7 +606,7 @@ When you report a problem, say which distribution and desktop you use and attach
 ## Building and working on it
 
 `nix build` builds the package. `nix develop` provides the development dependencies. You can also
-use your distribution's development tools and Python 3.13 or newer. Activate a virtual environment
+use your distribution's development tools and Python 3.12 or newer. Activate a virtual environment
 before `meson setup` so Meson selects its interpreter, or name one with `-Dpython=PATH`; the installed
 `linda` command runs the same interpreter. `nix develop .#python314` and `nix develop .#python315` are the dev shells on Python 3.14 and 3.15. For testing with uv, include the `linux-tests`
 and `unit-tests` dependency groups.
@@ -627,8 +634,8 @@ tests that take real keyboards run in the flake's virtual machines.
 The package itself is built by a Meson build, which a distribution can use too.
 `meson setup`, `meson compile` and `meson install` install the `linda` command, NVDA's Python tree under `share/linda`, the three native libraries under `lib/linda` and linda-keyd under `libexec/linda`, a desktop entry, the software centre's metadata, manual pages and the licence.
 With the option `keyd_service` it also installs what runs linda-keyd as a system service: its systemd unit, its system user, the loading of the uinput module and its polkit action.
-The build needs Python 3.13 or newer with the modules Linda imports, cargo, a C++ compiler, PipeWire, AT-SPI, ICU and liblouis with its Python bindings, and the Unicode CLDR's annotations, as Debian's unicode-cldr-core, Fedora's cldr-emoji-annotation or Arch's unicode-cldr installs them.
-Linda's tests are run on Python 3.13 and 3.14, and in part on 3.15, where PyQt6 does not build yet.
+The build needs Python 3.12 or newer with the modules Linda imports, cargo, a C++ compiler, PipeWire, AT-SPI, ICU and liblouis with its Python bindings, and the Unicode CLDR's annotations, as Debian's unicode-cldr-core, Fedora's cldr-emoji-annotation or Arch's unicode-cldr installs them.
+Linda's tests are run on Python 3.13 and 3.14, and in part on 3.15, where PyQt6 does not build yet; the Ubuntu 24.04 package is checked on its Python 3.12.
 It generates NVDA's CLDR symbol dictionaries from the annotations, or, with the option `cldr_data` naming a copy of NV Access's nvda-cldr data, copies the ones NVDA ships.
 Without other options it speaks with the distribution's own eSpeak NG, which has not been tested yet; the flake uses the eSpeak NG that NVDA pins.
 `meson setup` names each module the interpreter lacks, and warns, without stopping, of those Linda can do without, naming what is lost: BRLTTY's Python bindings (`brlapi`), `fast_diff_match_patch`, `fuzzysearch`, `bleak` and `pywayland`.

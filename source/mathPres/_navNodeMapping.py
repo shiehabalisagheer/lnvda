@@ -50,7 +50,7 @@ def _getSyntheticNodeId(nodePath: MathMlNodePath, prefix: str) -> MathMlNodeId:
 def _iterMathMlElements(
 	element: ElementTree.Element,
 	nodePath: MathMlNodePath,
-) -> Generator[tuple[ElementTree.Element, MathMlNodePath]]:
+) -> Generator[tuple[ElementTree.Element, MathMlNodePath], None, None]:
 	stack = [(element, nodePath)]
 	while stack:
 		currentElement, currentNodePath = stack.pop()

@@ -369,7 +369,7 @@ class SpeechXmlParser:
 		return self._speechSequence
 
 
-ParseGeneratorT = Generator[SpeechCommand]
+ParseGeneratorT = Generator[SpeechCommand, None, None]
 ParseFuncT = Callable[[dict[str, str] | None], ParseGeneratorT]
 MarkCallbackT = Callable[[str], None]
 

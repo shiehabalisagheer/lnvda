@@ -25,6 +25,26 @@ import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, GLib
 
+
+def _hasInterface(accessible: Atspi.Accessible, name: str) -> bool:
+	"""Atspi.Accessible.is_<name>, or, where libatspi has none, as in AT-SPI 2.52 on Ubuntu 24.04,
+	whether get_<name>_iface finds the interface, which asks and caches in the same way. Looked up on
+	each call, and called by call with the accessible itself, since call passes a Python function only
+	the arguments it is given."""
+	predicate = getattr(Atspi.Accessible, f"is_{name}", None)
+	if predicate is not None:
+		return predicate(accessible)
+	return getattr(Atspi.Accessible, f"get_{name}_iface")(accessible) is not None
+
+
+def _isAction(accessible: Atspi.Accessible) -> bool:
+	return _hasInterface(accessible, "action")
+
+
+def _isCollection(accessible: Atspi.Accessible) -> bool:
+	return _hasInterface(accessible, "collection")
+
+
 #: The registry's path for the desktop, which every application root shares with it.
 ROOT_PATH = "/org/a11y/atspi/accessible/root"
 #: libatspi's deadline for one call, in milliseconds, also for applications it met in the last 15 s,
@@ -416,7 +436,7 @@ class Client:
 		# hung-process check while atspi_main_loop is NULL, blocking for 14 * TIMEOUT_MS (~4.2 s).
 		# Probing one predicate first populates the cache on success (making get_interfaces purely
 		# local) and raises AppHung after a single TIMEOUT_MS on failure.
-		call(node, Atspi.Accessible.is_action)
+		call(node, _isAction, node.ref)
 		return frozenset(call(node, Atspi.Accessible.get_interfaces))
 
 	def processID(self, node: Node) -> int:
@@ -720,7 +740,7 @@ class Client:
 		"""The first count descendants of node, in tree order, that have state and are showing; for GTK 4,
 		which has no Collection, only the first, found by a walk of at most limit accessibles."""
 		# Showing too: Qt leaves a closed combo box's current item focused.
-		if not call(node, Atspi.Accessible.is_collection):
+		if not call(node, _isCollection, node.ref):
 			found = self._walkForState(node, state, limit)
 			return [found] if found is not None else []
 		stateSet = Atspi.StateSet.new(
