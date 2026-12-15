@@ -28,6 +28,8 @@ class Feature(Enum):
 	#: Moving the pointer to the navigator object and the navigator object to the pointer, which in a
 	#: Wayland session needs Linda's GNOME Shell extension to say where windows and the pointer are.
 	POINTER_PLACE = auto()
+	#: OCR, which reads the screen from the X server at the places AT-SPI gives.
+	CONTENT_RECOGNITION = auto()
 
 
 # These work through the X server, which in a Wayland session is Xwayland, if there is one: it sees
@@ -39,6 +41,7 @@ _WAYLAND_UNSUPPORTED: frozenset[Feature] = frozenset(
 		Feature.VISUAL_HIGHLIGHT,
 		Feature.POINTER,
 		Feature.MOUSE_TRACKING,
+		Feature.CONTENT_RECOGNITION,
 	},
 )
 WAYLAND_UNAVAILABLE_MESSAGE = "Not available in this Wayland session."
