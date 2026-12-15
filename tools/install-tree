@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Install the generated resources while their explicit Meson targets are being introduced."""
+
+import argparse
+import os
+import shutil
+from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("docsDir", type=Path)
+parser.add_argument("builtDocsDir", type=Path)
+args = parser.parse_args()
+destdir = os.environ.get("DESTDIR")
+docs = Path(destdir + str(args.docsDir)) if destdir else args.docsDir
+shutil.copytree(args.builtDocsDir, docs, dirs_exist_ok=True)

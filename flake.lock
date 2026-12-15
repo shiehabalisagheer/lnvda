@@ -1,0 +1,62 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1794386569,
+        "narHash": "sha256-x9sADJvoVG0L6RejZB+/BB4YiGZFBZrfTlhF4uBq1tQ=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-ruff": {
+      "locked": {
+        "lastModified": 1786993761,
+        "narHash": "sha256-1LU+eVzo7NRDq41O60TWWuSfE9nziXuN1AcU0STCR9k=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "8b7dc2ca50dd99ca3af5af1436b06b5adb1e54c9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "8b7dc2ca50dd99ca3af5af1436b06b5adb1e54c9",
+        "type": "github"
+      }
+    },
+    "openevv": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794370731,
+        "narHash": "sha256-Ux/dUiysTt8OeXU+aNGg4UFjBAnWEqsA0EPZUomgHnI=",
+        "owner": "Mudb0y",
+        "repo": "openevv",
+        "rev": "7ffd7549e985a46ac1dcb0264c95b9111cbde304",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mudb0y",
+        "repo": "openevv",
+        "rev": "7ffd7549e985a46ac1dcb0264c95b9111cbde304",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "nixpkgs-ruff": "nixpkgs-ruff",
+        "openevv": "openevv"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

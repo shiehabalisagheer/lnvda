@@ -1,0 +1,9 @@
+# Modules under source/ that are allowed to fail to import on Linux.
+# Module names start a line; an indented line gives the reason for the
+# modules listed above it, back to the previous reason.
+# test_importSurface.py fails when a module not listed here fails to
+# import, and when a module listed here imports.
+#
+# Currently empty: every active module under source/ imports cleanly on Linux
+# (unported reference Windows appModules under source/appModules/ are skipped
+# by importSurfaceProbe.py).

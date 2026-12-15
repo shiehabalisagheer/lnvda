@@ -1,0 +1,51 @@
+# Unit tests that tests/linux/rununittests.py does not expect to pass on Linux.
+# A dotted name under tests.unit at the start of a line is an exclusion. The indented lines beneath
+# it say why, and the first of them starts with "For good", for a test of Windows-only behaviour,
+# or with "Until", naming what has to change for it to pass. One of the lines beneath also states
+# what is expected, and the runner fails the run once that no longer holds:
+#   "Raises: " an exception class name, ": " and a fragment of its message. Every test the entry
+#   covers runs, and its first failure must be such an exception, found anywhere in the exception's
+#   class hierarchy and chain of causes. An entry may name a module, a class or a single test.
+#   "Import raises: " the same, for a module or package that cannot be imported. It is never imported
+#   into the run; a process of its own imports it, and every test module it covers must fail to
+#   import with such an exception.
+#   "Not run: " and why running the tests would do harm, for a class or a single test only. They are
+#   dropped.
+# A line that starts with "skipped" and a dotted name lists tests the run may skip; any other skip
+# fails the run. The runner also fails on an entry that matches nothing.
+
+tests.unit.test_addonHandler.test_addonImports.TestCleanupAddonImports.test_addonModuleRemovedRegardlessOfPathCase
+  For good: expects paths that differ only in case to name the same file, as on Windows. On Linux
+  they are different files, so keeping the module is right.
+  Raises: AssertionError: 'fakeCasedAddonModule' unexpectedly found
+tests.unit.test_synthDrivers.test_espeak.TestSynthDriver_Integration.test_availableLanguagesWithoutLocale
+  For good: it takes the language from each voice identifier by splitting on a backslash, the
+  directory separator in eSpeak NG's identifiers on Windows. On Linux the separator is a slash, so
+  gmw/en is never reduced to en. Which language fails first depends on the order of a set.
+  Raises: AssertionError: Language without locale not supported by eSpeak
+tests.unit.test_synthDrivers.test_espeak.TestSynthDriver_Integration.test_fallbackToBritishEnglish
+  For good: it expects the voice identifier gmw\en, spelled with Windows' directory separator. The
+  driver falls back to British English on Linux too, where eSpeak NG names it gmw/en.
+  Raises: AssertionError: 'gmw\\en' != 'gmw/en'
+
+# Until: cppjieba is built for Linux.
+
+tests.unit.test_textUtils.test_wordSeg.TestChineseWordSegmentationInitialization.test_forceInitStillInitializesForUnusedLanguage
+  Until cppjieba is built for Linux: ReadPaths.cppjiebaDll raises FileNotFoundError, so
+  _initCppJieba takes that as the library missing and never reaches the test's stand-in for
+  LoadLibrary.
+  Raises: AssertionError: Expected 'LoadLibrary' to have been called once
+tests.unit.test_textUtils.test_wordSeg.TestChineseWordSegmentationInitialization.test_initFailureDisablesCppJieba
+  Until cppjieba is built for Linux, for the reason given for
+  test_forceInitStillInitializesForUnusedLanguage above.
+  Raises: AssertionError: Expected 'LoadLibrary' to have been called once
+tests.unit.test_textUtils.test_wordSeg.TestChineseWordSegmentationInitialization.test_initializesForUnusedLanguageWhenConfigured
+  Until cppjieba is built for Linux, for the reason given for
+  test_forceInitStillInitializesForUnusedLanguage above.
+  Raises: AssertionError: Expected 'LoadLibrary' to have been called once
+
+# Skips the run expects.
+
+skipped tests.unit.brailleDisplayDrivers.test_dotPad.TestDotPadBle
+  Upstream skips the class on every platform until its Bluetooth Low Energy support for the Dot
+  Pad lands, NVDA pull request 19122.
