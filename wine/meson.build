@@ -40,5 +40,7 @@ wine_sources = files(
   'controller/nvdaController.h',
   'controller/nvdaController.idl',
   'controller/nvdaController_implib32.def',
+  'synthhost/Makefile',
+  'synthhost/ve_host.c',
 )
 subdir('bin')

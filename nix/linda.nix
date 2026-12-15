@@ -261,7 +261,7 @@ stdenv.mkDerivation {
         linda_ncalrpc_host64.exe linda_ncalrpc_host32.exe \
         linda_wine_bridge64.exe linda_wine_helper32.exe \
         linda_hook64.dll linda_hook32.dll \
-        linda_browse64.dll linda_browse32.dll; do
+        linda_browse64.dll linda_browse32.dll linda_ve_host64.exe; do
         if [ ! -f "$out/lib/linda/wine/bin/$pe" ]; then
           echo "error: lib/linda/wine/bin holds no $pe"
           exit 1

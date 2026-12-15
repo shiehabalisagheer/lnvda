@@ -1066,7 +1066,23 @@ class SynthesizerSelectionDialog(SettingsDialog):
 		synthListLabelText = _("&Synthesizer:")
 		self.synthList = settingsSizerHelper.addLabeledControl(synthListLabelText, wx.Choice, choices=[])
 		self.bindHelpEvent("SelectSynthesizerSynthesizer", self.synthList)
+		# Translators: A checkbox in the synthesizer dialog that offers Windows speech engines, such as
+		# Vocalizer Expressive, by running them in Wine.
+		wineLabel = _("Offer &Windows speech engines through Wine (slower to start)")
+		self.wineCheckBox = settingsSizerHelper.addItem(wx.CheckBox(self, label=wineLabel))
+		self._wineWas = bool(config.conf["speech"]["windowsEnginesThroughWine"])
+		self.wineCheckBox.SetValue(self._wineWas)
+		self.wineCheckBox.Bind(wx.EVT_CHECKBOX, self.onWineChanged)
+		self.bindHelpEvent("SelectSynthesizerWine", self.wineCheckBox)
 		self.updateSynthesizerList()
+
+	def onWineChanged(self, evt):
+		config.conf["speech"]["windowsEnginesThroughWine"] = self.wineCheckBox.IsChecked()
+		self.updateSynthesizerList()
+
+	def onCancel(self, evt):
+		config.conf["speech"]["windowsEnginesThroughWine"] = self._wineWas
+		super().onCancel(evt)
 
 	def postInit(self):
 		# Finally, ensure that focus is on the synthlist

@@ -414,6 +414,7 @@ linuxPlatform/vbufLib.py
 linuxPlatform/vbufUpdates.py
 linuxPlatform/virtualReview.py
 linuxPlatform/visualHighlight.py
+linuxPlatform/vocalizerWine.py
 linuxPlatform/wine/__init__.py
 linuxPlatform/wine/arbitrator.py
 linuxPlatform/wine/controller.py

@@ -47,9 +47,9 @@ NPROC := $(shell nproc 2>/dev/null || echo 4)
 SUBMAKE_J := -j$(NPROC)
 endif
 
-.PHONY: all libs test-bins tests controller browse bridge install clean
+.PHONY: all libs test-bins tests controller browse bridge synthhost install clean
 
-all: libs test-bins controller browse bridge
+all: libs test-bins controller browse bridge synthhost
 
 RUNTIME_BIN_FILES := \
 	nvdaControllerClient64.dll \
@@ -61,7 +61,8 @@ RUNTIME_BIN_FILES := \
 	linda_hook64.dll \
 	linda_hook32.dll \
 	linda_browse64.dll \
-	linda_browse32.dll
+	linda_browse32.dll \
+	linda_ve_host64.exe
 
 install: all
 	@test -n "$(PREFIX)" || { echo "error: PREFIX must be set for install" >&2; exit 1; }
@@ -86,6 +87,9 @@ browse: libs
 
 bridge: libs browse
 	$(MAKE) $(SUBMAKE_J) -C $(SRC_DIR)/bridge BUILD_DIR=$(BUILD_DIR) all
+
+synthhost:
+	$(MAKE) -C $(SRC_DIR)/synthhost BUILD_DIR=$(BUILD_DIR) all
 
 $(BUILD_DIR)/obj64/common/%.o: $(SRC_DIR)/common/%.c
 	@mkdir -p $(@D)

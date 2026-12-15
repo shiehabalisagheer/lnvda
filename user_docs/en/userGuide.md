@@ -2429,6 +2429,14 @@ For a list of the Synthesizers that NVDA supports, please see the [Supported Spe
 One special item that will always appear in this list is "No speech", which allows you to use NVDA with no speech output whatsoever.
 This may be useful for someone who wishes to only use NVDA with braille, or perhaps to sighted developers who only wish to use the Speech Viewer.
 
+##### Offer Windows speech engines through Wine {#SelectSynthesizerWine}
+
+This LNVDA option is off by default.
+When it is on, a speech add-on made for Windows that drives a Vocalizer Expressive 2 engine, such as the Vocalizer Expressive 2 driver, is offered in the synthesizer list, and its engine runs through Wine.
+Wine must be installed, and the voices are the ones you install with the add-on's own voice packs; LNVDA does not include any.
+Speech through Wine is slower to start than eSpeak NG, and the first sentence after switching to such a synthesizer can take a few seconds.
+When the option is off, LNVDA does not start Wine, and those synthesizers are not listed.
+
 #### Synth settings ring {#SynthSettingsRing}
 
 If you wish to quickly change speech settings without going to the Speech category of the NVDA settings dialog, there are some NVDA key commands that allow you to move through the most common speech settings from anywhere while running NVDA:
