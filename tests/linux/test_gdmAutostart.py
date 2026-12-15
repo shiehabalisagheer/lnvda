@@ -207,7 +207,7 @@ messages = []
 checkbox = SimpleNamespace(checked=False)
 checkbox.IsChecked = lambda: checkbox.checked
 checkbox.SetValue = lambda value: setattr(checkbox, "checked", value)
-checkbox.GetLabelText = lambda: "Start Linda at the GNOME login screen"
+checkbox.GetLabelText = lambda: "Start LNVDA at the GNOME login screen"
 enabled = SimpleNamespace(IsEnabled=lambda: False)
 panel = SimpleNamespace(
 	startAtGdmCheckBox=checkbox,

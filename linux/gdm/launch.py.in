@@ -128,7 +128,7 @@ def main() -> None:
 			FLAG.touch(mode=0o644, exist_ok=True)
 			return
 	except (OSError, ValueError, RecursionError) as error:
-		sys.exit(f"Linda GDM: {error}")
+		sys.exit(f"LNVDA GDM: {error}")
 
 	# Avoid user site hooks, .pth execution and inherited module/loader overrides.
 	allowed = {

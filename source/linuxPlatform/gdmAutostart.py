@@ -67,9 +67,9 @@ def setEnabled(enable: bool) -> None:
 	if enable == isEnabled():
 		return
 	if not gdmHelper:
-		raise OSError("the Linda GDM settings helper is missing")
+		raise OSError("the LNVDA GDM settings helper is missing")
 	subprocess.run(
 		["pkexec", "--disable-internal-agent", gdmHelper, "enable" if enable else "disable"], check=True
 	)
 	if enable != isEnabled():
-		raise OSError("the Linda GDM settings helper did not update the preference")
+		raise OSError("the LNVDA GDM settings helper did not update the preference")

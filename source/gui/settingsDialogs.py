@@ -882,8 +882,8 @@ class GeneralSettingsPanel(SettingsPanel):
 
 		self.startAtGdmCheckBox = None
 		if not globalVars.appArgs.secure and gdmAutostart.isAvailable():
-			# Translators: A system-wide setting for starting Linda before signing in to GNOME.
-			self.startAtGdmCheckBox = wx.CheckBox(self, label=_("Start Linda at the &GNOME login screen"))
+			# Translators: A system-wide setting for starting NVDA (shown as this program's name) before signing in to GNOME.
+			self.startAtGdmCheckBox = wx.CheckBox(self, label=_("Start NVDA at the &GNOME login screen"))
 			self.startAtGdmCheckBox.SetValue(gdmAutostart.isEnabled())
 			settingsSizerHelper.addItem(self.startAtGdmCheckBox)
 			self.bindHelpEvent("GeneralSettingsStartAtGdm", self.startAtGdmCheckBox)

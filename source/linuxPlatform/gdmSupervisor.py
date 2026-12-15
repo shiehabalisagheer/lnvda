@@ -85,7 +85,7 @@ class Supervisor:
 				try:
 					self.reader = Gio.Subprocess.new(self.command, Gio.SubprocessFlags.NONE)
 				except GLib.Error as error:
-					print(f"Linda GDM: could not start the reader: {error.message}", file=sys.stderr)
+					print(f"LNVDA GDM: could not start the reader: {error.message}", file=sys.stderr)
 					self.retry = GLib.timeout_add(_RETRY_MS, self._retry)
 				else:
 					self.reader.wait_async(None, self._readerExited)
@@ -150,7 +150,7 @@ class Supervisor:
 				None,
 			).unpack()
 		except GLib.Error as error:
-			print(f"Linda GDM: GNOME session registration failed: {error.message}", file=sys.stderr)
+			print(f"LNVDA GDM: GNOME session registration failed: {error.message}", file=sys.stderr)
 			return
 
 		def onSignal(connection, sender, objectPath, interface, member, parameters):
@@ -195,4 +195,4 @@ def main():
 			]
 			Supervisor(session, command).run()
 	except (OSError, GLib.Error) as error:
-		sys.exit(f"Linda GDM: {error}")
+		sys.exit(f"LNVDA GDM: {error}")

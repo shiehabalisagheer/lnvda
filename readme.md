@@ -552,7 +552,7 @@ under `/usr/local` does not provide greeter integration. Linda checks the instal
 dependencies and their paths for root ownership and group/world write permissions before enabling
 the feature and before starting it in GDM.
 
-In GNOME's desktop session, select **Start Linda at the GNOME login screen** in Linda's General
+In GNOME's desktop session, select **Start LNVDA at the GNOME login screen** in LNVDA's General
 settings and authenticate as an administrator. The preference is off by default and applies to
 the entire machine. The greeter uses eSpeak NG and a temporary configuration. The reader runs
 while the greeter has the seat and resumes when you return to it with **Switch User**. The personal

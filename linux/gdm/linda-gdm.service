@@ -1,5 +1,5 @@
 [Unit]
-Description=Linda screen reader for the GNOME login screen
+Description=LNVDA screen reader for the GNOME login screen
 After=gnome-session-initialized.target
 PartOf=gnome-session@gnome-login.target
 RefuseManualStart=yes
