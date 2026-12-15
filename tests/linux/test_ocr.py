@@ -52,6 +52,31 @@ def test_recognizesAndActivates(desktop: DesktopSession, tmp_path: Path, theme: 
 	desktop.nvda.assertClean(logNames=("nvda.log",))
 
 
+#: The words of ocrWindow's button with "arabic", which recognition in Arabic reads.
+ARABIC_TEXT = "تنزيل التقرير السنوي"
+
+
+def test_recognizesArabic(desktop: DesktopSession, tmp_path: Path):
+	config = tmp_path / "nvda.ini"
+	config.write_text(
+		configText("desktop", 6)
+		+ "[mouse]\n\tenableMouseTracking = False\n[tesseractOcr]\n\tlanguage = ara\n"
+	)
+	desktop.startApp(desktop.fixture("ocrWindow", "arabic"), title="Recognition window")
+	desktop.startNVDA(config)
+	desktop.expect("Recognition window", since=0, timeout=STARTUP_TIMEOUT)
+	mark = desktop.mark()
+	desktop.press("Insert+r")
+	desktop.expect("Recognizing", "Result document", since=mark, timeout=OCR_TIMEOUT)
+	mark = desktop.mark()
+	desktop.press("Insert+Up")
+	desktop.expect(ARABIC_TEXT, since=mark)
+	desktop.press("Escape")
+	desktop.nvda.process.terminate()
+	desktop.nvda.waitForExit(20)
+	desktop.nvda.assertClean(logNames=("nvda.log",))
+
+
 def test_languagesAndTsv(tmp_path: Path):
 	done = harness.runChild(
 		tmp_path,
@@ -61,8 +86,10 @@ def test_languagesAndTsv(tmp_path: Path):
 		languageHandler.setLanguage("en")
 		from linuxPlatform import tesseract
 
-		assert "eng" in tesseract.getLanguages()
+		assert {"ara", "eng"} <= set(tesseract.getLanguages())
 		pick = tesseract._getInitialLanguage
+		assert pick("ar", ["ara", "eng"]) == "ara"
+		assert pick("ar_YE", ["ara", "eng"]) == "ara"
 		assert pick("pt_BR", ["eng", "por"]) == "por"
 		assert pick("zh_TW", ["chi_sim", "chi_tra", "eng"]) == "chi_tra"
 		assert pick("xx", ["deu", "eng"]) == "eng"
@@ -275,7 +302,8 @@ ui.message = lambda text, *args, **kwargs: spoken.append(text)
 )
 
 
-def test_ocrIsNotOfferedInAWaylandSessionAndSaysWhy(tmp_path: Path):
+def test_ocrIsNotOfferedInAWaylandSessionOutsideGnomeAndSaysWhy(tmp_path: Path):
+	# GNOME's is test_ocrWayland's.
 	done = harness.runChild(
 		tmp_path,
 		WAYLAND_CHILD
@@ -289,7 +317,7 @@ for name in ("recognizeWithTesseractOcr", "cycleOcrLanguage", "toggleAutomaticRe
 	getattr(commands, f"script_{name}")(None, None)
 assert spoken == [platformFeatures.WAYLAND_UNAVAILABLE_MESSAGE] * 3, spoken
 """,
-		env={"LINDA_SESSION_TYPE": "wayland"},
+		env={"LINDA_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "KDE"},
 	)
 	assert not done.problems(), done.problems()
 
