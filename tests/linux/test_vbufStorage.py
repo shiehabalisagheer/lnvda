@@ -1,12 +1,12 @@
-"""NVDA's buffer storage on Linux (engine/vbuf), its binding (linuxPlatform.vbufLib) and the thread
+"""NVDA's buffer storage on Linux (engine/crates/vbufstore, a Rust port of NVDA's vbufBase), its binding (linuxPlatform.vbufLib) and the thread
 that applies the engine's updates to it (linuxPlatform.vbufUpdates), on render streams the tests
 write; and the AT-SPI browse mode buffer's own lifecycle, with stand-ins for the engine and NVDA.
 No document and no engine take part.
 
 	nix develop . -c tests/linux/rig python3 -m pytest -q tests/linux/test_vbufStorage.py
 
-The library is the one LINDA_VBUF_LIB names when it names a file, and is otherwise built here
-with engine/vbuf/build.sh; the sanitizer build is always built here.
+The library is the one LINDA_VBUF_LIB names when it names a file, as meson devenv sets it, and is
+otherwise built here with Cargo.
 """
 
 import ctypes
@@ -25,9 +25,9 @@ from types import ModuleType
 import harness
 import pytest
 
-BUILD = harness.ROOT / "engine" / "vbuf" / "build.sh"
+ENGINE = harness.ROOT / "engine"
 BINDING = harness.SOURCE / "linuxPlatform" / "vbufLib.py"
-#: Seconds for a build of the library, which the sanitizer slows.
+#: Seconds for a build of the library.
 BUILD_BOUND = 600
 
 
@@ -297,15 +297,29 @@ def workloadScript(iterations: int) -> str:
 	return "\n\n".join(parts)
 
 
-def buildLibrary(out: Path, mode: str = "release") -> Path:
+def buildLibrary(out: Path) -> Path:
+	"""Build the storage crate's library with Cargo, from the crates Cargo already has, into out."""
+	target = out.parent / "cargo-target"
 	done = subprocess.run(
-		["bash", str(BUILD), str(out), mode],
+		[
+			"cargo",
+			"build",
+			"--release",
+			"--offline",
+			"--package",
+			"linda-vbufstore",
+			"--manifest-path",
+			str(ENGINE / "Cargo.toml"),
+			"--target-dir",
+			str(target),
+		],
 		capture_output=True,
 		text=True,
 		timeout=BUILD_BOUND,
 		check=False,
 	)
-	assert done.returncode == 0, f"build.sh {mode} failed:\n{done.stderr[-4000:]}"
+	assert done.returncode == 0, f"cargo build of linda-vbufstore failed:\n{done.stderr[-4000:]}"
+	(target / "release" / "libnvdaVbuf.so").replace(out)
 	return out
 
 
@@ -1220,38 +1234,6 @@ def runSelectionAndDirectionWorkload(
 	assert counts["outOfBounds"] == 0
 	assert counts["badDirectionsRejected"] == 10
 	return counts
-
-
-def test_sanitizerBuild(tmp_path: Path):
-	library = buildLibrary(tmp_path / "libnvdaVbuf-asan.so", "asan")
-	runtime = subprocess.run(
-		["g++", "-print-file-name=libasan.so"], capture_output=True, text=True, check=True
-	)
-	preload = runtime.stdout.strip()
-	assert os.path.isabs(preload), f"g++ does not know where libasan is: {preload!r}"
-	asanEnv = {
-		"LD_PRELOAD": preload,
-		# CPython frees little at exit by design; its leaks are not ours to report.
-		"ASAN_OPTIONS": "detect_leaks=0:abort_on_error=0:halt_on_error=1",
-		"UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1",
-	}
-	runWorkload(tmp_path, library, 2_000, env=asanEnv)
-	runDestroyAndAdoptWorkload(
-		tmp_path,
-		library,
-		destroyRounds=60,
-		adoptSwapIterations=100,
-		adoptDestroyRounds=50,
-		env=asanEnv,
-		timeout=300,
-	)
-	runSelectionAndDirectionWorkload(
-		tmp_path,
-		library,
-		concurrentIterations=150,
-		env=asanEnv,
-		timeout=300,
-	)
 
 
 def test_updateThreadAppliesThenTellsTheBuffer(tmp_path: Path, library: Path):

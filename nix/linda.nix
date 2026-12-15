@@ -104,7 +104,6 @@ let
     ../engine/Cargo.toml
     ../engine/Cargo.lock
     ../engine/crates
-    ../engine/vbuf
     ../tools/cargo-libraries
   ];
   programSources = [

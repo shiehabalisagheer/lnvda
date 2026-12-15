@@ -1,6 +1,7 @@
 """NVDA's virtual buffer storage, compiled for Linux, behind the VBuf_* names NVDAHelper.localLib has.
 
-The library is upstream's nvdaHelper/vbufBase/storage.cpp with a C entry point per VBuf_* function and
+The library is engine/crates/vbufstore, a Rust port of upstream's nvdaHelper/vbufBase/storage.cpp, with a
+C entry point per VBuf_* function and
 four for filling it from render streams, which the engine's renderer writes (linuxPlatform.vbufEngine):
 one builds a buffer, one applies an update batch to it, and two let a batch that replaces the whole
 document be built off the main thread and taken there whole.

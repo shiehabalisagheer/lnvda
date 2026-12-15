@@ -11,7 +11,7 @@ Guidance for AI coding agents working on **Linda** (NVDA ported to Linux).
    - Follow Linda's Python style: tabs for indentation, `ruff format` and `ruff check` clean (verified by Meson's `lint` suite, line length 110 per `pyproject.toml`).
 
 3. **Verify changes with tests.**
-   - Add regression tests under `tests/linux/` (or Rust unit tests in `engine/crates/vbufengine/`) whenever possible.
+   - Add regression tests under `tests/linux/` (or Rust unit tests in `engine/crates/vbufengine/` and `engine/crates/vbufstore/`) whenever possible.
 
 4. **Commit and push incrementally in small, atomic commits.**
    - Do not batch multiple unrelated fixes or features into one large commit.
@@ -26,7 +26,7 @@ Guidance for AI coding agents working on **Linda** (NVDA ported to Linux).
 - `source/NVDAObjects/Wine/`: Wine/Proton NVDAObject layer.
 - `source/virtualBuffers/atspi.py`: Browse mode `AtSpiBuffer` and `AtSpiBufferTextInfo`.
 - `engine/crates/vbufengine/`: Rust AT-SPI virtual buffer renderer and watcher (`libbre_vbuf.so` — `engine.rs`, `walk.rs`, `render.rs`, `lib.rs`).
-- `engine/vbuf/`: C++ VBuf storage library (`vbufLinux.cpp`, `vbufBase/`, `common/`).
+- `engine/crates/vbufstore/`: Rust VBuf storage library (`libnvdaVbuf.so`), a port of NVDA's `vbufBase/storage.cpp`.
 - `wine/`: Cross-compiled Wine PE bridge and NVDA Controller Client binaries.
 - `linux/`: `linda-keyd` kernel key-capture helper daemon and packaging specs.
 - `tests/linux/`: Sandboxed desktop, browser (Firefox/Chromium), terminal, Wine, and Wayland rig tests, plus fixtures in `tests/linux/fixtures/`.
@@ -65,7 +65,7 @@ nix develop . -c meson test -C build --suite lint
   ```bash
   LINDA_RIG_WM=marco nix develop . -c bash -c 'meson devenv -C build --workdir "$PWD" tests/linux/rig python3 -m pytest -q tests/linux/test_atspiObjects.py'
   ```
-- **Testing local native changes** (Rust engine, PipeWire sink, C++ VBuf library): run
+- **Testing local native changes** (Rust engine, VBuf storage, PipeWire sink): run
   `nix develop . -c meson compile -C build` first; `meson devenv` then loads the libraries from `build/`
   in place of the dev shell's Nix-built ones.
 - For Wayland rig tests (e.g., sway):
