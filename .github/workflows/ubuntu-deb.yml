@@ -1,0 +1,54 @@
+# Builds lnvda_VERSION_amd64.deb on Ubuntu 24.04 LTS, on Ubuntu's own Python 3.12, GTK, AT-SPI,
+# PipeWire and eSpeak NG, then installs it with apt and checks it: every module of LNVDA imports, and
+# LNVDA speaks, in English and in Arabic. The package is kept as the run's artifact.
+name: ubuntu-deb
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ubuntu-deb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      # wxPython takes most of the build, so its wheel is kept from one run to the next.
+      - name: Keep the wheels
+        uses: actions/cache@v4
+        with:
+          path: ~/lnvda-wheels
+          key: lnvda-wheels-noble-${{ hashFiles('packaging/ubuntu/build-deb.sh') }}
+          restore-keys: lnvda-wheels-noble-
+      - name: Build the package
+        run: LNVDA_WHEELS=$HOME/lnvda-wheels bash packaging/ubuntu/build-deb.sh --install-build-deps --out dist
+      - name: Install the package with apt
+        run: |
+          # The private modules the build put in place are the package's to install.
+          sudo rm -rf /usr/lib/lnvda
+          sudo apt-get install -y ./dist/lnvda_*.deb
+          dpkg-deb --info dist/lnvda_*.deb
+          du -h dist/lnvda_*.deb
+      - name: Every module imports
+        run: cd /tmp && /usr/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py"
+      - name: LNVDA speaks
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          cd /tmp
+          linda --help >/dev/null
+          linda say --factory --check "LNVDA speaks."
+          linda say --factory --check --voice ar "مرحبا، هذا اختبار"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lnvda-deb
+          path: dist/lnvda_*.deb
+          if-no-files-found: error
