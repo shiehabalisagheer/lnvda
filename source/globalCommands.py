@@ -5353,6 +5353,107 @@ class GlobalCommands(ScriptableObject):
 
 		resourceMonitor.reportOrCopy("gpuMemory", resourceMonitor.getGpuMemoryReport)
 
+	@staticmethod
+	def _gnomeZoom(action):
+		"""Run action with linuxPlatform.gnomeZoom, saying why nothing happens where GNOME's zoom is not
+		there to drive."""
+		from linuxPlatform import gnomeZoom
+
+		try:
+			return action(gnomeZoom)
+		except gnomeZoom.NotAvailable as error:
+			log.debugWarning(f"Magnifier: {error}")
+			if error.reason == gnomeZoom.NOT_GNOME:
+				# Translators: Said by a magnifier command outside GNOME, whose own zoom the magnifier drives.
+				ui.message(_("The magnifier works only in GNOME, through GNOME's own zoom"))
+			else:
+				# Translators: Said by a magnifier command in GNOME when its magnifier settings are missing.
+				ui.message(_("GNOME's magnifier settings are not installed"))
+			return None
+
+	@staticmethod
+	def _zoomMessage(factor: float) -> str:
+		# Translators: The magnifier's zoom, such as 2x or 1.5x.
+		return _("{factor}x").format(factor=f"{factor:g}")
+
+	@script(
+		# Translators: Describes the command that turns the magnifier on and off.
+		description=_("Toggles the magnifier on and off"),
+		category=SCRCAT_VISION,
+		gesture="kb:NVDA+shift+w",
+	)
+	def script_toggleMagnifier(self, gesture: "inputCore.InputGesture") -> None:
+		def toggle(zoom):
+			enabled = not zoom.isEnabled()
+			zoom.setEnabled(enabled)
+			if enabled:
+				# Translators: Said when the magnifier is turned on, with its zoom, such as 2x.
+				ui.message(_("Magnifier on, {zoom}").format(zoom=self._zoomMessage(zoom.factor())))
+			else:
+				# Translators: Said when the magnifier is turned off.
+				ui.message(_("Magnifier off"))
+
+		self._gnomeZoom(toggle)
+
+	@script(
+		# Translators: Describes the command that zooms the magnifier in.
+		description=_("Increases the magnification level, starting the magnifier if it is not running"),
+		category=SCRCAT_VISION,
+		gesture="kb:NVDA+shift+=",
+	)
+	def script_zoomIn(self, gesture: "inputCore.InputGesture") -> None:
+		self._zoomBy(True)
+
+	@script(
+		# Translators: Describes the command that zooms the magnifier out.
+		description=_("Decreases the magnification level"),
+		category=SCRCAT_VISION,
+		gesture="kb:NVDA+shift+-",
+	)
+	def script_zoomOut(self, gesture: "inputCore.InputGesture") -> None:
+		self._zoomBy(False)
+
+	def _zoomBy(self, up: bool) -> None:
+		def zoomBy(zoom):
+			if not up and not zoom.isEnabled():
+				# Translators: Said when the magnifier is zoomed out while it is off.
+				ui.message(_("Magnifier off"))
+				return
+			ui.message(self._zoomMessage(zoom.zoom(up)))
+
+		self._gnomeZoom(zoomBy)
+
+	@script(
+		# Translators: Describes the command that cycles the magnifier's color filters.
+		description=_("Cycles through the magnifier's color filters: normal, grayscale and inverted"),
+		category=SCRCAT_VISION,
+		gesture="kb:NVDA+shift+i",
+	)
+	def script_cycleFilters(self, gesture: "inputCore.InputGesture") -> None:
+		names = {
+			# Translators: The magnifier's color filter that changes nothing.
+			"normal": _("Normal colors"),
+			# Translators: The magnifier's grayscale color filter.
+			"grayscale": _("Grayscale"),
+			# Translators: The magnifier's color filter that inverts colors.
+			"inverted": _("Inverted colors"),
+		}
+		self._gnomeZoom(lambda zoom: ui.message(names[zoom.cycleFilter()]))
+
+	@script(
+		# Translators: Describes the command that cycles how the magnifier follows the focus and the mouse.
+		description=_("Cycles the magnifier's tracking mode: center and relative"),
+		category=SCRCAT_VISION,
+	)
+	def script_cycleTrackingModes(self, gesture: "inputCore.InputGesture") -> None:
+		names = {
+			# Translators: The magnifier keeps what it follows at the center of the screen.
+			"center": _("Center tracking"),
+			# Translators: The magnifier keeps what it follows where it is on the screen.
+			"relative": _("Relative tracking"),
+		}
+		self._gnomeZoom(lambda zoom: ui.message(names[zoom.cycleTracking()]))
+
 
 platformFeatures.hideUnsupportedScripts(
 	GlobalCommands,

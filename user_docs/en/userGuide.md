@@ -1658,6 +1658,11 @@ This feature is particularly useful for users with low vision who need to enlarg
 The NVDA Magnifier operates as a full-screen magnifier, meaning it enlarges the entire screen while following the system focus or mouse pointer.
 It provides several configuration options to customize the magnification experience according to your needs.
 
+In LNVDA the magnifier is GNOME's own zoom, in GNOME's X11 and Wayland sessions alike: the commands below turn it on and off, set its zoom, its color filter and how it follows the focus, the caret and the mouse, and what they set is what GNOME's Accessibility settings show.
+The zoom goes from 1x to 32x, GNOME's limit, and stays as you left it when NVDA exits.
+Panning, the screen overview, moving the mouse to the view and the Magnifier settings category are not available, because GNOME's zoom follows the focus and the mouse itself.
+Outside GNOME the commands say that the magnifier works only there.
+
 ### Enabling and Disabling the Magnifier {#MagnifierToggle}
 
 To enable or disable the magnifier, press `NVDA+shift+w`.

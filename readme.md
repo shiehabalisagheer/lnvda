@@ -38,12 +38,13 @@ What works today in an X11 session:
 * Braille displays, through BRLTTY.
 * OCR (`Linda+r`) with Tesseract, in place of Windows OCR, to read text in images and inaccessible programs, Arabic among its languages. It needs Tesseract installed, as under "What you need". In GNOME's Wayland session it reads the screen through GNOME's screenshot portal and needs the GNOME Shell extension; other Wayland sessions let no program read the screen.
 * Remote Access: controlling one computer from another through a relay server, with NVDA on Windows at the other end too.
+* The magnifier, in GNOME: NVDA's magnifier commands drive GNOME's own zoom (`NVDA+Shift+W`, `NVDA+Shift+=`, `NVDA+Shift+-`, `NVDA+Shift+I`).
 * MATE's screen locker: Linda says that the screen is locked, reads only the unlock prompt, and speaks none of the password.
 
 What does not work yet:
 
 * The login screen.
-* The parts of NVDA built on Windows services: the magnifier, sound split, audio ducking, touch, the installer, portable copies and the update check.
+* The parts of NVDA built on Windows services: sound split, audio ducking, touch, the installer, portable copies and the update check.
 * A Chromium or Electron program that was started before any screen reader was running stays silent until you restart it. Linda tells you which one a few seconds after it starts.
 * Steam's gamescope session, which has not been tested.
 * Screen lockers other than MATE's, such as those of Xfce and Cinnamon, light-locker and xscreensaver, which have not been tested.
