@@ -260,7 +260,19 @@ def test_theMouseCommandsMoveThePointerThroughLindaKeydOnlyWithTheExtension(tmp_
 
 
 		class Review:
+			# A review position whose characters have no place on the screen.
+
 			obj = Navigator()
+			boundingRects = []
+
+			def copy(self):
+				return self
+
+			def collapse(self):
+				pass
+
+			def expand(self, unit):
+				pass
 
 			@property
 			def pointAtStart(self):
