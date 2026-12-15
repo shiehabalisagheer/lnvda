@@ -38,7 +38,7 @@ pytestmark = pytest.mark.rigSession("wayland")
 DOUBLE_GAP = 0.15
 APART = 0.7
 #: Of NVDA's menu window: its title, its tree, and its first item, as the tree speaks them.
-MENU = ("Linda dialog", "tree view", "Preferences collapsed 1 of 9")
+MENU = ("LNVDA dialog", "tree view", "Preferences collapsed 1 of 9")
 
 
 def processTree(root: int) -> set[int]:

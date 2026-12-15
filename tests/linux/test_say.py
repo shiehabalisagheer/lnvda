@@ -172,7 +172,7 @@ class Home:
 			(self.configDir / "nvda.ini").write_text(config, encoding="utf-8")
 		dictionaries = self.configDir / "speechDicts"
 		dictionaries.mkdir()
-		(dictionaries / "default.dic").write_text("Linda\tbased reader\t1\t0\n", encoding="utf-8")
+		(dictionaries / "default.dic").write_text("LNVDA\tbased reader\t1\t0\n", encoding="utf-8")
 		for name, text in LAUNCHER_LOGS.items():
 			(self.stateDir / name).write_text(text, encoding="utf-8")
 		(self.hooksDir / "synthDrivers").symlink_to(HERE / "synthDrivers")
@@ -370,7 +370,7 @@ def test_speaksThroughTheWholeSpeechPath(home: Home):
 
 @pytest.mark.needsVariable(OPENEVV_DRIVER_DIR_VARIABLE)
 def test_speaksWithOpenevv(home: Home):
-	run = say(home, "--synth", "openevv", "This is openevv inside Linda.")
+	run = say(home, "--synth", "openevv", "This is openevv inside LNVDA.")
 	spoke = run.assertSpoke()
 	run.assertClean()
 	assert spoke["synth"] == "openevv"
@@ -512,7 +512,7 @@ def test_errorLoggedAlongsideSpeechExits1(tmp_path: Path):
 	home = Home(tmp_path / "home", config="[speech\nsynth = transcript\n")
 	run = say(home, "--synth", "transcript", "Spoken despite the error.")
 	run.assertFailed(
-		1, "spoke with transcript, voice transcript, into the capture sink, but Linda logged an error"
+		1, "spoke with transcript, voice transcript, into the capture sink, but LNVDA logged an error"
 	)
 	run.assertClean(ignoring={"logErrors"})
 	assert [e.split(";")[0] for e in run.result().logErrors] == ["ERROR: Error loading base configuration"]
@@ -685,7 +685,7 @@ def test_isHeardThroughPipewire(home: Home, pipewire: PipewireFixture):
 		home,
 		"--synth",
 		"espeak",
-		"This is Linda, speaking through PipeWire.",
+		"This is LNVDA, speaking through PipeWire.",
 		env=throughPipewire(os.environ["XDG_RUNTIME_DIR"]),
 	)
 	spoke = run.assertSpoke()

@@ -798,7 +798,7 @@ def _offerInstall(
 			name=model.displayName,
 			found=found,
 			program=buildVersion.name,
-			command=f"{buildVersion.name.lower()} --disable-addons",
+			command=f"{buildVersion.command} --disable-addons",
 		),
 		title,
 		wx.YES_NO | wx.ICON_QUESTION,

@@ -760,9 +760,9 @@ def test_guardFreesTheTopLevelWindowsGrabsToo(desktop: DesktopSession, tmp_path:
 		os.kill(nvda.process.pid, signal.SIGCONT)
 	nvda.waitForLog("Keys are read from the X display again", 10)
 	quitNVDA(desktop, nvda)
-	assert typedBy < 1.5, f"the keys were typed {typedBy:.2f} s after Linda stopped, after the guard"
+	assert typedBy < 1.5, f"the keys were typed {typedBy:.2f} s after LNVDA stopped, after the guard"
 	assert reached == ["h", "x", "y", "z"], (
-		"with Linda stopped, hxyz typed in Firefox after Alt+Tab back: the guard let go of the grabs on "
+		"with LNVDA stopped, hxyz typed in Firefox after Alt+Tab back: the guard let go of the grabs on "
 		"the windows its heartbeat names, not of those on Firefox's top-level window, and the keys held "
-		f"up behind h went with Linda's connection; the page had {reached}"
+		f"up behind h went with LNVDA's connection; the page had {reached}"
 	)

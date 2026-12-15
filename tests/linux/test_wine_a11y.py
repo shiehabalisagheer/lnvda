@@ -2222,7 +2222,7 @@ class _WineTestHarness:
 		)
 		deadline = time.monotonic() + STARTUP_TIMEOUT
 		while not self.infoFile.is_file():
-			assert time.monotonic() < deadline, "Linda did not write wine-bridge.json"
+			assert time.monotonic() < deadline, "LNVDA did not write wine-bridge.json"
 			time.sleep(0.05)
 
 	def spawnWine(self, exe: Path) -> subprocess.Popen[str]:
@@ -3574,7 +3574,7 @@ def test_wineNativeAtspiAndOwnGuiSwitching(
 	assert nvdaFocus["appName"] == "nvda"
 	assert nvdaFocus["isWine"] is False
 	if desktopSession.compositor() is not None:
-		wineRig.desktop.expect("Linda dialog", "level 1 Preferences…", since=mark, timeout=5.0)
+		wineRig.desktop.expect("LNVDA dialog", "level 1 Preferences…", since=mark, timeout=5.0)
 	else:
 		wineRig.desktop.expect("Preferences…", since=mark, timeout=5.0)
 	wineRig.desktop.press("Escape")

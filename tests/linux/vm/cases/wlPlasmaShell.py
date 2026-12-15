@@ -136,7 +136,7 @@ def saidIn(ground: "Ground", since: Mark, part: str, timeout: float = SHOWN) -> 
 	"""Wait until a speak record after since holds part."""
 	try:
 		ground.waitFor(
-			lambda: any(part in text for text in said(ground, since)), f"Linda to say {part!r}", timeout
+			lambda: any(part in text for text in said(ground, since)), f"LNVDA to say {part!r}", timeout
 		)
 	except AssertionError as e:
 		raise AssertionError(f"{e}; it said {said(ground, since)}") from None
@@ -162,7 +162,7 @@ def assertNoUnnamedFrame(spoken: list[str], what: str) -> None:
 	"""KWin's switcher and plasmashell's popups are unnamed frames, which kwin_wayland.py and
 	plasmashell.py keep from being said."""
 	frames = [text for text in spoken if text == "frame" or text.startswith("frame ")]
-	assert not frames, f"Linda said an unnamed frame for {what}: {spoken}"
+	assert not frames, f"LNVDA said an unnamed frame for {what}: {spoken}"
 
 
 def item(title: str) -> str:
@@ -211,7 +211,7 @@ def switcher(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 		ground.expect(*QT_WINDOW, since=mark, timeout=SHOWN)
 		ground.settle(1)
 		figures["a quick Tab"] = said(ground, mark)
-	ground.machine.log(f"Alt+Tab, as Linda said it: {json.dumps(figures)}")
+	ground.machine.log(f"Alt+Tab, as LNVDA said it: {json.dumps(figures)}")
 
 
 def runner(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
@@ -229,7 +229,7 @@ def runner(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 
 
 def heardOnly(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("the launcher and a notification, as Linda hears them"):
+	with ground.subtest("the launcher and a notification, as LNVDA hears them"):
 		mark = ground.mark()
 		keyboard.tap("KEY_LEFTMETA")
 		ground.settle(3)
@@ -244,7 +244,7 @@ def heardOnly(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None
 		ground.settle(4)
 		figures["a notification"] = said(ground, mark)
 		logEvents(ground, "for a notification", mark)
-		ground.machine.log(f"the launcher and a notification, as Linda said them: {json.dumps(figures)}")
+		ground.machine.log(f"the launcher and a notification, as LNVDA said them: {json.dumps(figures)}")
 
 
 def typedUnspoken(ground: "Ground", keyboard: "FakeKeyboard", password: str) -> list[str]:
@@ -255,7 +255,7 @@ def typedUnspoken(ground: "Ground", keyboard: "FakeKeyboard", password: str) -> 
 
 
 def polkit(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("pkexec raises Plasma's polkit agent, which Linda reads"):
+	with ground.subtest("pkexec raises Plasma's polkit agent, which LNVDA reads"):
 		mark = ground.mark()
 		ground.start("pkexec", ["/run/wrappers/bin/pkexec", "/run/current-system/sw/bin/touch", RAN])
 		saidIn(ground, mark, POLKIT_TITLE)
@@ -304,7 +304,7 @@ def run(ground: "Ground") -> None:
 		# program that starts after Linda's claim. A key that is no character wakes it without typing
 		# into it.
 		figures["the lock screen"] = lockScreen.run(ground, keyboard, raisePrompt=["KEY_LEFTCTRL"])
-		with ground.subtest("neither password is in Linda's log or the helper's journal"):
+		with ground.subtest("neither password is in LNVDA's log or the helper's journal"):
 			figures["the password's occurrences"] = assertPasswordAbsent(ground)
 			texts = {
 				"lindaLog": ground.lindaLog(),

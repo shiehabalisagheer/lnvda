@@ -70,9 +70,9 @@ _BEEP_MS = 100
 _STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 _HELP = """\
-linda say speaks the text after its options through Linda's speech and audio, waits
+linda say speaks the text after its options through LNVDA's speech and audio, waits
 until it has been heard, and exits.
-It reads the synthesizer and its settings from your Linda configuration and never changes it.
+It reads the synthesizer and its settings from your LNVDA configuration and never changes it.
 --synth followed by a name chooses the synthesizer, such as espeak or openevv.
 --voice followed by an identifier chooses the voice, as --list-voices names it.
 --rate, --pitch and --volume, each followed by a whole number from 0 to 100, set the synthesizer's own settings.
@@ -604,5 +604,5 @@ def _speak(run: _Run, arguments: list[str]) -> tuple[int, str | None]:
 		)
 	log.info(said)
 	if run.errors:
-		raise run.failure(EXIT_ERROR, f"{spoke}, but Linda logged an error")
+		raise run.failure(EXIT_ERROR, f"{spoke}, but LNVDA logged an error")
 	return EXIT_SPOKEN, said

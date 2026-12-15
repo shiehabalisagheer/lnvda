@@ -490,7 +490,7 @@ impl Engine {
         // SAFETY: on the loop thread; the properties are handed to the context.
         unsafe {
             let props = pws::pw_properties_new(ptr::null());
-            set(props, c"application.name", c"Linda");
+            set(props, c"application.name", c"LNVDA");
             set(props, c"application.id", c"linda");
             lp.context =
                 pws::pw_context_new(pws::pw_thread_loop_get_loop(self.thread_loop), props, 0);
@@ -593,7 +593,7 @@ impl Engine {
         // detach has removed them.
         unsafe {
             let props = stream_properties(&s.target);
-            let stream = pws::pw_stream_new(lp.core, c"Linda".as_ptr(), props);
+            let stream = pws::pw_stream_new(lp.core, c"LNVDA".as_ptr(), props);
             if stream.is_null() {
                 s.set_retry_ns(now + RECONNECT_NS);
                 return;
@@ -823,11 +823,11 @@ unsafe fn stream_properties(target: &Option<CString>) -> *mut pws::pw_properties
             (c"media.type", c"Audio"),
             (c"media.category", c"Playback"),
             (c"media.role", c"Accessibility"),
-            (c"media.name", c"Linda"),
-            (c"application.name", c"Linda"),
+            (c"media.name", c"LNVDA"),
+            (c"application.name", c"LNVDA"),
             (c"application.id", c"linda"),
             (c"node.name", c"linda"),
-            (c"node.description", c"Linda"),
+            (c"node.description", c"LNVDA"),
             (c"node.latency", c"512/48000"),
             (c"state.restore-props", c"false"),
             (c"state.restore-target", c"false"),

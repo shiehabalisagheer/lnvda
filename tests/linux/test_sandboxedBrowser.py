@@ -124,7 +124,7 @@ class TestSteamLike:
 		assertReadOverTheBus(session, "No such file or directory")
 
 	def test_exitIsClean(self, session: Session):
-		step(session, "Insert+q", "Exit Linda…")
+		step(session, "Insert+q", "Exit LNVDA…")
 		session.desktop.press("Return")
 		session.nvda.waitForExit(EXIT_BOUND)
 		assert session.nvda.process.returncode == 0, session.nvda.describe()

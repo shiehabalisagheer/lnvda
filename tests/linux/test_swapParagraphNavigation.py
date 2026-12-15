@@ -45,7 +45,7 @@ def _turnSwapOnInDocumentNavigation(desktop: DesktopSession) -> None:
 	_step(
 		desktop,
 		"Return",
-		"Linda Settings: General (normal configuration) dialog",
+		"LNVDA Settings: General (normal configuration) dialog",
 		"Categories: list",
 		"General 1 of 19",
 	)

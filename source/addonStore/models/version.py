@@ -177,7 +177,7 @@ def getPlatformWarning(addon: SupportsVersionCheck, message: str, **fields: str)
 		nvda="NVDA",
 		platforms=", ".join(getPlatformDisplayName(platform) for platform in addon.platforms),
 		program=buildVersion.name,
-		command=f"{buildVersion.name.lower()} --disable-addons",
+		command=f"{buildVersion.command} --disable-addons",
 		**fields,
 	)
 

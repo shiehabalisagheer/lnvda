@@ -1131,7 +1131,7 @@ def test_setupWineIdempotencyAndServiceAutoStart(
 			p1 = json.loads(r1.stdout)
 			assert p1["ok"] is True
 			assert p1["servicesUpdated"] is True
-			assert nvda.process.poll() is None, "Running Linda instance was unexpectedly terminated"
+			assert nvda.process.poll() is None, "Running LNVDA instance was unexpectedly terminated"
 			assert (prefix / "drive_c" / "Program Files" / "Linda" / "linda_wine_bridge64.exe").is_file()
 
 			# 2. Idempotent second run via --wine-prefix

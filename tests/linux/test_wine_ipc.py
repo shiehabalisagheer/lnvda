@@ -503,7 +503,7 @@ def test_lindaCoreLifecycleAndPumpEndToEnd(
 		desktop.close()
 		assert nvda.process.returncode == 0, nvda.describe()
 		nvda.assertClean(logNames=("nvda.log",))
-		assert not infoPath.exists(), "wine-bridge.json lingered after Linda shutdown"
+		assert not infoPath.exists(), "wine-bridge.json lingered after LNVDA shutdown"
 		assert token not in nvda.text("nvda.log"), "bridge auth token leaked into nvda.log"
 
 

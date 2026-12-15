@@ -256,7 +256,7 @@ def _parseRc(reply: str) -> tuple[int, dict[str, str]]:
 def _waitForInfoFile(desktop: DesktopSession, nvda: harness.Launch, infoPath: Path) -> dict[str, Any]:
 	deadline = time.monotonic() + STARTUP_BOUND
 	while not infoPath.is_file():
-		assert nvda.process.poll() is None, f"Linda exited early:\n{nvda.describe()}"
+		assert nvda.process.poll() is None, f"LNVDA exited early:\n{nvda.describe()}"
 		assert time.monotonic() < deadline, f"Timed out waiting for {infoPath}\n{nvda.describe()}"
 		time.sleep(0.05)
 	while time.monotonic() < deadline:
@@ -264,11 +264,11 @@ def _waitForInfoFile(desktop: DesktopSession, nvda: harness.Launch, infoPath: Pa
 		desktop.press("Insert+F12")
 		inner = min(deadline, time.monotonic() + 2.0)
 		while time.monotonic() < inner:
-			assert nvda.process.poll() is None, f"Linda exited early:\n{nvda.describe()}"
+			assert nvda.process.poll() is None, f"LNVDA exited early:\n{nvda.describe()}"
 			if desktop.spokenSince(mark):
 				return json.loads(infoPath.read_text(encoding="utf-8"))
 			time.sleep(0.05)
-	raise AssertionError(f"Linda unresponsive within {STARTUP_BOUND}s\n{nvda.describe()}")
+	raise AssertionError(f"LNVDA unresponsive within {STARTUP_BOUND}s\n{nvda.describe()}")
 
 
 def _waitForSpoken(desktop: DesktopSession, needle: str, *, since: int, timeout: float = 6.0) -> list[str]:

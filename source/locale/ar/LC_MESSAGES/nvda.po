@@ -21541,3 +21541,946 @@ msgctxt "remote"
 msgid "Remote NVDA not connected"
 msgstr "أداة NVDA للتحكُّم عن بُعد غير متصلة"
 
+# LNVDA: Arabic for the messages Linda added for Linux, which NVDA's own catalogue lacks.
+#. Translators: Status for addons shown in the add-on store dialog: an add-on
+#. not made for Linux
+#. whose code does not or only partly depend on Windows.
+#: addonStore/models/status.py:102
+msgctxt "addonStore"
+msgid "May work on Linux"
+msgstr "قد تعمل على لينكس"
+
+#. Translators: Status for addons shown in the add-on store dialog: an update
+#. not made for Linux
+#. whose code does not or only partly depend on Windows.
+#: addonStore/models/status.py:105
+msgctxt "addonStore"
+msgid "Update Available (may work on Linux)"
+msgstr "يتوفر تحديث (قد يعمل على لينكس)"
+
+#. Translators: The reason an add-on is not compatible: its manifest does not
+#. list the
+#. platform NVDA runs on. {platform} is that platform, such as Linux; {nvda}
+#. is NVDA;
+#. {platforms} the platforms the add-on lists, such as Windows; {program} the
+#. name of
+#. the program running; {command} the command that starts it without add-ons.
+#: addonStore/models/version.py:141
+#, python-brace-format
+msgctxt "addonStore"
+msgid "This add-on does not say that it supports {platform}. It was written for {nvda} on {platforms} and may not work. You can enable it at your own risk. If {program} misbehaves or does not start, start it with {command} and remove this add-on."
+msgstr "لا تذكر هذه الإضافة أنها تدعم {platform}. لقد كُتبت لـ {nvda} على {platforms} وقد لا تعمل. يمكنك تفعيلها على مسؤوليتك. إذا اضطرب {program} أو لم يبدأ، فشغّله بالأمر {command} وأزل هذه الإضافة."
+
+#: appModules/gnome_shell.py:165
+#, python-brace-format
+msgid "{count} action"
+msgid_plural "{count} actions"
+msgstr[0] "لا إجراءات"
+msgstr[1] "إجراء واحد"
+msgstr[2] "إجراءان"
+msgstr[3] "{count} إجراءات"
+msgstr[4] "{count} إجراءً"
+msgstr[5] "{count} إجراء"
+
+#. Translators: Spoken when a chosen notification action button is no longer
+#. present.
+#: appModules/gnome_shell.py:190
+msgid "Action no longer available"
+msgstr "لم يعد الإجراء متاحًا"
+
+#. Translators: Title of the popup menu listing a notification's actions.
+#: appModules/gnome_shell.py:196
+msgid "Notification actions"
+msgstr "إجراءات الإشعار"
+
+#. Translators: Spoken when pressing the context-menu key on a notification
+#. without actions.
+#: appModules/gnome_shell.py:228
+msgid "No actions"
+msgstr "لا توجد إجراءات"
+
+#: appModules/wnck_applet.py:16
+msgid "Workspace Switcher"
+msgstr "مبدّل مساحات العمل"
+
+#: appModules/wnck_applet.py:23
+msgid "Window List"
+msgstr "قائمة النوافذ"
+
+#. Translators: Said on Linux when activating an element in browse mode needs
+#. a click, which NVDA
+#. cannot make in this session, as in a Wayland session, where it has no
+#. pointer.
+#: browseMode.py:83
+msgid "NVDA cannot click here"
+msgstr "لا يستطيع NVDA النقر هنا"
+
+#. Translators: The title of a message box saying why NVDA cannot be made to
+#. start after sign-in.
+#: easeOfAccess.py:70
+msgid "Start after sign-in"
+msgstr "البدء بعد تسجيل الدخول"
+
+#. Translators: The name of the category of Resource Monitor commands in the
+#. Input Gestures dialog.
+#. Translators: This is the label for the Resource Monitor settings panel.
+#: globalCommands.py:127 gui/settingsDialogs.py:3496
+msgid "Resource Monitor"
+msgstr "مراقب الموارد"
+
+#. Translators: Input help mode message for the Virtual Review command.
+#: globalCommands.py:1868
+msgid "Opens or closes a read-only view of the focused window's text."
+msgstr "يفتح أو يغلق عرضًا للقراءة فقط لنص النافذة التي عليها التركيز."
+
+#. Translators: Input help mode message on Linux for the command that has NVDA
+#. take the
+#. keyboard in the kernel again, through linda-keyd, after the emergency chord
+#. of Backspace,
+#. Escape and Enter let it go.
+#: globalCommands.py:3418
+msgid "Takes the keyboard back after the emergency chord let it go"
+msgstr "يستعيد لوحة المفاتيح بعد أن حرّرها اختصار الطوارئ"
+
+#. Translators: Input help mode message for entering the Resource Monitor
+#. command layer.
+#: globalCommands.py:5113
+msgid "Enter the Resource Monitor command layer."
+msgstr "الدخول إلى طبقة أوامر مراقب الموارد."
+
+#. Translators: Input help mode message for the Resource Monitor overall
+#. summary command.
+#: globalCommands.py:5133
+msgid "Presents used RAM, average CPU load, and load average. If pressed twice, copies the information to the clipboard."
+msgstr "يعرض الذاكرة المستخدمة ومتوسط حمل المعالج ومتوسطات الحمل. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor CPU usage
+#. command.
+#: globalCommands.py:5147
+msgid "Presents the average CPU load, load averages, CPU temperature if available, and the load of each core. If pressed twice, copies the information to the clipboard."
+msgstr "يعرض متوسط حمل المعالج ومتوسطات الحمل وحرارة المعالج إن توفرت وحمل كل نواة. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor memory usage
+#. command.
+#: globalCommands.py:5161
+msgid "Presents the used and total RAM and swap space. If pressed twice, copies the information to the clipboard."
+msgstr "يعرض المستخدم والإجمالي من الذاكرة ومساحة التبديل. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor storage usage
+#. command.
+#: globalCommands.py:5175
+msgid "Presents the used and total space of mounted local, removable, and network filesystems. If pressed twice, copies the information to the clipboard."
+msgstr "يعرض المساحة المستخدمة والإجمالية لأنظمة الملفات المحلية والقابلة للإزالة والشبكية الموصولة. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor Wi-Fi status
+#. command.
+#: globalCommands.py:5189
+msgid "Announces the wireless network name (SSID), signal strength, and security type. If pressed twice, copies the information to the clipboard."
+msgstr "يعلن اسم الشبكة اللاسلكية (SSID) وقوة الإشارة ونوع الحماية. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor Linux
+#. operating system info command.
+#: globalCommands.py:5203
+msgid "Announces the Linux distribution, CPU architecture, kernel version, and desktop session. If pressed twice, copies the information to the clipboard."
+msgstr "يعلن توزيعة لينكس ومعمارية المعالج وإصدار النواة وجلسة سطح المكتب. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor uptime
+#. command.
+#: globalCommands.py:5217
+msgid "Announces the system's uptime. If pressed twice, copies the information to the clipboard."
+msgstr "يعلن مدة تشغيل النظام. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor GPU info
+#. command.
+#: globalCommands.py:5230
+msgid "Announces GPU usage and temperature. If pressed twice, copies the information to the clipboard."
+msgstr "يعلن استخدام معالج الرسوميات وحرارته. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: Input help mode message for the Resource Monitor GPU memory
+#. command.
+#: globalCommands.py:5243
+msgid "Announces GPU memory usage. If pressed twice, copies the information to the clipboard."
+msgstr "يعلن استخدام ذاكرة معالج الرسوميات. بالضغط مرتين تُنسخ المعلومات إلى الحافظة."
+
+#. Translators: In the details of an add-on that says it supports the platform
+#. NVDA runs on.
+#. {platform} is that platform, such as Linux.
+#: gui/addonStoreGui/controls/details.py:41
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Supports {platform}"
+msgstr "تدعم {platform}"
+
+#. Translators: In the details of an add-on that does not say it supports the
+#. platform NVDA runs
+#. on. {platforms} is what it lists, such as Windows.
+#: gui/addonStoreGui/controls/details.py:47
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Made for {platforms}"
+msgstr "مصنوعة لـ {platforms}"
+
+#. Translators: Label for an extra detail field for the selected add-on. In
+#. the add-on store dialog.
+#: gui/addonStoreGui/controls/details.py:372
+msgctxt "addonStore"
+msgid "Platforms:"
+msgstr "المنصات:"
+
+#. Translators: The message displayed when installing an add-on whose manifest
+#. does not list
+#. the platform NVDA runs on. {name} and {version} are the add-on's;
+#. {platform} is the
+#. platform, such as Linux; {nvda} is NVDA; {platforms} the platforms the add-
+#. on lists, such
+#. as Windows; {program} the name of the program running; {command} the
+#. command that starts
+#. it without add-ons.
+#: gui/addonStoreGui/controls/messageDialogs.py:196
+#, python-brace-format
+msgctxt "addonStore"
+msgid ""
+"Warning: {name} {version} does not say that it supports {platform}. It was written for {nvda} on {platforms} and may not work. If {program} misbehaves or does not start after you install it, start {program} with {command} and remove the add-on.\n"
+"Proceed with installation anyway? "
+msgstr ""
+"تحذير: لا تذكر {name} {version} أنها تدعم {platform}. لقد كُتبت لـ {nvda} على {platforms} وقد لا تعمل. إذا اضطرب {program} أو لم يبدأ بعد تثبيتها، فشغّل {program} بالأمر {command} وأزل الإضافة.\n"
+"هل تريد متابعة التثبيت رغم ذلك؟ "
+
+#. Translators: The message displayed when enabling an add-on whose manifest
+#. does not list
+#. the platform NVDA runs on. {name} and {version} are the add-on's;
+#. {platform} is the
+#. platform, such as Linux; {nvda} is NVDA; {platforms} the platforms the add-
+#. on lists, such
+#. as Windows; {program} the name of the program running; {command} the
+#. command that starts
+#. it without add-ons.
+#: gui/addonStoreGui/controls/messageDialogs.py:248
+#, python-brace-format
+msgctxt "addonStore"
+msgid ""
+"Warning: {name} {version} does not say that it supports {platform}. It was written for {nvda} on {platforms} and may not work. If {program} misbehaves or does not start after you enable it, start {program} with {command} and remove the add-on.\n"
+"Proceed with enabling anyway? "
+msgstr ""
+"تحذير: لا تذكر {name} {version} أنها تدعم {platform}. لقد كُتبت لـ {nvda} على {platforms} وقد لا تعمل. إذا اضطرب {program} أو لم يبدأ بعد تفعيلها، فشغّل {program} بالأمر {command} وأزل الإضافة.\n"
+"هل تريد متابعة التفعيل رغم ذلك؟ "
+
+#. Translators: Label for an action that checks whether the selected add-on,
+#. which is not
+#. installed and does not say it supports Linux, may work on Linux, and offers
+#. to install it.
+#: gui/addonStoreGui/viewModels/store.py:130
+msgctxt "addonStore"
+msgid "Check for &Linux compatibility"
+msgstr "فحص التوافق مع &لينكس"
+
+#. Translators: This is the label for a checkbox in the keyboard settings
+#. panel. When checked, a
+#. letter typed on an item of a list, tree or icon view, as in a file manager,
+#. moves to the next
+#. item whose name it begins, as in Windows, instead of opening the program's
+#. own search box.
+#: gui/settingsDialogs.py:1923
+msgid "&First-letter navigation in lists and trees"
+msgstr "التنقل بالحرف الأول في القوائم والش&جرات"
+
+#. Translators: Label for a checkbox in Document Navigation settings that
+#. swaps
+#. Up/Down line navigation with Control+Up/Down paragraph navigation in browse
+#. mode.
+#: gui/settingsDialogs.py:3345
+msgid "&Swap line and paragraph navigation"
+msgstr "&تبديل التنقل بالسطر والفقرة"
+
+#. Translators: This is the label for the sound themes settings panel.
+#: gui/settingsDialogs.py:3480
+msgid "Sound Themes"
+msgstr "سمات الأصوات"
+
+#. Translators: A possible difficulty of an add-on on Linux, in a list of
+#. them.
+#: linuxPlatform/addonPortability.py:607
+msgctxt "addonStore"
+msgid "uses Windows paths"
+msgstr "تستخدم مسارات ويندوز"
+
+#. Translators: A possible difficulty of an add-on on Linux, in a list of
+#. them.
+#: linuxPlatform/addonPortability.py:609
+msgctxt "addonStore"
+msgid "starts Windows programs"
+msgstr "تشغّل برامج ويندوز"
+
+#. Translators: A possible difficulty of an add-on on Linux, in a list of
+#. them.
+#: linuxPlatform/addonPortability.py:611
+msgctxt "addonStore"
+msgid "names Windows libraries"
+msgstr "تستدعي مكتبات ويندوز"
+
+#. Translators: A possible difficulty of an add-on on Linux, in a list of
+#. them: it imports modules
+#. whose names are only known when it runs, so the check cannot see them.
+#: linuxPlatform/addonPortability.py:614
+msgctxt "addonStore"
+msgid "loads modules the check cannot see"
+msgstr "تحمّل وحدات لا يستطيع الفحص رؤيتها"
+
+#. Translators: A possible difficulty of an add-on on Linux, in a list of
+#. them.
+#: linuxPlatform/addonPortability.py:616
+msgctxt "addonStore"
+msgid "relies on Windows window classes"
+msgstr "تعتمد على أصناف نوافذ ويندوز"
+
+#. Translators: In the details of an add-on whose package says it supports
+#. Linux.
+#: linuxPlatform/addonPortability.py:626
+msgctxt "addonStore"
+msgid "Its package says it supports Linux"
+msgstr "تذكر حزمتها أنها تدعم لينكس"
+
+#. Translators: In the details of an add-on whose code uses no Windows
+#. component.
+#: linuxPlatform/addonPortability.py:632
+msgctxt "addonStore"
+msgid "No dependency on Windows found. It may work on Linux"
+msgstr "لم يُعثر على اعتماد على ويندوز. قد تعمل على لينكس"
+
+#. Translators: In the details of an add-on of which only part of the code
+#. uses Windows
+#. components. {affected} and {total} are numbers of Python files,
+#. {dependencies} a list
+#. of module names such as winUser, comtypes.
+#: linuxPlatform/addonPortability.py:640
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Partly depends on Windows ({affected} of {total} code files use {dependencies}). Parts of it may work on Linux"
+msgstr "تعتمد جزئيًا على ويندوز ({affected} من {total} من ملفات الشيفرة تستخدم {dependencies}). قد تعمل أجزاء منها على لينكس"
+
+#. Translators: In the details of an add-on whose code is not Python 3, such
+#. as Python 2 code,
+#. which NVDA cannot run on any platform.
+#: linuxPlatform/addonPortability.py:652
+msgctxt "addonStore"
+msgid "Its code cannot be read as Python 3, so it cannot run"
+msgstr "لا يمكن قراءة شيفرتها كبايثون 3، لذا لا يمكنها العمل"
+
+#. Translators: Part of a list of what an add-on depends on: its Windows
+#. programs and
+#. libraries. {count} is how many it carries.
+#: linuxPlatform/addonPortability.py:662
+#, python-brace-format
+msgctxt "addonStore"
+msgid "{count} Windows libraries or programs"
+msgstr "{count} من مكتبات ويندوز أو برامجه"
+
+#. Translators: In the details of an add-on all of whose code uses Windows
+#. components.
+#. {dependencies} is a list such as winUser, comtypes.
+#: linuxPlatform/addonPortability.py:669
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Depends on Windows: {dependencies}"
+msgstr "تعتمد على ويندوز: {dependencies}"
+
+#. Translators: Added to the details of an add-on whose code shows signs of
+#. difficulties on Linux
+#. that do not stop it outright. {hints} is a list such as "uses Windows
+#. paths, starts Windows
+#. programs".
+#: linuxPlatform/addonPortability.py:677
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Possible difficulties: {hints}"
+msgstr "صعوبات محتملة: {hints}"
+
+#. Translators: Added to the details of an add-on that tries Windows
+#. components and carries on
+#. without them. {dependencies} is a list such as winUser, comtypes.
+#: linuxPlatform/addonPortability.py:684
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Uses if available: {dependencies}"
+msgstr "تستخدم إن توفرت: {dependencies}"
+
+#. Translators: Said when the add-on store starts checking whether an add-on
+#. may work on Linux.
+#. {name} is the add-on's name.
+#: linuxPlatform/addonPortability.py:715
+#, python-brace-format
+msgctxt "addonStore"
+msgid "Checking {name} for Linux compatibility..."
+msgstr "جارٍ فحص توافق {name} مع لينكس..."
+
+#. Translators: The title of the dialogs that tell what the add-on store's
+#. Linux check found.
+#: linuxPlatform/addonPortability.py:749
+msgctxt "addonStore"
+msgid "Check for Linux compatibility"
+msgstr "فحص التوافق مع لينكس"
+
+#. Translators: Shown when an add-on could not be downloaded or read to check
+#. it for Linux.
+#. {name} is the add-on's name.
+#: linuxPlatform/addonPortability.py:756
+#, python-brace-format
+msgctxt "addonStore"
+msgid "{name} could not be checked: its package could not be downloaded or read."
+msgstr "تعذر فحص {name}: لم يمكن تنزيل حزمتها أو قراءتها."
+
+#. Translators: Shown when the add-on store's Linux check finds that an add-on
+#. depends on
+#. Windows. {name} is the add-on's name, {found} what was found.
+#: linuxPlatform/addonPortability.py:769
+#, python-brace-format
+msgctxt "addonStore"
+msgid "{name} will not work on Linux. {found}."
+msgstr "لن تعمل {name} على لينكس. {found}."
+
+#. Translators: Asked when the add-on store's Linux check finds that the add-
+#. on's package says
+#. it supports Linux. {name} is the add-on's name, {found} what was found.
+#: linuxPlatform/addonPortability.py:780
+#, python-brace-format
+msgctxt "addonStore"
+msgid ""
+"{name}: {found}.\n"
+"\n"
+"Do you want to install it?"
+msgstr ""
+"{name}: {found}.\n"
+"\n"
+"هل تريد تثبيتها؟"
+
+#. Translators: Asked when the add-on store's Linux check finds that an add-on
+#. may work on Linux.
+#. {name} is the add-on's name, {found} what was found, {program} the name of
+#. the program
+#. running and {command} the command that starts it without add-ons.
+#: linuxPlatform/addonPortability.py:788
+#, python-brace-format
+msgctxt "addonStore"
+msgid ""
+"{name}: {found}.\n"
+"\n"
+"This is an estimate from its code: it has not been tested on Linux. If {program} misbehaves or does not start after installing it, start it with {command} and remove the add-on.\n"
+"\n"
+"Do you want to install it at your own risk?"
+msgstr ""
+"{name}: {found}.\n"
+"\n"
+"هذا تقدير من شيفرتها: لم تُجرَّب على لينكس. إذا اضطرب {program} أو لم يبدأ بعد تثبيتها، فشغّله بالأمر {command} وأزل الإضافة.\n"
+"\n"
+"هل تريد تثبيتها على مسؤوليتك؟"
+
+#: linuxPlatform/atspi/handler.py:1324
+msgid "NVDA cannot reach the accessibility bus, so it cannot read any program or its own windows. Check that at-spi2-core is installed and its bus launcher is running, then restart NVDA."
+msgstr "لا يستطيع NVDA الوصول إلى ناقل إمكانية الوصول، لذا لا يستطيع قراءة أي برنامج ولا نوافذه هو. تأكد من تثبيت at-spi2-core ومن أن مشغّل ناقله يعمل، ثم أعد تشغيل NVDA."
+
+#: linuxPlatform/atspi/status.py:194
+#, python-brace-format
+msgid "{programs} was started before accessibility was on and cannot be read until it is restarted"
+msgid_plural "{programs} were started before accessibility was on and cannot be read until they are restarted"
+msgstr[0] "{programs} بدأ قبل تفعيل إمكانية الوصول ولا يمكن قراءته حتى يُعاد تشغيله"
+msgstr[1] "{programs} بدأ قبل تفعيل إمكانية الوصول ولا يمكن قراءته حتى يُعاد تشغيله"
+msgstr[2] "{programs} بدآ قبل تفعيل إمكانية الوصول ولا يمكن قراءتهما حتى يُعاد تشغيلهما"
+msgstr[3] "{programs} بدأت قبل تفعيل إمكانية الوصول ولا يمكن قراءتها حتى يُعاد تشغيلها"
+msgstr[4] "{programs} بدأت قبل تفعيل إمكانية الوصول ولا يمكن قراءتها حتى يُعاد تشغيلها"
+msgstr[5] "{programs} بدأت قبل تفعيل إمكانية الوصول ولا يمكن قراءتها حتى يُعاد تشغيلها"
+
+#. Translators: Said on Linux in a Wayland session when the characters
+#. programs insert as keys are
+#. typed are not those NVDA's reading of the desktop's keyboard layout says
+#. the keys type.
+#: linuxPlatform/atspi/typedChars.py:850
+msgid "NVDA's idea of the keyboard layout differs from the desktop's"
+msgstr "فهم NVDA لتخطيط لوحة المفاتيح يختلف عن فهم سطح المكتب"
+
+#. Translators: Said on Linux when NVDA was asked to copy text and the desktop
+#. let it put nothing on
+#. the clipboard, as can happen in a Wayland session.
+#: linuxPlatform/clipboard.py:109
+msgid "NVDA cannot copy to the clipboard in this session"
+msgstr "لا يستطيع NVDA النسخ إلى الحافظة في هذه الجلسة"
+
+#. Translators: Said on Linux when NVDA was asked for the clipboard's text and
+#. the desktop would not
+#. let it read the clipboard, as can happen in a Wayland session.
+#: linuxPlatform/clipboard.py:115
+msgid "NVDA cannot read the clipboard here"
+msgstr "لا يستطيع NVDA قراءة الحافظة هنا"
+
+#. Translators: Said when opening an nvdaremote:// URL while Remote Access is
+#. disabled.
+#: linuxPlatform/controlSocket.py:121
+msgid "Remote Access is disabled. Enable it in settings before opening a Remote Access link."
+msgstr "التحكُّم عن بُعد معطّل. فعّله من الإعدادات قبل فتح رابط تحكُّم عن بُعد."
+
+#. Translators: A choice in the Keyboard settings panel for interrupting
+#. speech on buttons and D-pad.
+#: linuxPlatform/controllerSettings.py:16
+msgid "Buttons and D-pad"
+msgstr "الأزرار ولوحة الاتجاهات"
+
+#. Translators: A choice in the Keyboard settings panel for interrupting
+#. speech on buttons, D-pad, and sticks.
+#: linuxPlatform/controllerSettings.py:18
+msgid "Buttons, D-pad, and analog sticks"
+msgstr "الأزرار ولوحة الاتجاهات وعصي التحكم"
+
+#. Translators: Label for choosing whether game controller input interrupts
+#. speech.
+#: linuxPlatform/controllerSettings.py:28
+msgid "Speech interrupt for &game controllers:"
+msgstr "قطع الكلام عند استخدام &أذرع الألعاب:"
+
+#. Translators: Label for the stick/trigger dead zone percentage for game
+#. controller speech interrupt.
+#: linuxPlatform/controllerSettings.py:37
+msgid "Game controller stick dead &zone (%):"
+msgstr "المنطقة &الميتة لعصا ذراع الألعاب (%):"
+
+#. Translators: Said on Linux when the user asks NVDA to take the keyboard
+#. back, and NVDA reads no
+#. keys at all, as when there is no X display.
+#: linuxPlatform/inputHook.py:190
+msgid "NVDA reads no keyboard here"
+msgstr "لا يقرأ NVDA أي لوحة مفاتيح هنا"
+
+#. Translators: Said on Linux, once, when NVDA would send a key to a program,
+#. as some of its
+#. commands do, and has no way to here, as in a Wayland session.
+#: linuxPlatform/inputHook.py:720
+msgid "NVDA cannot type into programs here."
+msgstr "لا يستطيع NVDA الكتابة في البرامج هنا."
+
+#. Translators: A choice on Linux in the Advanced settings panel, of where
+#. NVDA takes keys from,
+#. as it reads in a Wayland session: linda-keyd, the program that takes the
+#. keyboard in the
+#. kernel, and nothing else, as a Wayland session has no X display to read
+#. keys from.
+#: linuxPlatform/keyRouteChoice.py:19
+msgid "linda-keyd"
+msgstr "linda-keyd"
+
+#. Translators: A choice on Linux in the Advanced settings panel, of where
+#. NVDA takes keys from,
+#. as it reads in a Wayland session: the X display alone in an X session,
+#. which a Wayland session
+#. does not have, so that keys come from linda-keyd, the program that takes
+#. the keyboard in the
+#. kernel, here too.
+#: linuxPlatform/keyRouteChoice.py:24
+msgid "the X display alone in an X session, linda-keyd in this one"
+msgstr "شاشة X وحدها في جلسة X، وlinda-keyd في هذه الجلسة"
+
+#. Translators: A choice on Linux in the Advanced settings panel, of where
+#. NVDA takes keys from:
+#. linda-keyd, the program that takes the keyboard in the kernel, when it runs
+#. and lets NVDA, and
+#. the X display otherwise.
+#: linuxPlatform/keyRouteChoice.py:30
+msgid "linda-keyd when it lets NVDA, otherwise the X display"
+msgstr "linda-keyd حين يسمح لـ NVDA، وإلا فشاشة X"
+
+#. Translators: A choice on Linux in the Advanced settings panel, of where
+#. NVDA takes keys from:
+#. the X display alone, never linda-keyd.
+#: linuxPlatform/keyRouteChoice.py:33
+msgid "the X display alone"
+msgstr "شاشة X وحدها"
+
+#. Translators: The label on Linux in the Advanced settings panel of the
+#. choice of where NVDA
+#. takes keys from.
+#: linuxPlatform/keyRouteChoice.py:42
+msgid "Take &keys from:"
+msgstr "أخذ المفا&تيح من:"
+
+#. Translators: Said on Linux in a Wayland session where neither the desktop
+#. nor the system says
+#. which keyboard layout is in use.
+#: linuxPlatform/keys/desktopLayout.py:104
+msgid "NVDA cannot find this desktop's keyboard layout, so it reads keys as US English."
+msgstr "لا يستطيع NVDA معرفة تخطيط لوحة المفاتيح في سطح المكتب هذا، لذا يقرأ المفاتيح بالإنجليزية الأمريكية."
+
+#. Translators: Said on Linux when the user asks NVDA to take the keyboard
+#. back from the X
+#. display, and NVDA's advanced setting has it read keys from the X display
+#. alone.
+#: linuxPlatform/keys/route.py:220
+msgid "NVDA is set to read keys from the X display"
+msgstr "NVDA مضبوط على قراءة المفاتيح من شاشة X"
+
+#. Translators: Said on Linux when the user asks NVDA to take the keyboard
+#. back, and it already
+#. takes keys from the kernel.
+#: linuxPlatform/keys/route.py:226
+msgid "NVDA has the keyboard already"
+msgstr "لوحة المفاتيح مع NVDA بالفعل"
+
+#. Translators: Said on Linux when the user asks NVDA to take the keyboard
+#. back while linda-keyd,
+#. the program that takes the keyboard in the kernel, serves NVDA but holds no
+#. keyboard, as while
+#. another session is in front: it takes the keyboard by itself as soon as it
+#. may.
+#: linuxPlatform/keys/route.py:232
+msgid "linda-keyd holds no keyboard now, and takes it for NVDA as soon as it may"
+msgstr "لا يمسك linda-keyd أي لوحة مفاتيح الآن، وسيأخذها لـ NVDA حالما يُسمح له"
+
+#: linuxPlatform/keys/route.py:451
+msgid "Another program holds linda-keyd for this session, so NVDA takes its keys from the X display. If you started no other screen reader, something may be reading your keys."
+msgstr "برنامج آخر يمسك linda-keyd في هذه الجلسة، لذا يأخذ NVDA مفاتيحه من شاشة X. إذا لم تشغّل قارئ شاشة آخر، فقد يكون هناك ما يقرأ مفاتيحك."
+
+#. Translators: Said on Linux when NVDA has taken the keyboard back through
+#. linda-keyd, the
+#. program that takes the keyboard in the kernel, as the user asked.
+#: linuxPlatform/keys/route.py:543
+msgid "NVDA has the keyboard again"
+msgstr "استعاد NVDA لوحة المفاتيح"
+
+#: linuxPlatform/keys/route.py:622
+msgid "Another program took NVDA's place with linda-keyd and reads every key now. NVDA takes its keys from the X display."
+msgstr "أخذ برنامج آخر مكان NVDA مع linda-keyd وهو يقرأ كل مفتاح الآن. يأخذ NVDA مفاتيحه من شاشة X."
+
+#. Translators: Said on Linux when NVDA stops taking keys from linda-keyd, the
+#. program that takes
+#. the keyboard in the kernel, because that program went away or failed, and
+#. reads them from the X
+#. display instead.
+#: linuxPlatform/keys/route.py:630
+msgid "NVDA now reads keys from the X display"
+msgstr "يقرأ NVDA المفاتيح الآن من شاشة X"
+
+#: linuxPlatform/keys/route.py:638
+msgid "NVDA has let go of the keyboard, and now reads keys from the X display. Use the command to take the keyboard back when you want it to take them again"
+msgstr "حرّر NVDA لوحة المفاتيح، ويقرأ المفاتيح الآن من شاشة X. استخدم أمر استعادة لوحة المفاتيح حين تريده أن يأخذها مجددًا"
+
+#. Translators: Said on Linux when the user asked NVDA to take the keyboard
+#. back and linda-keyd,
+#. the program that takes the keyboard in the kernel, is not running or does
+#. not let it.
+#: linuxPlatform/keys/route.py:728
+msgid "NVDA cannot take the keyboard: linda-keyd is not running or does not let it"
+msgstr "لا يستطيع NVDA أخذ لوحة المفاتيح: linda-keyd لا يعمل أو لا يسمح له"
+
+#. Translators: Said on Linux in a sway session where the keyboard linda-keyd
+#. types through has
+#. another keyboard layout than the user's keyboard, so keys passed on would
+#. type other characters.
+#: linuxPlatform/keys/swayLayout.py:71
+msgid "The desktop gives linda-keyd's keyboard another layout than your keyboard."
+msgstr "يعطي سطح المكتب لوحة مفاتيح linda-keyd تخطيطًا غير تخطيط لوحة مفاتيحك."
+
+#: linuxPlatform/keys/waylandRoute.py:185
+msgid "NVDA cannot take keys in this Wayland session until linda-keyd runs. It reads the screen meanwhile. The readme says how to install linda-keyd."
+msgstr "لا يستطيع NVDA أخذ المفاتيح في جلسة Wayland هذه حتى يعمل linda-keyd. وهو يقرأ الشاشة في الأثناء. يشرح ملف readme كيفية تثبيت linda-keyd."
+
+#: linuxPlatform/keys/waylandRoute.py:246
+msgid "Another program holds linda-keyd for this session, so NVDA has no keys. If you started no other screen reader, something may be reading your keys."
+msgstr "برنامج آخر يمسك linda-keyd في هذه الجلسة، لذا لا مفاتيح لدى NVDA. إذا لم تشغّل قارئ شاشة آخر، فقد يكون هناك ما يقرأ مفاتيحك."
+
+#: linuxPlatform/keys/waylandRoute.py:274
+msgid "NVDA cannot take keys in this Wayland session: linda-keyd turned it away, and the log says why. It reads the screen meanwhile."
+msgstr "لا يستطيع NVDA أخذ المفاتيح في جلسة Wayland هذه: رفضه linda-keyd، والسجل يذكر السبب. وهو يقرأ الشاشة في الأثناء."
+
+#. Translators: Said on Linux in a Wayland session when another program took
+#. NVDA's place
+#. with linda-keyd, the program that takes the keyboard in the kernel.
+#: linuxPlatform/keys/waylandRoute.py:286
+msgid "Another program took NVDA's place with linda-keyd and reads every key now."
+msgstr "أخذ برنامج آخر مكان NVDA مع linda-keyd وهو يقرأ كل مفتاح الآن."
+
+#: linuxPlatform/keys/waylandRoute.py:332
+msgid "Keys NVDA passes on do not reach the desktop, so NVDA has let go of the keyboard. Start NVDA again once that is put right."
+msgstr "المفاتيح التي يمرّرها NVDA لا تصل إلى سطح المكتب، لذا حرّر NVDA لوحة المفاتيح. شغّل NVDA مجددًا بعد إصلاح ذلك."
+
+#. Translators: Said on Linux in a Wayland session when linda-keyd, the
+#. program that takes the
+#. keyboard in the kernel, has stopped three times in two minutes.
+#: linuxPlatform/keys/waylandRoute.py:355
+msgid "linda-keyd keeps stopping. NVDA has no keys until it runs again."
+msgstr "يتوقف linda-keyd مرارًا. لا مفاتيح لدى NVDA حتى يعمل مجددًا."
+
+#. Translators: Said on Linux in a Wayland session when linda-keyd, the
+#. program that takes the
+#. keyboard in the kernel, went away or failed: NVDA has no keys until it is
+#. back.
+#: linuxPlatform/keys/waylandRoute.py:361
+msgid "NVDA has lost the keyboard and takes it again as soon as linda-keyd lets it."
+msgstr "فقد NVDA لوحة المفاتيح وسيأخذها مجددًا حالما يسمح له linda-keyd."
+
+#: linuxPlatform/keys/waylandRoute.py:374
+msgid "NVDA has let go of the keyboard and has no keys now. To give it the keyboard back, press Alt+F2, type linda and press Enter."
+msgstr "حرّر NVDA لوحة المفاتيح ولا مفاتيح لديه الآن. لإعادة لوحة المفاتيح إليه، اضغط Alt+F2 واكتب linda ثم اضغط Enter."
+
+#: linuxPlatform/keys/waylandRoute.py:385
+msgid "NVDA has let go of the keyboard and has no keys now. To give it the keyboard back, start NVDA again, or run linda --take-keyboard."
+msgstr "حرّر NVDA لوحة المفاتيح ولا مفاتيح لديه الآن. لإعادة لوحة المفاتيح إليه، شغّل NVDA مجددًا، أو نفّذ linda --take-keyboard."
+
+#. Translators: Said on Linux in a Wayland session when NVDA takes keys
+#. through linda-keyd, the
+#. program that takes the keyboard in the kernel, after it said that it had
+#. none.
+#: linuxPlatform/keys/waylandRoute.py:406
+msgid "NVDA has the keyboard"
+msgstr "لوحة المفاتيح مع NVDA"
+
+#. Translators: Said on Linux in a Wayland session the first time NVDA takes
+#. the keyboard
+#. through linda-keyd, the program that takes it in the kernel: what to do
+#. should the keys
+#. NVDA passes on stop reaching the programs, the emergency chord that makes
+#. it let go.
+#: linuxPlatform/keys/waylandRoute.py:416
+msgid "If typing stops reaching programs, hold Backspace, Escape and Enter together."
+msgstr "إذا توقفت الكتابة عن الوصول إلى البرامج، فاضغط Backspace وEscape وEnter معًا مطوّلًا."
+
+#: linuxPlatform/keys/waylandRoute.py:461
+msgid "NVDA has no keys in this Wayland session, as linda-keyd leaves alone a keyboard that is also a pointing device. NVDA still reads the screen."
+msgstr "لا مفاتيح لدى NVDA في جلسة Wayland هذه، لأن linda-keyd يترك لوحة المفاتيح التي هي أيضًا جهاز تأشير. ما زال NVDA يقرأ الشاشة."
+
+#. Translators: Said on Linux in a Wayland session when linda-keyd, the
+#. program that takes the
+#. keyboard in the kernel, cannot take one of the keyboards, or leaves it
+#. alone: NVDA does not
+#. hear what is typed on it.
+#: linuxPlatform/keys/waylandRoute.py:470
+msgid "NVDA cannot hear one of the keyboards, so its keys reach programs without NVDA."
+msgstr "لا يستطيع NVDA سماع إحدى لوحات المفاتيح، لذا تصل مفاتيحها إلى البرامج دون NVDA."
+
+#. Translators: Shown before NVDA's add-on store is turned on where a program
+#. other than NVDA uses
+#. it. {store} is the store's name, {nvda} is NVDA, {name} is the program's
+#. name and {command}
+#. the command that starts it without add-ons.
+#: linuxPlatform/nvdaAddonStore.py:42
+#, python-brace-format
+msgctxt "addonStore"
+msgid ""
+"The {store} holds add-ons written for {nvda} on Windows. Many of them do not work on Linux, and some can make {name} misbehave or stop it from starting. An add-on that says it supports Linux can be expected to work.\n"
+"If {name} stops working after you install an add-on, start it with the command {command} and remove that add-on.\n"
+"Turn on the {store}?"
+msgstr ""
+"يضم {store} إضافات كُتبت لـ {nvda} على ويندوز. كثير منها لا يعمل على لينكس، وبعضها قد يجعل {name} يضطرب أو يمنعه من البدء. أما الإضافة التي تذكر أنها تدعم لينكس فيُتوقع أن تعمل.\n"
+"إذا توقف {name} عن العمل بعد تثبيت إضافة، فشغّله بالأمر {command} وأزل تلك الإضافة.\n"
+"هل تريد تشغيل {store}؟"
+
+#. Translators: The label of the check box that turns NVDA's add-on store on,
+#. in its
+#. settings category. {store} is the store's name.
+#: linuxPlatform/nvdaAddonStore.py:81
+#, python-brace-format
+msgctxt "addonStore"
+msgid "&Enable the {store}"
+msgstr "&تفعيل {store}"
+
+#. Translators: Said on Linux when one of NVDA's windows has opened but the
+#. compositor has not given
+#. it the keyboard, so that keys still go to the window that had them.
+#: linuxPlatform/ownGui.py:1042
+msgid "NVDA's window opened but did not get the keyboard. Press Alt+Tab to reach it."
+msgstr "فُتحت نافذة NVDA لكنها لم تحصل على لوحة المفاتيح. اضغط Alt+Tab للوصول إليها."
+
+#. Translators: Label for the sound theme selector in Sound Themes settings.
+#: linuxPlatform/soundThemes/gui.py:58
+msgid "Sound &theme:"
+msgstr "سمة الأ&صوات:"
+
+#. Translators: Label for the list of sound events in Sound Themes settings.
+#: linuxPlatform/soundThemes/gui.py:67
+msgid "&Sounds:"
+msgstr "الأ&صوات:"
+
+#. Translators: Column header for the sound event name in Sound Themes
+#. settings.
+#: linuxPlatform/soundThemes/gui.py:74
+msgid "Sound"
+msgstr "الصوت"
+
+#. Translators: Column header for the sound's current source in Sound Themes
+#. settings.
+#: linuxPlatform/soundThemes/gui.py:76
+msgid "Source"
+msgstr "المصدر"
+
+#. Translators: Label for the group of controls editing the selected sound in
+#. Sound Themes settings.
+#: linuxPlatform/soundThemes/gui.py:86
+msgid "Selected sound"
+msgstr "الصوت المحدد"
+
+#. Translators: Option in Sound Themes settings meaning a sound follows the
+#. active theme.
+#: linuxPlatform/soundThemes/gui.py:92 linuxPlatform/soundThemes/gui.py:165
+msgid "Theme default"
+msgstr "الافتراضي في السمة"
+
+#. Translators: Option in Sound Themes settings meaning a sound uses a custom
+#. wave file.
+#: linuxPlatform/soundThemes/gui.py:97 linuxPlatform/soundThemes/gui.py:160 linuxPlatform/soundThemes/gui.py:251 linuxPlatform/soundThemes/gui.py:316
+msgid "Custom file"
+msgstr "ملف مخصص"
+
+#. Translators: Label for choosing the source of the selected sound in Sound
+#. Themes settings.
+#: linuxPlatform/soundThemes/gui.py:101
+msgid "Sound so&urce:"
+msgstr "م&صدر الصوت:"
+
+#. Translators: Label for the read-only custom wave file path in Sound Themes
+#. settings.
+#: linuxPlatform/soundThemes/gui.py:109
+msgid "Custom &file:"
+msgstr "الملف الم&خصص:"
+
+#. Translators: Button in Sound Themes settings to choose a custom .wav file.
+#: linuxPlatform/soundThemes/gui.py:119
+msgid "&Browse..."
+msgstr "&استعراض..."
+
+#. Translators: Button in Sound Themes settings to preview the selected sound.
+#: linuxPlatform/soundThemes/gui.py:126
+msgid "&Preview"
+msgstr "مع&اينة"
+
+#. Translators: Button in Sound Themes settings to clear all per-sound
+#. overrides.
+#: linuxPlatform/soundThemes/gui.py:135
+msgid "&Reset sounds to theme defaults"
+msgstr "إ&عادة الأصوات إلى افتراضيات السمة"
+
+#. Translators: Summary shown in the Sounds list when a custom .wav file is
+#. chosen.
+#: linuxPlatform/soundThemes/gui.py:159
+#, python-brace-format
+msgid "Custom ({fileName})"
+msgstr "مخصص ({fileName})"
+
+#. Translators: Title of the file dialog to pick a custom wave sound.
+#: linuxPlatform/soundThemes/gui.py:233
+msgid "Choose sound file"
+msgstr "اختيار ملف صوت"
+
+#. Translators: File filter for wave sound files.
+#: linuxPlatform/soundThemes/gui.py:237
+msgid "Wave files (*.wav)|*.wav"
+msgstr "ملفات Wave (*.wav)|*.wav"
+
+#. Translators: Error shown when a chosen custom sound file is not a valid WAV
+#. file.
+#: linuxPlatform/soundThemes/gui.py:250
+msgid "The selected file is not a readable wave (.wav) file."
+msgstr "الملف المحدد ليس ملف Wave (.wav) قابلًا للقراءة."
+
+#. Translators: Announced when previewing a sound that is turned off.
+#: linuxPlatform/soundThemes/gui.py:266 linuxPlatform/soundThemes/gui.py:281
+msgid "Sound is off"
+msgstr "الصوت مطفأ"
+
+#. Translators: Announced when previewing a custom sound before a file is
+#. chosen.
+#: linuxPlatform/soundThemes/gui.py:272
+msgid "No custom sound file selected"
+msgstr "لم يُحدد ملف صوت مخصص"
+
+#. Translators: Announced when previewing a sound fails.
+#: linuxPlatform/soundThemes/gui.py:288
+msgid "Could not play sound"
+msgstr "تعذر تشغيل الصوت"
+
+#. Translators: Announced when all per-sound overrides are reset to theme
+#. defaults.
+#: linuxPlatform/soundThemes/gui.py:298
+msgid "All sounds reset to theme defaults"
+msgstr "أُعيدت كل الأصوات إلى افتراضيات السمة"
+
+#. Translators: Validation error when a sound is set to Custom file without a
+#. valid file.
+#: linuxPlatform/soundThemes/gui.py:313
+#, python-brace-format
+msgid "Please choose an existing wave (.wav) file for {sound}."
+msgstr "يرجى اختيار ملف Wave (.wav) موجود لـ {sound}."
+
+#. Translators: Said once on Linux in a Wayland session, when NVDA finds the
+#. Orca screen reader
+#. running beside it, so that both speak everything.
+#: linuxPlatform/speakService.py:210
+msgid "Orca is running too, so both will speak."
+msgstr "Orca يعمل أيضًا، لذا سيتكلم كلاهما."
+
+#. Translators: Follows the sentence saying that Orca is running too, on
+#. desktops whose screen reader
+#. switch starts and stops Orca. {shortcut} is that shortcut, such as
+#. Super+Alt+S.
+#: linuxPlatform/speakService.py:217
+#, python-brace-format
+msgid "If Orca was turned on with {shortcut}, press it again to turn it off."
+msgstr "إذا شُغّل Orca بالاختصار {shortcut}، فاضغطه مجددًا لإيقافه."
+
+#. Translators: Reported when Virtual Review could not collect any text.
+#: linuxPlatform/virtualReview.py:135
+msgid "No text to display"
+msgstr "لا يوجد نص لعرضه"
+
+#. Translators: Title of the Virtual Review dialog. {windowName} is the title
+#. of the window being reviewed.
+#: linuxPlatform/virtualReview.py:141
+#, python-brace-format
+msgid "Virtual review: {windowName}"
+msgstr "الاستعراض الافتراضي: {windowName}"
+
+#. Translators: Label for the read-only text field in the Virtual Review
+#. dialog.
+#: linuxPlatform/virtualReview.py:159
+msgid "Window text"
+msgstr "نص النافذة"
+
+#. Translators: Said once as NVDA starts on Linux when the Screen Curtain is
+#. switched on in its
+#. settings but cannot work in this session, so that the screen is not black.
+#: screenCurtain/_screenCurtain.py:34
+msgid "Screen Curtain is not available in this Wayland session. The screen can be seen."
+msgstr "سِتار الشاشة غير متاح في جلسة Wayland هذه. يمكن رؤية الشاشة."
+
+#. Translators: A setting in Speech Dispatcher voice settings to choose the
+#. output module.
+#: synthDrivers/speechDispatcher.py:402
+msgid "Output &module"
+msgstr "وحدة الإ&خراج"
+
+#: utils/security.py:155
+msgid "NVDA is unable to determine if the session is locked. While this instance of NVDA is running, your desktop will not be secure when the session is locked."
+msgstr "لا يستطيع NVDA معرفة ما إذا كانت الجلسة مقفلة. ما دامت هذه النسخة من NVDA تعمل، لن يكون سطح المكتب آمنًا حين تُقفل الجلسة."
+
+#: versionInfo.py:34
+msgid "A free and open source screen reader for Linux"
+msgstr "قارئ شاشة حر ومفتوح المصدر للينكس"
+
+#. Translators: Reported when a document cannot be read in browse mode, only
+#. through its objects.
+#: virtualBuffers/atspi.py:698
+msgid "No browse mode for this document"
+msgstr "لا يوجد نمط تصفح لهذا المستند"
+
+#. Translators: Reported when a browse mode search finds nothing in the part
+#. of a page loaded
+#. so far.
+#: virtualBuffers/atspi.py:1246
+msgid "Loading"
+msgstr "جارٍ التحميل"
+
+#. Translators: Reported when the screen locker of the session takes over the
+#. screen.
+#: winAPI/sessionTracking.py:80
+msgid "Screen locked"
+msgstr "الشاشة مقفلة"
+
+#. Translators: Reported when the screen locker of the session lets the user
+#. back in.
+#: winAPI/sessionTracking.py:83
+msgid "Screen unlocked"
+msgstr "فُتح قفل الشاشة"

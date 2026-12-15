@@ -254,8 +254,9 @@ def test_theStoreIsNamedWithoutNvdaInEveryLanguage(tmp_path: Path):
 	)
 	done.assertClean()
 	for language, names in done.value.items():
-		assert "NVDA" not in names["store"], language
-		assert "Linda" in names["renamed"] and "NVDA" not in names["renamed"], language
+		assert "NVDA" not in names["store"].replace("LNVDA", ""), language
+		assert "LNVDA" in names["renamed"], language
+		assert "NVDA" not in names["renamed"].replace("LNVDA", ""), language
 	assert done.value["en"]["store"] == "Add-on Store"
 
 
@@ -530,6 +531,6 @@ def test_platformsAreReadFromTheManifestAndDecideCompatibility(tmp_path: Path):
 	assert found["elsewhere"]["details"] == "Made for haiku"
 	assert found["unsaid"]["reason"] == (
 		"This add-on does not say that it supports Linux. It was written for NVDA on Windows and may not"
-		" work. You can enable it at your own risk. If Linda misbehaves or does not start, start it with"
+		" work. You can enable it at your own risk. If LNVDA misbehaves or does not start, start it with"
 		" linda --disable-addons and remove this add-on."
 	)

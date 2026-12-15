@@ -19,7 +19,7 @@ from ownGuiSession import AT_START, readWindow, startAtFixture, walk
 
 #: Seconds for anything that should have happened by now to show.
 SETTLE = 1.0
-ISSUES_URL = "https://github.com/Mudb0y/linda/issues"
+ISSUES_URL = "https://github.com/shiehabalisagheer/lnvda/issues"
 
 
 def fakeOpener(directory: Path) -> tuple[dict[str, str], Path]:
@@ -63,7 +63,7 @@ def test_toolsAndHelpMenusOfferOnlyWhatWorksAndHelpWithLinda(desktop: DesktopSes
 			"Commands Quick Reference Q 2 of 8",
 			"What's new N 3 of 8",
 			"NV Access web site W 4 of 8",
-			"Report a problem with Linda R 5 of 8",
+			"Report a problem with LNVDA R 5 of 8",
 			"License I 6 of 8",
 			"Welcome dialog... L 7 of 8",
 			"About... A 8 of 8",
@@ -154,7 +154,7 @@ def openSettings(desktop: DesktopSession) -> None:
 	step(
 		desktop,
 		"Return",
-		"Linda Settings: General (normal configuration) dialog",
+		"LNVDA Settings: General (normal configuration) dialog",
 		"Categories: list",
 		"General 1 of 19",
 	)
@@ -174,23 +174,23 @@ def test_settingsLeaveOutWhatLinuxLacks(desktop: DesktopSession):
 	step(desktop, "Home", "General 1 of 19")
 
 	assert tabAround(desktop) == [
-		"Linda Language (requires restart): combo box English, en collapsed Alt plus L",
-		"Save configuration when exiting Linda check box checked Alt plus S",
-		"Show exit options when exiting Linda check box checked Alt plus W",
-		"Play sounds when starting or exiting Linda check box not checked Alt plus P",
-		"Start Linda after I sign in check box not checked Alt plus A",
+		"LNVDA Language (requires restart): combo box English, en collapsed Alt plus L",
+		"Save configuration when exiting LNVDA check box checked Alt plus S",
+		"Show exit options when exiting LNVDA check box checked Alt plus W",
+		"Play sounds when starting or exiting LNVDA check box not checked Alt plus P",
+		"Start LNVDA after I sign in check box not checked Alt plus A",
 		*BUTTONS,
 		"Categories: list | General 1 of 19",
 	]
 	general = readWindow(desktop, "separator")
-	assert "Start Linda after I sign in check box not checked Alt plus A" in general
+	assert "Start LNVDA after I sign in check box not checked Alt plus A" in general
 	assertNoneRead(general)
 
 	toCategory(desktop, "General", "Audio")
 	assert tabAround(desktop) == [
 		"Audio output device: combo box Default output device collapsed Alt plus D",
-		"Volume of Linda sounds follows voice volume check box not checked",
-		"Volume of Linda sounds slider 100",
+		"Volume of LNVDA sounds follows voice volume check box not checked",
+		"Volume of LNVDA sounds slider 100",
 		"Time to keep audio device awake after speech (seconds) spin button 30 Alt plus K",
 		*BUTTONS,
 		"Categories: list | Audio 4 of 19",
@@ -229,7 +229,7 @@ def test_settingsLeaveOutWhatLinuxLacks(desktop: DesktopSession):
 	assertNoneRead(readWindow(desktop, "separator"))
 
 	toCategory(desktop, "Browse Mode", "Advanced")
-	step(desktop, "Tab", "I understand that changing these settings may cause Linda to function incorrectly…")
+	step(desktop, "Tab", "I understand that changing these settings may cause LNVDA to function incorrectly…")
 	step(desktop, "space", "checked")
 	# Enabling the controls below the box raises events of its own, which would cut the reading short.
 	time.sleep(SETTLE)
@@ -240,7 +240,7 @@ def test_settingsLeaveOutWhatLinuxLacks(desktop: DesktopSession):
 		"Diff algorithm: combo box Automatic (prefer Diff Match Patch) collapsed Alt plus D",
 		"Trim leading silence in speech audio check box checked",
 		"Editable Text grouping",
-		"Take keys from: combo box linda-keyd when it lets Linda, otherwise the X display collapsed Alt plus K",
+		"Take keys from: combo box linda-keyd when it lets LNVDA, otherwise the X display collapsed Alt plus K",
 	):
 		assert kept in advanced, advanced
 	step(desktop, "Escape", *AT_START)
@@ -343,10 +343,10 @@ def test_removedWindowsCommandsAreGoneAndLinuxBrandingHolds(tmp_path: Path):
 	# branding.py rewords these by upstream's exact English; when upstream rewords one, it says Windows again.
 	reworded = {name: done.value.pop(name) for name in messages}
 	assert [name for name, text in reworded.items() if "windows" in text.lower()] == [], reworded
-	assert "Linda" in reworded["passNextKey"], reworded
+	assert "LNVDA" in reworded["passNextKey"], reworded
 	assert done.value == {
 		"stillPresent": [],
 		"boundInTheClass": [],
 		"stillBound": "script_title",
-		"keys": "left super+right super+super+Linda",
+		"keys": "left super+right super+super+LNVDA",
 	}

@@ -41,12 +41,12 @@ def pytest_configure(config: pytest.Config) -> None:
 	config.addinivalue_line(
 		"markers",
 		"rigSession(*sessions): the test runs only in these of the rig's sessions, x11, wayland, mutter "
-		"and sway, and is deselected in any other. A test that forces Linda's session type while the rig "
+		"and sway, and is deselected in any other. A test that forces LNVDA's session type while the rig "
 		"gives it the X display is marked x11.",
 	)
 	config.addinivalue_line(
 		"markers",
-		"xwayland: the test checks Linda beside the compositor's Xwayland, and tests/linux/wayland-gate "
+		"xwayland: the test checks LNVDA beside the compositor's Xwayland, and tests/linux/wayland-gate "
 		"runs it in its Xwayland sessions as well as in those with no X display.",
 	)
 	config.addinivalue_line(

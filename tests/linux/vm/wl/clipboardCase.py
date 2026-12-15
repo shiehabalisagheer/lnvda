@@ -189,8 +189,8 @@ def startLinda(ground: "Ground") -> Probe:
 	)
 	ground.lindaStarted = True
 	probe = Probe(ground, PROBE)
-	ready = ground.waitFor(lambda: probe.records("ready"), "Linda's clipboard probe", 120)[0]
-	ground.machine.log(f"E17 Linda ready: {json.dumps(ready)}")
+	ready = ground.waitFor(lambda: probe.records("ready"), "LNVDA's clipboard probe", 120)[0]
+	ground.machine.log(f"E17 LNVDA ready: {json.dumps(ready)}")
 	return probe
 
 
@@ -219,7 +219,7 @@ def run(ground: "Ground") -> None:
 		dataControl = [name for name in interfaces if "data_control" in name]
 		ground.machine.log(f"E17 {kind} data control managers: {dataControl}")
 
-	with ground.subtest("the other program has the keyboard, and Linda starts beside it"):
+	with ground.subtest("the other program has the keyboard, and LNVDA starts beside it"):
 		ground.machine.succeed(
 			f"install -d -o {USER} {OTHER} {OTHER}/commands",
 			f"touch {OTHER}/records.jsonl && chown {USER} {OTHER}/records.jsonl",
@@ -234,11 +234,11 @@ def run(ground: "Ground") -> None:
 		linda = startLinda(ground)
 		ground.expect("edit…", since=started, timeout=120)
 		ground.settle(1)
-		ground.machine.log(f"E17 {kind} Linda's start: {ground.spoken()[started.spoken :]}")
+		ground.machine.log(f"E17 {kind} LNVDA's start: {ground.spoken()[started.spoken :]}")
 		ground.waitFor(lambda: otherHasKeyboard(other), "the other program to keep the keyboard", 10)
 
 	outcomes: dict[str, object] = {"copy": []}
-	with ground.subtest("Linda copies, and the other program and wl-paste paste"):
+	with ground.subtest("LNVDA copies, and the other program and wl-paste paste"):
 		for text in TEXTS:
 			mark = ground.mark()
 			copied = linda.ask("copy", "copied", text)
@@ -258,7 +258,7 @@ def run(ground: "Ground") -> None:
 			ground.machine.log(f"E17 {kind} copy {text!r}: {json.dumps(outcome, ensure_ascii=False)}")
 			outcomes["copy"].append(outcome)
 
-	with ground.subtest("the other program copies, and Linda reads it"):
+	with ground.subtest("the other program copies, and LNVDA reads it"):
 		# A data control client's copy, Linda's, leaves wlroots and mutter ignoring a focused program's
 		# own copy until it has had a new key (E17), which a real Ctrl+C would give it.
 		ground.press("shift")
@@ -284,7 +284,7 @@ def run(ground: "Ground") -> None:
 		outcomes["background"] = background
 
 	ground.machine.log(
-		f"E17 {kind} Linda's log, clipboard lines: "
+		f"E17 {kind} LNVDA's log, clipboard lines: "
 		+ json.dumps([record for _t, record in ground.lindaLogRecords("clipboard")][-10:])
 	)
 

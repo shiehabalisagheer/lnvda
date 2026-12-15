@@ -82,7 +82,7 @@ def test_readingTheCurrentLine(session: Session):
 
 
 def test_exitIsClean(session: Session):
-	step(session, "Insert+q", "Exit Linda\N{HORIZONTAL ELLIPSIS}")
+	step(session, "Insert+q", "Exit LNVDA\N{HORIZONTAL ELLIPSIS}")
 	session.desktop.press("Return")
 	session.nvda.waitForExit(EXIT_BOUND)
 	assert session.nvda.process.returncode == 0, session.nvda.describe()
@@ -116,7 +116,7 @@ def test_aProgramThatDoesNotTellWhereLinesWrapIsLoggedOnce(tmp_path_factory: pyt
 		assert not [
 			text for text in desktop.spokenSince(0) if "force-renderer" in text or "lines wrap" in text
 		], desktop.spokenSince(mark)
-		step(session, "Insert+q", "Exit Linda\N{HORIZONTAL ELLIPSIS}")
+		step(session, "Insert+q", "Exit LNVDA\N{HORIZONTAL ELLIPSIS}")
 		desktop.press("Return")
 		nvda.waitForExit(EXIT_BOUND)
 		assert nvda.process.returncode == 0, nvda.describe()
@@ -142,7 +142,7 @@ def test_anEmptyBoxIsTypedInAsBeforeWhereLinesAreTold(tmp_path_factory: pytest.T
 		step(session, "Left", "a")
 		assert not [text for text in desktop.spokenSince(0) if "force-renderer" in text]
 		assert "force-renderer" not in nvda.text("nvda.log")
-		step(session, "Insert+q", "Exit Linda\N{HORIZONTAL ELLIPSIS}")
+		step(session, "Insert+q", "Exit LNVDA\N{HORIZONTAL ELLIPSIS}")
 		desktop.press("Return")
 		nvda.waitForExit(EXIT_BOUND)
 		assert nvda.process.returncode == 0, nvda.describe()

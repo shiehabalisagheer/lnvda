@@ -592,7 +592,7 @@ class PulseSink(Sink):
 			self.lib.pa_context_unref(self.context)
 			self.context = None
 
-		self.context = self.lib.pa_context_new(self.api, b"Linda")
+		self.context = self.lib.pa_context_new(self.api, b"LNVDA")
 		if not self.context:
 			raise OSError(errno.ENOMEM, "could not create PulseAudio context")
 

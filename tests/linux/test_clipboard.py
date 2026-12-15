@@ -72,7 +72,7 @@ def test_clipboardIsSharedWithOtherPrograms(desktop: DesktopSession):
 	# The About dialog's Copy version number.
 	step(desktop, "Insert+n", "Preferences sub Menu P 1 of 9")
 	step(desktop, "h", "User Guide U 1 of …")
-	step(desktop, "a", "About Linda dialog…")
+	step(desktop, "a", "About LNVDA dialog…")
 	mark = step(desktop, "alt+c", "Copied to clipboard")
 	version = readClipboard()
 	assert version and " (" in version, version

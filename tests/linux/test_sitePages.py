@@ -112,7 +112,7 @@ def test_exitIsClean(session: Session):
 	desktop, nvda = session.desktop, session.nvda
 	mark = desktop.mark()
 	desktop.press("Insert+q")
-	desktop.expect("Exit Linda…", since=mark, timeout=KEY_BOUND)
+	desktop.expect("Exit LNVDA…", since=mark, timeout=KEY_BOUND)
 	time.sleep(SETTLE)
 	desktop.press("Return")
 	nvda.waitForExit(10)

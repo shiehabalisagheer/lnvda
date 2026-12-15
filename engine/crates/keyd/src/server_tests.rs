@@ -669,10 +669,19 @@ fn nothing_is_grabbed_after_waking_until_systemd_has_the_units_watchdog_back() {
             reason: Released::Background,
         }
     });
-    // systemd's queue is full as the machine wakes.
-    let filler = UnixDatagram::unbound().unwrap();
-    filler.set_nonblocking(true).unwrap();
-    while filler.send_to(b"X", &path).is_ok() {}
+    // systemd's queue is full as the machine wakes. One sender's own buffer can run out before the
+    // queue does (Ubuntu's systemd sets net.unix.max_dgram_qlen to 512), so senders are added until
+    // a fresh one cannot send either; each is kept open until the end of the test.
+    let mut fillers = Vec::new();
+    loop {
+        let filler = UnixDatagram::unbound().unwrap();
+        filler.set_nonblocking(true).unwrap();
+        if filler.send_to(b"X", &path).is_err() {
+            break;
+        }
+        while filler.send_to(b"X", &path).is_ok() {}
+        fillers.push(filler);
+    }
     h.notices.post(Notice::Sleep {
         asleep: false,
         inhibitor: None,

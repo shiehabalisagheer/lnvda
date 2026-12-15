@@ -5,14 +5,13 @@ The tests share one NVDA, started first as on a desktop where it is the screen r
 which opens each test's page from its address bar; a document the engine cannot render has an NVDA of
 its own.
 
-LINDA_VBUF_LIB=ROOT/engine/target/vbuf/libnvdaVbuf.so \
+LINDA_VBUF_LIB=ROOT/engine/target/release/libnvdaVbuf.so \
 LINDA_VBUF_ENGINE=ROOT/engine/target/release/libbre_vbuf.so \
 LINDA_RIG_WM=marco nix develop . -c tests/linux/rig python3 -m pytest -q tests/linux/test_browseMode.py
 
 The two libraries are built with:
 
-	nix develop . -c bash engine/vbuf/build.sh engine/target/vbuf/libnvdaVbuf.so
-	cd engine && nix develop .. -c cargo build --release --offline -p linda-vbufengine
+	cd engine && nix develop .. -c cargo build --release --offline -p linda-vbufstore -p linda-vbufengine
 """
 
 import json
@@ -123,7 +122,7 @@ def step(desktop: DesktopSession, chord: str, *expected: str, timeout: float = 5
 
 
 def quit(desktop: DesktopSession, nvda: harness.Launch) -> None:
-	step(desktop, "Insert+q", "Exit Linda…")
+	step(desktop, "Insert+q", "Exit LNVDA…")
 	desktop.press("Return")
 	nvda.waitForExit(10)
 	assert nvda.process.returncode == 0, nvda.describe()

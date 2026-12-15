@@ -1,0 +1,49 @@
+# Builds the package with Nix and runs the checks that need no desktop session of their own: lint,
+# the desktop entry and metainfo, the Rust engine and the Python unit tests under the rig.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      # Ubuntu 24.04 keeps unprivileged user namespaces from programs without an AppArmor profile,
+      # and the rig's Bubblewrap needs one.
+      - name: Allow the rig's sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the package
+        run: nix build --print-build-logs .#linda
+      - name: Configure the checkout's build
+        run: |
+          nix develop . -c bash -c 'meson setup build -Dcldr_data="$LINDA_NVDA_CLDR_DIR" \
+            -Dlouis_tables="$LINDA_LOUIS_TABLES_DIR" -Despeak_library="$LINDA_ESPEAK_LIB" \
+            -Despeak_data="$LINDA_ESPEAK_DATA_DIR" -Dicu_lib_dir="$LINDA_ICU_LIB_DIR" \
+            -Dopenevv_driver="$LINDA_OPENEVV_DRIVER_DIR" -Dcargo_vendor_dir="$LINDA_CARGO_VENDOR_DIR" \
+            -Drig_tests=enabled'
+      - name: Compile
+        run: nix develop . -c meson compile -C build
+      - name: Run the tests
+        run: |
+          nix develop . -c meson test -C build --print-errorlogs \
+            --suite lint --suite files --suite engine --suite linux-unit
+      - name: Keep the test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meson-testlog
+          path: build/meson-logs/testlog.txt

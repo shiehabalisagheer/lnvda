@@ -945,7 +945,7 @@ def test_keyAnotherProgramHoldsOnTheTopLevelWindowIsNotWaitedFor(tmp_path: Path)
 	value = runKernelChild(tmp_path, REFUSED_ON_TOP_CHILD)
 	assert set(value["late"]) == {"H", "J"}, value
 	assert max(value["late"].values()) < 0.15, (
-		f"a key another program holds on the top-level window was taken for one Linda's grab holds, and NVDA "
+		f"a key another program holds on the top-level window was taken for one LNVDA's grab holds, and NVDA "
 		f"had it, and the key after it, a quarter of a second late: {value}"
 	)
 

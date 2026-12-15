@@ -1,5 +1,6 @@
 //! NVDA's virtual buffer storage behind the VBuf_* C interface that virtualBuffers calls: a Rust
-//! port of engine/vbuf (vbufLinux.cpp and vbufBase/storage.cpp, Copyright NVDA contributors, GPL 2).
+//! port of Linda's C++ library, vbufLinux.cpp over NVDA's vbufBase/storage.cpp (Copyright NVDA
+//! contributors, GPL 2), which this fork no longer carries.
 //! Every buffer and node handle is looked up before use, and no panic leaves an entry point.
 
 #![allow(non_snake_case)]

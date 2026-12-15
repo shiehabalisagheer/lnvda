@@ -464,7 +464,7 @@ class TestChromium:
 		step(session, "Escape", "Browse mode")
 
 	def test_exitIsClean(self, session: Session):
-		step(session, "Insert+q", "Exit Linda…")
+		step(session, "Insert+q", "Exit LNVDA…")
 		session.desktop.press("Return")
 		nvda = session.nvda
 		nvda.waitForExit(EXIT_BOUND)
@@ -511,7 +511,7 @@ class TestElectronSignIn:
 		step(session, "Escape", "Browse mode")
 
 	def test_exitIsClean(self, session: Session):
-		step(session, "Insert+q", "Exit Linda…")
+		step(session, "Insert+q", "Exit LNVDA…")
 		session.desktop.press("Return")
 		nvda = session.nvda
 		nvda.waitForExit(EXIT_BOUND)
@@ -582,7 +582,7 @@ class TestElectronQuickSwitcher:
 		assert session.desktop.spokenSince(mark)[-1].startswith("Message  number random"), heard
 
 	def test_exitIsClean(self, session: Session):
-		step(session, "Insert+q", "Exit Linda…")
+		step(session, "Insert+q", "Exit LNVDA…")
 		session.desktop.press("Return")
 		nvda = session.nvda
 		nvda.waitForExit(EXIT_BOUND)
@@ -611,7 +611,7 @@ class TestChromiumStartedFirst:
 			assert webSession._application(browser) is None, "Chromium joined the accessibility bus after all"
 			mark = desktop.mark()
 			desktop.press("Insert+q")
-			desktop.expect("Exit Linda…", since=mark, timeout=STEP_BOUND)
+			desktop.expect("Exit LNVDA…", since=mark, timeout=STEP_BOUND)
 			time.sleep(SETTLE)
 			desktop.press("Return")
 			nvda.waitForExit(EXIT_BOUND)

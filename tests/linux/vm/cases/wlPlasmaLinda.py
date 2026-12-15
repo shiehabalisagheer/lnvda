@@ -77,10 +77,10 @@ RESETTLE = 1.0
 KRUNNER = "^[^ ]*krunner"
 
 #: Linda's own windows, as their titles are and as the transcript has what Linda says of them.
-MENU_TITLE = "Linda"
-SETTINGS_TITLE = "Linda Settings"
-SETTINGS_SPOKEN = "Linda Settings: General (normal configuration) dialog"
-NOT_REACHED = "Linda's window opened but did not get the keyboard. Press Alt plus Tab to reach it."
+MENU_TITLE = "LNVDA"
+SETTINGS_TITLE = "LNVDA Settings"
+SETTINGS_SPOKEN = "LNVDA Settings: General (normal configuration) dialog"
+NOT_REACHED = "LNVDA's window opened but did not get the keyboard. Press Alt plus Tab to reach it."
 #: Seconds from the key to the window's activation, as the package asks of the menu window.
 ACTIVATION_BOUND = 1.0
 #: Seconds a window of Linda's is given to be activated at all before the case takes it as refused.
@@ -102,7 +102,7 @@ def heardInOrder(ground: "Ground", since: "Mark", *texts: str) -> bool:
 
 def waitHeard(ground: "Ground", since: "Mark", *texts: str, timeout: float = 10) -> None:
 	try:
-		ground.waitFor(lambda: heardInOrder(ground, since, *texts), f"Linda to say {list(texts)}", timeout)
+		ground.waitFor(lambda: heardInOrder(ground, since, *texts), f"LNVDA to say {list(texts)}", timeout)
 	except AssertionError as e:
 		raise AssertionError(f"{e}; it said {said(ground, since)}") from None
 
@@ -121,24 +121,24 @@ def appKeys(ground: "Ground", since: "Mark", keys: tuple[str, ...]) -> list[tupl
 
 
 def noHelper(ground: "Ground", keyboard: "FakeKeyboard") -> int:
-	with ground.subtest("with no helper Linda starts, speaks, and says once that it has no keys"):
+	with ground.subtest("with no helper LNVDA starts, speaks, and says once that it has no keys"):
 		ground.shell(f"systemctl stop {KEYD}")
 		ground.startLinda()
 		start = Mark(0, 0.0)
 		saidOnce(ground, start, NO_HELPER)
-		ground.machine.log(f"Linda said: {said(ground, start)}")
+		ground.machine.log(f"LNVDA said: {said(ground, start)}")
 		ground.waitForLindaLog(WITHOUT_KEYS)
 		for _t, record in ground.lindaLogRecords("by rule"):
-			ground.machine.log(f"Linda's log: {record.splitlines()[-1]}")
+			ground.machine.log(f"LNVDA's log: {record.splitlines()[-1]}")
 		assert not ground.lindaLogRecords(KERNEL_ROUTE)
 		pid = acceptance.lindaPid(ground)
 		acceptance.assertNoXConnection(ground, pid, "with no helper")
 
-	with ground.subtest("systemctl start linda-keyd gives Linda the keyboard, which it says once"):
+	with ground.subtest("systemctl start linda-keyd gives LNVDA the keyboard, which it says once"):
 		mark = ground.mark()
 		ground.shell(f"systemctl start {KEYD}")
 		_took, record = ground.waitForLindaLog(KERNEL_ROUTE, timeout=30)
-		ground.machine.log(f"Linda took the keyboard: {record.splitlines()[-1]}")
+		ground.machine.log(f"LNVDA took the keyboard: {record.splitlines()[-1]}")
 		saidOnce(ground, mark, HAS_KEYBOARD)
 		ground.settle(2)
 		assert saidCount(ground, mark, HINT) == acceptance.hintsExpected(ground), said(ground, mark)
@@ -240,7 +240,7 @@ def switchTo(ground: "Ground", keyboard: "FakeKeyboard", layout: str) -> None:
 	keyboard.chord("KEY_LEFTMETA", "KEY_LEFTALT", "KEY_K")
 	try:
 		ground.waitFor(
-			lambda: layoutChanges(ground, layout) > before, f"Linda to follow the switch to {layout}", 10
+			lambda: layoutChanges(ground, layout) > before, f"LNVDA to follow the switch to {layout}", 10
 		)
 	finally:
 		ground.machine.log(
@@ -270,7 +270,7 @@ def layoutAfterSwitch(ground: "Ground", keyboard: "FakeKeyboard", layout: str) -
 		ground.waitForSpeech("a", mark, timeout=3)
 		assert not any(OGONEK in text for text in said(ground, mark)), said(ground, mark)
 	ground.machine.log(
-		f"in {layout} AltGr with A reached the program as {app[1]['keyval']}; Linda said {said(ground, mark)}"
+		f"in {layout} AltGr with A reached the program as {app[1]['keyval']}; LNVDA said {said(ground, mark)}"
 	)
 
 
@@ -292,7 +292,7 @@ def twoLayouts(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 
 
 def helperKilled(ground: "Ground", keyboard: "FakeKeyboard") -> None:
-	with ground.subtest("the helper killed while Shift and the Linda key are held"):
+	with ground.subtest("the helper killed while Shift and the LNVDA key are held"):
 		without = len(ground.lindaLogRecords(WITHOUT_KEYS))
 		routes = len(ground.lindaLogRecords(KERNEL_ROUTE))
 		mark = ground.mark()
@@ -319,7 +319,7 @@ def helperKilled(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 
 def lindaStopped(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 	with ground.subtest(
-		"Linda stopped: letters typed from three seconds on reach the program once, in order"
+		"LNVDA stopped: letters typed from three seconds on reach the program once, in order"
 	):
 		routes = len(ground.lindaLogRecords(KERNEL_ROUTE))
 		mark = ground.mark()
@@ -344,7 +344,7 @@ def lindaStopped(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 		ground.signalLinda("SIGCONT")
 		ground.waitForLindaLog(KERNEL_ROUTE, count=routes + 1, timeout=30)
 		lindaKeyWorks(ground, keyboard)
-		ground.machine.log(f"once continued Linda said {said(ground, mark)}")
+		ground.machine.log(f"once continued LNVDA said {said(ground, mark)}")
 		typedThrough(ground, keyboard, "KEY_Z", "z", echo="z")
 
 
@@ -358,7 +358,7 @@ def console(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 	without = len(ground.lindaLogRecords(WITHOUT_KEYS))
 	letGo = len(ground.lindaLogRecords(KEYD_LET_GO))
 
-	with ground.subtest("Control, Alt and a function key, passed by Linda, switch to a text console"):
+	with ground.subtest("Control, Alt and a function key, passed by LNVDA, switch to a text console"):
 		keyboard.chord("KEY_LEFTCTRL", "KEY_LEFTALT", f"KEY_F{text}")
 		ground.waitFor(lambda: ground.shell("fgconsole").strip() == str(text), "the switch to the console")
 		ground.waitForLindaLog(KEYD_LET_GO, count=letGo + 1)
@@ -370,7 +370,7 @@ def console(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 		ground.settle(0.5)
 		assert not [t for t in said(ground, mark) if t in ("h", "i")], said(ground, mark)
 
-	with ground.subtest("back on the desktop, the helper holds the keyboard again and Linda's keys work"):
+	with ground.subtest("back on the desktop, the helper holds the keyboard again and LNVDA's keys work"):
 		mark = ground.mark()
 		ground.shell(f"chvt {desktop}")
 		held = ground.waitForHelperLog(f"({UHID}): Held", mark)[0]
@@ -378,11 +378,11 @@ def console(ground: "Ground", keyboard: "FakeKeyboard") -> None:
 		ground.settle(RESETTLE)
 		lindaKeyWorks(ground, keyboard)
 		typedThrough(ground, keyboard, "KEY_J", "j", echo="j")
-		assert len(ground.lindaLogRecords(WITHOUT_KEYS)) == without, "Linda lost the route"
+		assert len(ground.lindaLogRecords(WITHOUT_KEYS)) == without, "LNVDA lost the route"
 
 
 def pointer(ground: "Ground", keyboard: "FakeKeyboard") -> None:
-	with ground.subtest("a uhid keyboard that is also a pointer is unheard, which Linda says once"):
+	with ground.subtest("a uhid keyboard that is also a pointer is unheard, which LNVDA says once"):
 		mark = ground.mark()
 		first = acceptance.pointerKeyboard(ground, POINTER_KEYBOARD)
 		ground.waitForHelperLog(f"({POINTER_KEYBOARD})", mark)
@@ -443,7 +443,7 @@ def ownWindow(
 	saidOnce(ground, mark, NOT_REACHED)
 	figures[what] = {"activated": None, "said": NOT_REACHED}
 	ground.machine.log(
-		f"AT limitation on {DESKTOP}: {what} was not given the keyboard within {REFUSED_AFTER} s, and Linda "
+		f"AT limitation on {DESKTOP}: {what} was not given the keyboard within {REFUSED_AFTER} s, and LNVDA "
 		f"said {NOT_REACHED!r} once; the windows: {acceptance.windowEvents(ground, pressed)}"
 	)
 	return None
@@ -458,7 +458,7 @@ def neverSaidUnreached(ground: "Ground", since: "Mark", activated: float) -> Non
 	the line would have come."""
 	ground.settle(max(0.0, activated + UNREACHED_SAID_BY - ground.now()))
 	assert not unreachedSaid(ground, since), (
-		f"Linda said {NOT_REACHED!r} of an active window: {said(ground, since)}"
+		f"LNVDA said {NOT_REACHED!r} of an active window: {said(ground, since)}"
 	)
 
 
@@ -482,7 +482,7 @@ def backToTheWindow(ground: "Ground", since: float) -> None:
 
 
 def menu(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("the Linda key with N opens the menu, active within a second and used by keys"):
+	with ground.subtest("the LNVDA key with N opens the menu, active within a second and used by keys"):
 		ground.activate(WINDOW_TITLE)
 		ground.settle(APART)
 		mark = ground.mark()
@@ -513,7 +513,7 @@ def menu(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 
 
 def dialogs(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
-	with ground.subtest("Linda's command opens its settings dialog, active within a second"):
+	with ground.subtest("LNVDA's command opens its settings dialog, active within a second"):
 		ground.activate(WINDOW_TITLE)
 		ground.settle(APART)
 		mark = ground.mark()
@@ -527,8 +527,8 @@ def dialogs(ground: "Ground", keyboard: "FakeKeyboard", figures: dict) -> None:
 		waitHeard(ground, mark, SETTINGS_SPOKEN)
 		step = ground.mark()
 		keyboard.tap("KEY_TAB")
-		ground.waitFor(lambda: ground.speech(step), "Linda to say where Tab went in the dialog")
-		ground.machine.log(f"Tab in the settings dialog: Linda said {said(ground, step)}")
+		ground.waitFor(lambda: ground.speech(step), "LNVDA to say where Tab went in the dialog")
+		ground.machine.log(f"Tab in the settings dialog: LNVDA said {said(ground, step)}")
 		reached = appKeys(ground, mark, ("KEY_INSERT", "KEY_G", "KEY_TAB"))
 		assert not reached, f"the test window had {reached}"
 		neverSaidUnreached(ground, mark, activated)
@@ -576,7 +576,7 @@ def windows(ground: "Ground", keyboard: "FakeKeyboard") -> dict:
 
 def emergency(ground: "Ground", keyboard: "FakeKeyboard") -> int:
 	with ground.subtest(
-		"the emergency chord lets go, Linda says the way back once, and keys reach programs directly"
+		"the emergency chord lets go, LNVDA says the way back once, and keys reach programs directly"
 	):
 		ground.activate(WINDOW_TITLE)
 		ground.settle(APART)
@@ -596,7 +596,7 @@ def emergency(ground: "Ground", keyboard: "FakeKeyboard") -> int:
 		at = saidOnce(ground, mark, LET_GO)
 		enter = next(r for r in written if r["key"] == "KEY_ENTER")
 		whole = next(text for text in said(ground, mark) if acceptance.matches(LET_GO, text))
-		ground.machine.log(f"Linda said {whole!r} {at - enter['t']:.3f} s after Enter went down")
+		ground.machine.log(f"LNVDA said {whole!r} {at - enter['t']:.3f} s after Enter went down")
 		# As the synthesizer is given it, with the plus sign spoken.
 		assert "Alt plus F 2, type linda" in whole, whole
 		mark = ground.mark()
@@ -605,7 +605,7 @@ def emergency(ground: "Ground", keyboard: "FakeKeyboard") -> int:
 		assert not ground.keys("evdev", mark, device=VIRTUAL_KEYBOARD), ground.keys("evdev", mark)
 		assert "k" not in said(ground, mark), said(ground, mark)
 
-	with ground.subtest("Alt+F2, linda and Enter in KRunner start Linda again, and it has the keyboard"):
+	with ground.subtest("Alt+F2, linda and Enter in KRunner start LNVDA again, and it has the keyboard"):
 		old = acceptance.lindaPid(ground)
 		ground.shell(f"rm -f {STARTED_FROM_PATH} {OLD_LOG}")
 		ground.settle(APART)
@@ -638,7 +638,7 @@ def nothingLogged(ground: "Ground", keyboard: "FakeKeyboard", pid: int) -> None:
 	with ground.subtest("what was typed is in neither copy's log nor the helper's journal"):
 		acceptance.typedMarker(ground, keyboard, NVDA_LOG)
 		ground.shell(f"kill -TERM {pid}")
-		ground.waitFor(lambda: not acceptance.processRunning(ground, pid), "Linda to exit", 30)
+		ground.waitFor(lambda: not acceptance.processRunning(ground, pid), "LNVDA to exit", 30)
 		journal = ground.shell(f"journalctl -b -o cat --no-pager -u {KEYD} || true")
 		assert not acceptance.holdingMarker({"journal": journal}), "the helper's journal holds what was typed"
 		logs = {"nvda.log": ground.shell(f"cat {NVDA_LOG}"), "nvda-old.log": ground.shell(f"cat {OLD_LOG}")}

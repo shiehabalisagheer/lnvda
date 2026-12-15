@@ -215,7 +215,7 @@ def startPage(desktop: DesktopSession, tmp_path: Path) -> tuple[harness.Launch, 
 
 
 def quitNVDA(desktop: DesktopSession, nvda: harness.Launch, *, ignoring: tuple[str, ...] = ()) -> None:
-	step(desktop, "Insert+q", "Exit Linda" + PREFIX_MARK)
+	step(desktop, "Insert+q", "Exit LNVDA" + PREFIX_MARK)
 	desktop.press("Return")
 	nvda.waitForExit(10)
 	nvda.assertClean(ignoring=ignoring, logNames=("nvda.log",))

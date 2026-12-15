@@ -24,9 +24,9 @@ DOC_SOURCES = ROOT / "user_docs"
 PAGES = ("userGuide.html", "keyCommands.html", "changes.html")
 NOTICE = (
 	'<body>\n<div id="lindaNotice" role="note"><p>'
-	"This is NVDA's own documentation, and Linda follows it. "
-	"Where it says the NVDA key, Linda calls that key the Linda key. "
-	"What it says about Windows, the installer and Windows programs does not apply to Linda."
+	"This is NVDA's own documentation, and LNVDA follows it. "
+	"Where it says the NVDA key, LNVDA calls that key the LNVDA key. "
+	"What it says about Windows, the installer and Windows programs does not apply to LNVDA."
 	"</p></div>\n<h1 "
 )
 SESSION_CONFIG = harness.HERE / "fixtures" / "sessionConfig" / "nvda.ini"
@@ -155,8 +155,8 @@ def test_helpMenuItemsAndF1OpenTheirPagesInTheBrowser(tmp_path: Path):
 		mark = desktop.mark()
 		desktop.press("Insert+control+g")
 		desktop.expect(
-			"Linda Settings: General (normal configuration) dialog",
-			"Linda Language (requires restart): combo box …",
+			"LNVDA Settings: General (normal configuration) dialog",
+			"LNVDA Language (requires restart): combo box …",
 			since=mark,
 			timeout=10,
 		)

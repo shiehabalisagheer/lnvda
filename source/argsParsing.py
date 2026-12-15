@@ -267,7 +267,7 @@ def _createNVDAArgParser() -> NoConsoleOptionParser:
 		action="append",
 		dest="installAddons",
 		metavar="PATH",
-		help="Install an NVDA add-on package into Linda",
+		help="Install an NVDA add-on package into LNVDA",
 	)
 	return parser
 

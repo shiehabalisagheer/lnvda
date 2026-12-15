@@ -61,8 +61,11 @@ def formatVersionForGUI(year, major, minor):
 	return f"{year}.{major}.{minor}"
 
 
-# Version information for Linda
-name = "Linda"
+# Version information for LNVDA, a fork of Linda
+name = "LNVDA"
+#: The command that starts it, which keeps Linda's name, as do its configuration directory, its
+#: desktop entry and linda-keyd.
+command = "linda"
 version_year = 2026
 version_major = 3
 version_minor = 1
