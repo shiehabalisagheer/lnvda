@@ -118,6 +118,11 @@ def isRunning() -> bool:
 
 def _startSource() -> None:
 	global _source, _watcher, _captureBound
+	from linuxPlatform import session
+
+	# The greeter gets navigation keys directly from the compositor and reports focus over AT-SPI.
+	if session.isGdmGreeter():
+		return
 	_installLogMask()
 	source = keys.createSource(_configuredRoute(), _announce)
 	if source is None:
@@ -357,6 +362,15 @@ def _processOf(focus) -> int | None:
 def hasKeySource() -> bool:
 	"""Whether a key source reads the keyboard, without which the state of no key can be known."""
 	return _source is not None
+
+
+def pointerSource() -> KeySource | None:
+	"""The key source that moves the pointer and presses its buttons, as linda-keyd's virtual keyboard does
+	for it once the helper has granted the pointer; None when nothing does."""
+	source = _source
+	if source is not None and getattr(source, "canPoint", False):
+		return source
+	return None
 
 
 def holdsKeyboard() -> bool:

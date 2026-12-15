@@ -603,6 +603,15 @@ class AtSpi(NVDAObject):
 		"Qt"."""
 		return toolkitOf(self.node)
 
+	mayBeGuessAtPoint: bool
+
+	def _get_mayBeGuessAtPoint(self) -> bool:
+		"""Whether this object, found at a point, may be Chromium's guess, which it puts right when asked
+		again: Chromium answers at once from the boxes of its objects, and asks the page, which answers a
+		later ask. A guess is a web document or an unnamed container; on YouTube the pointer over Search
+		found only an unnamed section."""
+		return self.toolkit == CHROMIUM and handler.isBareContainer(self.node)
+
 	def _get_accessibleId(self) -> str:
 		return accessibleIdOf(self.node)
 
@@ -975,7 +984,12 @@ class AtSpi(NVDAObject):
 		raw = self.atspiStates
 		role = self.role
 		states = mapStates(raw, role, self.atspiAttributes)
-		if self.atspiRole == "password text":
+		from linuxPlatform import session
+
+		# GNOME can expose a revealed password as ordinary editable text.
+		if self.atspiRole == "password text" or (
+			session.isGdmGreeter() and (role == Role.EDITABLETEXT or "editable" in raw)
+		):
 			states.add(State.PROTECTED)
 		if role == Role.EDITABLETEXT and self.atspiRole == "text" and "editable" not in raw:
 			# GTK says nothing of a text view that cannot be changed beyond leaving editable out.
