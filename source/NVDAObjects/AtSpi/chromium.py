@@ -27,7 +27,7 @@ import aria
 import textInfos
 from gi.repository import Atspi
 from linuxPlatform.atspi import handler
-from linuxPlatform.atspi.client import Node, NodeGone, call
+from linuxPlatform.atspi.client import Node, NodeGone, call, matchRule
 from locationHelper import RectLTWH
 from logHandler import log
 from textInfos.offsets import OffsetsTextInfo, findEndOfLine, findStartOfLine
@@ -451,16 +451,11 @@ def _shownCharacter(obj) -> tuple[Node, int] | None:
 	if document is None:
 		return None
 	client = handler.client()
-	rule = Atspi.MatchRule.new(
-		Atspi.StateSet.new([Atspi.StateType.SHOWING]),
+	rule = matchRule(
+		[Atspi.StateType.SHOWING],
 		Atspi.CollectionMatchType.ALL,
-		None,
-		Atspi.CollectionMatchType.NONE,
-		None,
-		Atspi.CollectionMatchType.NONE,
-		["Text"],
-		Atspi.CollectionMatchType.ALL,
-		False,
+		interfaces=["Text"],
+		interfaceMatch=Atspi.CollectionMatchType.ALL,
 	)
 	try:
 		matches = call(

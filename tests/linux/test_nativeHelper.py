@@ -276,6 +276,27 @@ def test_icuThatIsAbsentOrFailsIsReportedTruthfully(tmp_path: Path):
 		"NVDAHelper.localLib.calculateWordOffsets",
 		"winBindings.icu.ubrk_open",
 	]
+	# A package built against one ICU release takes the one the system carries when its own is absent.
+	other = harness.runChild(
+		tmp_path,
+		"""
+		import ctypes.util
+		from winBindings import icu
+		result = {
+			"available": icu.ICU_AVAILABLE,
+			"major": icu._versionMajor,
+			"system": ctypes.util.find_library("icuuc"),
+		}
+		""",
+		env={"LINDA_ICU_LIB_DIR": "", "LINDA_ICU_VERSION_MAJOR": "1"},
+	)
+	other.assertClean()
+	system = other.value["system"]
+	if system and system.startswith("libicuuc.so."):
+		assert other.value["available"] is True
+		assert other.value["major"] == system.removeprefix("libicuuc.so.").split(".")[0]
+	else:
+		assert other.value == {"available": False, "major": "", "system": system}
 	failing = harness.runChild(
 		tmp_path,
 		"""

@@ -1,6 +1,7 @@
-# Builds lnvda_VERSION_amd64.deb on Ubuntu 24.04 LTS, on Ubuntu's own Python 3.12, GTK, AT-SPI,
-# PipeWire and eSpeak NG, then installs it with apt and checks it: every module of LNVDA imports, and
-# LNVDA speaks, in English and in Arabic. The package is kept as the run's artifact.
+# Builds lnvda_VERSION_amd64.deb on Ubuntu 24.04 LTS, with its own Python 3.12 and Python modules,
+# then installs it with apt on Ubuntu 24.04 and on Ubuntu 26.04, whose Python is 3.14, and checks it
+# on each: every module of LNVDA imports, and LNVDA speaks, in English and in Arabic. The package is
+# kept as the run's artifact.
 name: ubuntu-deb
 
 on:
@@ -41,13 +42,13 @@ jobs:
           key: lnvda-wheels-noble-${{ hashFiles('packaging/ubuntu/build-deb.sh') }}
       - name: Install the package with apt
         run: |
-          # The private modules the build put in place are the package's to install.
+          # The Python the build put in place is the package's to install.
           sudo rm -rf /usr/lib/lnvda
           sudo apt-get install -y ./dist/lnvda_*.deb
           dpkg-deb --info dist/lnvda_*.deb
           du -h dist/lnvda_*.deb
       - name: Every module imports
-        run: cd /tmp && /usr/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py"
+        run: cd /tmp && /usr/lib/lnvda/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py"
       - name: LNVDA speaks
         run: |
           export XDG_RUNTIME_DIR=$(mktemp -d)
@@ -60,3 +61,32 @@ jobs:
           name: lnvda-deb
           path: dist/lnvda_*.deb
           if-no-files-found: error
+
+  # The same package on the next release, which has another Python and newer libraries.
+  install:
+    needs: deb
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: lnvda-deb
+          path: dist
+      - name: Install the package with apt
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends ./dist/lnvda_*.deb
+          grep PRETTY_NAME /etc/os-release
+          du -sh /usr/lib/lnvda /usr/share/linda
+      - name: Every module imports
+        run: cd /tmp && /usr/lib/lnvda/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py"
+      - name: LNVDA speaks
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          cd /tmp
+          linda --help >/dev/null
+          linda say --factory --check "LNVDA speaks."
+          linda say --factory --check --voice ar "مرحبا، هذا اختبار"
