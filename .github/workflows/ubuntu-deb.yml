@@ -23,14 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # wxPython takes most of the build, so its wheel is kept from one run to the next.
-      - name: Keep the wheels
-        uses: actions/cache@v4
+      # The wheels are saved even when a later step fails, so that a fix does not compile them again.
+      - name: Restore the wheels
+        id: wheels
+        uses: actions/cache/restore@v4
         with:
           path: ~/lnvda-wheels
           key: lnvda-wheels-noble-${{ hashFiles('packaging/ubuntu/build-deb.sh') }}
           restore-keys: lnvda-wheels-noble-
       - name: Build the package
         run: LNVDA_WHEELS=$HOME/lnvda-wheels bash packaging/ubuntu/build-deb.sh --install-build-deps --out dist
+      - name: Save the wheels
+        if: always() && steps.wheels.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/lnvda-wheels
+          key: lnvda-wheels-noble-${{ hashFiles('packaging/ubuntu/build-deb.sh') }}
       - name: Install the package with apt
         run: |
           # The private modules the build put in place are the package's to install.

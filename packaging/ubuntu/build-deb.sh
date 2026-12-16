@@ -49,7 +49,7 @@ DEPENDS=(
 	python3-configobj python3-cryptography python3-louis liblouis-data python3-markdown
 	python3-pyphen python3-regex python3-requests python3-schedule python3-serial
 	python3-url-normalize python3-xlib python3-yaml python3-attr python3-cffi-backend
-	python3-dbus-fast python3-psutil libespeak-ng1 espeak-ng-data
+	python3-cffi python3-dbus-fast python3-psutil libespeak-ng1 espeak-ng-data
 )
 RECOMMENDS=(pipewire-audio python3-brlapi tesseract-ocr tesseract-ocr-ara)
 SUGGESTS=(wine)

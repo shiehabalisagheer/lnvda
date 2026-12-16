@@ -26,8 +26,8 @@ WINDOWS_ONLY = {
 	"winAPI.types",
 	"winBindings.kernel32",
 }
-#: Modules that only building the documentation uses, and not LNVDA.
-BUILD_ONLY = {"md2html"}
+#: Modules that only building the documentation and its translations uses, and not LNVDA.
+BUILD_ONLY = {"md2html", "markdownTranslate"}
 
 
 def main() -> int:
