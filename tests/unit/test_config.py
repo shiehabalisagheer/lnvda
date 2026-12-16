@@ -934,10 +934,10 @@ _DevicesT: typing.TypeAlias = dict[DEVICE_STATE, list[AudioOutputDevice]]  # noq
 
 def getOutputDevicesFactory(
 	devices: _DevicesT,
-) -> Callable[[DEVICE_STATE], Generator[AudioOutputDevice]]:
+) -> Callable[[DEVICE_STATE], Generator[AudioOutputDevice, None, None]]:
 	"""Create a callable that can be used to patch utils.mmdevice.getOutputDevices."""
 
-	def getOutputDevices(stateMask: DEVICE_STATE, **kw) -> Generator[AudioOutputDevice]:
+	def getOutputDevices(stateMask: DEVICE_STATE, **kw) -> Generator[AudioOutputDevice, None, None]:
 		yield from devices.get(stateMask, [])
 
 	return getOutputDevices

@@ -37,6 +37,10 @@ use spa::sys as spas;
 
 use crate::mono_ns;
 
+/// PipeWire's node interface type. Older headers, such as PipeWire 1.0's in Ubuntu 24.04, spell it as
+/// two string literals that bindgen does not join, so pipewire-sys has no PW_TYPE_INTERFACE_Node there.
+const PW_TYPE_INTERFACE_NODE: &[u8] = b"PipeWire:Interface:Node\0";
+
 /// How long after failing to connect, or after losing the daemon, the next attempt is made. A
 /// failed attempt costs the loop thread a few milliseconds.
 const RECONNECT_NS: u64 = NS;
@@ -772,7 +776,7 @@ unsafe fn watch_node(registry: *mut pws::pw_registry, link: &mut Link) {
             pws::pw_registry_methods,
             bind,
             id,
-            pws::PW_TYPE_INTERFACE_Node.as_ptr() as *const c_char,
+            PW_TYPE_INTERFACE_NODE.as_ptr() as *const c_char,
             pws::PW_VERSION_NODE,
             0
         ) as *mut pws::pw_proxy;
@@ -909,7 +913,7 @@ unsafe extern "C" fn on_global(
             &*(props as *const spa::utils::dict::DictRef),
         )
     };
-    if type_.to_bytes_with_nul() != pws::PW_TYPE_INTERFACE_Node {
+    if type_.to_bytes_with_nul() != PW_TYPE_INTERFACE_NODE {
         return;
     }
     if let Some(device) = Device::from_properties(|key| props.get(key)) {

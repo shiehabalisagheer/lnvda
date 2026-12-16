@@ -8,7 +8,6 @@
 import functools
 import threading
 from collections.abc import Callable
-from typing import Generic, TypeVar
 
 from linuxPlatform import session as _linuxSession
 from linuxPlatform import threads as _linuxThreads
@@ -48,19 +47,17 @@ def _isSystemClockSecondsVisible() -> bool:
 	return False
 
 
-_execAndPumpResT = TypeVar("_execAndPumpResT", default=None)
-
-
-class ExecAndPump(threading.Thread, Generic[_execAndPumpResT]):
+# Python 3.12, which Ubuntu 24.04 runs LNVDA on, has no default for a type parameter.
+class ExecAndPump[execAndPumpResT](threading.Thread):
 	"""Executes the given function with given args and kwargs in a background thread,
 	while blocking and pumping in the current thread.
 	"""
 
-	def __init__(self, func: Callable[..., _execAndPumpResT], *args, **kwargs) -> None:
+	def __init__(self, func: Callable[..., execAndPumpResT], *args, **kwargs) -> None:
 		self.func = func
 		self.args = args
 		self.kwargs = kwargs
-		self.funcRes: _execAndPumpResT | None = None
+		self.funcRes: execAndPumpResT | None = None
 		fname = repr(func)
 		super().__init__(
 			name=f"{self.__class__.__module__}.{self.__class__.__qualname__}({fname})",

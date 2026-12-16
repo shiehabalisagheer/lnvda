@@ -525,7 +525,7 @@ class BrowseModeTreeInterceptor(treeInterceptorHandler.TreeInterceptor):
 		kind: str,
 		direction: documentBase._Movement = documentBase._Movement.NEXT,
 		pos: textInfos.TextInfo | None = None,
-	) -> Generator[TextInfoQuickNavItem]:
+	) -> Generator[TextInfoQuickNavItem, None, None]:
 		raise NotImplementedError
 
 	def _iterSimilarParagraph(
@@ -535,7 +535,7 @@ class BrowseModeTreeInterceptor(treeInterceptorHandler.TreeInterceptor):
 		desiredValue: Any,
 		direction: _Movement,
 		pos: textInfos.TextInfo,
-	) -> Generator[TextInfoQuickNavItem]:
+	) -> Generator[TextInfoQuickNavItem, None, None]:
 		raise NotImplementedError
 
 	def _quickNavScript(self, gesture, itemType, direction, errorMessage, readUnit):
@@ -552,7 +552,7 @@ class BrowseModeTreeInterceptor(treeInterceptorHandler.TreeInterceptor):
 			def iterFactory(
 				direction: str,
 				pos: textInfos.TextInfo,
-			) -> Generator[TextInfoQuickNavItem]:
+			) -> Generator[TextInfoQuickNavItem, None, None]:
 				return self._iterSimilarParagraph(
 					kind="textParagraph",
 					paragraphFunction=paragraphFunc,
@@ -571,7 +571,7 @@ class BrowseModeTreeInterceptor(treeInterceptorHandler.TreeInterceptor):
 			def iterFactory(
 				direction: str,
 				pos: textInfos.TextInfo,
-			) -> Generator[TextInfoQuickNavItem]:
+			) -> Generator[TextInfoQuickNavItem, None, None]:
 				return self._iterSimilarParagraph(
 					kind="verticalParagraph",
 					paragraphFunction=paragraphFunc,
@@ -584,7 +584,7 @@ class BrowseModeTreeInterceptor(treeInterceptorHandler.TreeInterceptor):
 			def iterFactory(
 				direction: documentBase._Movement,
 				info: textInfos.TextInfo | None,
-			) -> Generator[TextInfoQuickNavItem]:
+			) -> Generator[TextInfoQuickNavItem, None, None]:
 				return self._iterTextStyle(itemType, direction, info)
 		else:
 			iterFactory = lambda direction, info: self._iterNodesByType(itemType, direction, info)
@@ -2846,7 +2846,7 @@ class BrowseModeDocumentTreeInterceptor(
 		kind: str,
 		direction: documentBase._Movement = documentBase._Movement.NEXT,
 		pos: textInfos.TextInfo | None = None,
-	) -> Generator[TextInfoQuickNavItem]:
+	) -> Generator[TextInfoQuickNavItem, None, None]:
 		if direction not in [
 			documentBase._Movement.NEXT,
 			documentBase._Movement.PREVIOUS,
@@ -3036,7 +3036,7 @@ class BrowseModeDocumentTreeInterceptor(
 		desiredValue: Any,
 		direction: _Movement,
 		pos: textInfos.TextInfo,
-	) -> Generator[TextInfoQuickNavItem]:
+	) -> Generator[TextInfoQuickNavItem, None, None]:
 		if direction not in [_Movement.NEXT, _Movement.PREVIOUS]:
 			raise RuntimeError
 		info = pos.copy()

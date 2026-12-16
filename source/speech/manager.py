@@ -199,7 +199,7 @@ class SpeechManager:
 	#: Maximum index number to pass to synthesizers.
 	MAX_INDEX: _IndexT = 9999
 
-	def _generateIndexes(self) -> typing.Generator[_IndexT]:
+	def _generateIndexes(self) -> typing.Generator[_IndexT, None, None]:
 		"""Generator of index numbers.
 		We don't want to reuse index numbers too quickly,
 		as there can be race conditions when cancelling speech which might result

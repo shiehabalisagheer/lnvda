@@ -391,7 +391,7 @@ class GlobalGestureMap:
 						self.lastUpdateContainedError = True
 						continue
 
-	def getScriptsForGesture(self, gesture: str) -> Generator[InputGestureScriptT]:
+	def getScriptsForGesture(self, gesture: str) -> Generator[InputGestureScriptT, None, None]:
 		"""Get the scripts associated with a particular gesture.
 		@param gesture: The gesture identifier.
 		@return: The Python class and script name for each script;

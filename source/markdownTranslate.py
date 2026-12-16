@@ -44,7 +44,7 @@ def createAndDeleteTempFilePath_contextManager(
 	dir: str | None = None,
 	prefix: str | None = None,
 	suffix: str | None = None,
-) -> Generator[str]:
+) -> Generator[str, None, None]:
 	"""A context manager that creates a temporary file and deletes it when the context is exited"""
 	with tempfile.NamedTemporaryFile(dir=dir, prefix=prefix, suffix=suffix, delete=False) as tempFile:
 		tempFilePath = tempFile.name

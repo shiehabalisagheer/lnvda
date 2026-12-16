@@ -717,7 +717,7 @@ class MailViewerTreeInterceptor(WordDocumentTreeInterceptor):
 		kind: str,
 		direction: documentBase._Movement = documentBase._Movement.NEXT,
 		pos: textInfos.TextInfo | None = None,
-	) -> Generator[browseMode.TextInfoQuickNavItem]:
+	) -> Generator[browseMode.TextInfoQuickNavItem, None, None]:
 		raise NotImplementedError("Outlook is not supported due to performance - #16408")
 
 	__gestures = {  # noqa: RUF012

@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 	"""
 
 
-AddonHandlerModelGeneratorT = Generator["AddonHandlerModel"]
+AddonHandlerModelGeneratorT = Generator["AddonHandlerModel", None, None]
 
 
 class _AddonGUIModel(SupportsAddonState, SupportsVersionCheck, Protocol):

@@ -167,7 +167,7 @@ class HandlerRegistrar(Generic[HandlerT]):  # noqa: UP046
 		return True
 
 	@property
-	def handlers(self) -> Generator[HandlerT]:
+	def handlers(self) -> Generator[HandlerT, None, None]:
 		"""Generator of registered handler functions.
 		This should be used when you want to call the handlers.
 		A snapshot of the registered handlers is taken before yielding,

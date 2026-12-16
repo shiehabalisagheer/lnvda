@@ -29,7 +29,7 @@ def _extensionPointTester(  # noqa: UP047
 	useAssertDictContainsSubset: bool,
 	expectedKwargs: dict,
 	actualKwargs: dict,
-) -> Generator[ExpectedOutputT]:
+) -> Generator[ExpectedOutputT, None, None]:
 	"""A helper function to test extension points.
 	:param testCase: The test case to apply assertions on.
 	:param extensionPoint: The extensionPoint that will be triggered by the test case.

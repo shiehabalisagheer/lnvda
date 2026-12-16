@@ -35,7 +35,7 @@ def getOutputDevices(
 	*,
 	includeDefault: bool = False,
 	stateMask: DEVICE_STATE = DEVICE_STATE.ACTIVE,
-) -> Generator[AudioOutputDevice]:
+) -> Generator[AudioOutputDevice, None, None]:
 	"""Generator, yielding device ID and device Name."""
 	if includeDefault:
 		yield AudioOutputDevice(

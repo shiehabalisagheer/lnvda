@@ -368,8 +368,8 @@ def speakSpelling(
 
 
 def _getSpellingSpeechAddCharMode(
-	seq: Generator[SequenceItemT],
-) -> Generator[SequenceItemT]:
+	seq: Generator[SequenceItemT, None, None],
+) -> Generator[SequenceItemT, None, None]:
 	"""Inserts CharacterMode commands in a speech sequence generator to ensure any single character
 	is spelled by the synthesizer.
 	@param seq: The speech sequence to be spelt.
@@ -395,7 +395,7 @@ def _getSpellingCharAddCapNotification(
 	capPitchChange: int,
 	beepForCapitals: bool,
 	reportNormalized: bool = False,
-) -> Generator[SequenceItemT]:
+) -> Generator[SequenceItemT, None, None]:
 	"""This function produces a speech sequence containing a character to be spelt as well as commands
 	to indicate that this character is uppercase and/or normalized, if applicable.
 	:param speakCharAs: The character as it will be spoken by the synthesizer.
@@ -448,7 +448,7 @@ def _getSpellingSpeechWithoutCharMode(
 	unicodeNormalization: bool = False,
 	reportNormalizedForCharacterNavigation: bool = False,
 	endsUtterance: bool = True,
-) -> Generator[SequenceItemT]:
+) -> Generator[SequenceItemT, None, None]:
 	"""
 	Processes text when spelling by character.
 	This doesn't take care of character mode (Option "Use spelling functionality").
@@ -561,7 +561,7 @@ def getSingleCharDescriptionDelayMS() -> int:
 def getSingleCharDescription(
 	text: str,
 	locale: str | None = None,
-) -> Generator[SequenceItemT]:
+) -> Generator[SequenceItemT, None, None]:
 	"""
 	Returns a speech sequence:
 	a pause, the length determined by getSingleCharDescriptionDelayMS,
@@ -603,7 +603,7 @@ def getSpellingSpeech(
 	useCharacterDescriptions: bool = False,
 	endsUtterance: bool = True,
 	useCharMode: bool = True,
-) -> Generator[SequenceItemT]:
+) -> Generator[SequenceItemT, None, None]:
 	"""
 	Gets a speech sequence for spelling text.
 	:param text: The text to be spelled.
@@ -1960,7 +1960,7 @@ def _getTextInfoSpeech_considerSpelling(
 	reason: OutputReason,
 	speechSequence: SpeechSequence,
 	language: str,
-) -> Generator[SpeechSequence]:
+) -> Generator[SpeechSequence, None, None]:
 	if onlyInitialFields or speechSequence:
 		yield speechSequence
 	if not onlyInitialFields:

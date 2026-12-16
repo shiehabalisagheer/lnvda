@@ -60,12 +60,37 @@ What does not work yet:
 * For OCR (Linda+r), optionally Tesseract from your distribution, with the data for your languages: `tesseract` and `tesseract-langpack-*` on Fedora, `tesseract-ocr` and `tesseract-ocr-*` on Debian and Ubuntu.
 * The Nix package manager with flakes switched on. Nix is how Linda is built and delivered on every distribution for now. It installs beside your distribution's own packages and changes none of them.
 
+## Installing LNVDA on Ubuntu 24.04 as a package
+
+On Ubuntu 24.04 LTS, LNVDA installs as a small .deb package that runs on Ubuntu's own Python 3.12, GTK, AT-SPI, PipeWire, eSpeak NG and liblouis.
+apt installs those as the package's dependencies and keeps them up to date with the rest of the system, so the package itself is about 26 MB.
+Only what Ubuntu 24.04 does not have, or has too old, comes inside it, in `/usr/lib/lnvda/python`: wxPython 4.3.2, whose lists a screen reader can read, and a few small modules.
+
+Each run of the `ubuntu-deb` check on GitHub builds the package and keeps it as the run's artifact, `lnvda-deb`, to download.
+Install it with apt, which fetches its dependencies:
+
+```
+sudo apt install ./lnvda_*.deb
+```
+
+It also recommends PipeWire's audio, BRLTTY's Python module for braille, and Tesseract with Arabic for OCR, which apt installs too unless told not to, and suggests Wine, for Windows speech engines, which stays off until you turn it on in Select Synthesizer.
+Start it with the command `linda`; in a Wayland session, sign out and in again once first, so that linda-keyd, which the package installs and starts, gives it the keyboard.
+
+To build the package yourself on Ubuntu 24.04, with Rust 1.89 or newer from rustup:
+
+```
+bash packaging/ubuntu/build-deb.sh --install-build-deps
+```
+
+The first build compiles wxPython, which takes about an hour on four cores; set `LNVDA_WHEELS` to a directory to keep it for later builds.
+The package lands in `dist/`.
+
 ## Try it
 
 With the requirements in place, one command fetches, builds and starts Linda.
 
 ```
-nix run github:Mudb0y/linda
+nix run github:shiehabalisagheer/lnvda
 ```
 
 There is no ready-made download yet, so the first start compiles parts of Linda on your machine.
@@ -120,7 +145,7 @@ On NixOS, `services.brltty.enable = true;` runs BRLTTY and makes the group inste
 
 ### NixOS
 
-Nothing needs installing to try it in an X11 session: `nix run github:Mudb0y/linda` is enough once flakes are on.
+Nothing needs installing to try it in an X11 session: `nix run github:shiehabalisagheer/lnvda` is enough once flakes are on.
 
 Your configuration needs the accessibility bus and PipeWire.
 
@@ -142,7 +167,7 @@ If your system is configured by a flake, `/etc/nixos/flake.nix`, add Linda to it
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    linda.url = "github:Mudb0y/linda";
+    linda.url = "github:shiehabalisagheer/lnvda";
   };
 
   outputs = { nixpkgs, linda, ... }: {
@@ -167,7 +192,7 @@ If your system is configured by `/etc/nixos/configuration.nix` alone, put this i
 ```nix
 { pkgs, ... }:
 let
-  linda = builtins.getFlake "github:Mudb0y/linda";
+  linda = builtins.getFlake "github:shiehabalisagheer/lnvda";
 in
 {
   imports = [ linda.nixosModules.linda-keyd ];
@@ -290,7 +315,7 @@ Each package but the ARM one for Arch Linux, for which Arch Linux publishes no i
 On Debian and Ubuntu, this downloads the package into the folder you are in, since apt cannot install from a web address.
 
 ```
-curl -fLO https://github.com/Mudb0y/linda/releases/download/linda-keyd/linda-keyd_amd64.deb
+curl -fLO https://github.com/shiehabalisagheer/lnvda/releases/download/linda-keyd/linda-keyd_amd64.deb
 ```
 
 This installs it, makes the helper's system user, loads the kernel's virtual keyboard module, and starts the service now and at every boot, as Debian does with a service a package installs.
@@ -302,13 +327,13 @@ sudo apt install ./linda-keyd_amd64.deb
 On Fedora, this downloads and installs the package, makes the helper's system user, installs the SELinux policy module for `/dev/uinput`, reloads polkit, and loads the kernel's virtual keyboard module. The packages are not signed until there is a package repository for them, and Fedora 45 refuses a package without a signature unless `--no-gpgchecks` is given.
 
 ```
-sudo dnf install --no-gpgchecks https://github.com/Mudb0y/linda/releases/download/linda-keyd/linda-keyd.x86_64.rpm
+sudo dnf install --no-gpgchecks https://github.com/shiehabalisagheer/lnvda/releases/download/linda-keyd/linda-keyd.x86_64.rpm
 ```
 
 On Arch Linux, this downloads the package into the folder you are in, since pacman takes a package without a signature only from a file.
 
 ```
-curl -fLO https://github.com/Mudb0y/linda/releases/download/linda-keyd/linda-keyd-x86_64.pkg.tar.zst
+curl -fLO https://github.com/shiehabalisagheer/lnvda/releases/download/linda-keyd/linda-keyd-x86_64.pkg.tar.zst
 ```
 
 This installs it, makes the helper's system user and loads the kernel's virtual keyboard module.
@@ -343,11 +368,11 @@ Where the distribution's own Rust is older than 1.89, as Debian 13's is, [rustup
 Fetch the source and go into it.
 
 ```
-git clone https://github.com/Mudb0y/linda
+git clone https://github.com/shiehabalisagheer/lnvda
 ```
 
 ```
-cd linda
+cd lnvda
 ```
 
 Set up a build of the libraries and the helper alone, with the files that run it as a system service. The prefix is `/usr` because polkit reads the helper's action only from there.
@@ -476,7 +501,7 @@ The `allowedGroup` setting above narrows it to the members of one group.
 
 This is what to run and listen for when you try Linda on a Wayland desktop and report how it went.
 
-In a terminal of the Wayland session, this prints what Linda knows of the session and exits. With `nix run` it is `nix run github:Mudb0y/linda -- --session-report`.
+In a terminal of the Wayland session, this prints what Linda knows of the session and exits. With `nix run` it is `nix run github:shiehabalisagheer/lnvda -- --session-report`.
 
 ```
 linda --session-report
@@ -527,7 +552,7 @@ export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
 This puts the `linda` command in your Nix profile, so that `linda` starts it from then on.
 
 ```
-nix profile install github:Mudb0y/linda
+nix profile install github:shiehabalisagheer/lnvda
 ```
 
 This brings it up to date later.
@@ -552,7 +577,7 @@ sway reads no autostart entries; there the line `exec linda` in sway's configura
 ### Starting Linda at the GNOME login screen
 
 Install Linda with Meson using `--prefix=/usr`, the standard `/usr/share` data directory, and a
-system-wide Python 3.13 environment. Polkit only reads the system action directory, so an install
+system-wide Python 3.12 or newer environment. Polkit only reads the system action directory, so an install
 under `/usr/local` does not provide greeter integration. Linda checks the installed code, interpreter,
 dependencies and their paths for root ownership and group/world write permissions before enabling
 the feature and before starting it in GDM.
@@ -571,8 +596,8 @@ automatically restarts if the reader crashes.
 ## When something goes wrong
 
 * Linda went quiet or stopped answering: start it again. The new copy replaces the old one within a few seconds.
-* Linda will not start since you changed a setting or added an add-on: start it on a fresh settings folder with `linda -c ~/linda-fresh-settings`, or without add-ons with `linda --disable-addons`. With `nix run`, options go after two dashes, as in `nix run github:Mudb0y/linda -- --disable-addons`.
-* There is no speech at all: check PipeWire as above, then try `linda say "Hello"`, which prints one line saying what it did or what failed. With `nix run` that is `nix run github:Mudb0y/linda -- say "Hello"`.
+* Linda will not start since you changed a setting or added an add-on: start it on a fresh settings folder with `linda -c ~/linda-fresh-settings`, or without add-ons with `linda --disable-addons`. With `nix run`, options go after two dashes, as in `nix run github:shiehabalisagheer/lnvda -- --disable-addons`.
+* There is no speech at all: check PipeWire as above, then try `linda say "Hello"`, which prints one line saying what it did or what failed. With `nix run` that is `nix run github:shiehabalisagheer/lnvda -- say "Hello"`.
 * A program is not read: restart that program while Linda runs, or set the variables above.
 * The screen reader's keys do nothing: run `linda --session-report`, which says what kind of session Linda finds and whether linda-keyd is there. In a Wayland session, check that linda-keyd runs with `systemctl is-active linda-keyd`.
 * Typing stopped reaching programs: hold Backspace, Escape and Enter together, as under "The emergency chord".
@@ -584,7 +609,7 @@ When you report a problem, say which distribution and desktop you use and attach
 ## Building and working on it
 
 `nix build` builds the package. `nix develop` provides the development dependencies. You can also
-use your distribution's development tools and Python 3.13 or newer. Activate a virtual environment
+use your distribution's development tools and Python 3.12 or newer. Activate a virtual environment
 before `meson setup` so Meson selects its interpreter, or name one with `-Dpython=PATH`; the installed
 `linda` command runs the same interpreter. `nix develop .#python314` and `nix develop .#python315` are the dev shells on Python 3.14 and 3.15. For testing with uv, include the `linux-tests`
 and `unit-tests` dependency groups.
@@ -612,8 +637,8 @@ tests that take real keyboards run in the flake's virtual machines.
 The package itself is built by a Meson build, which a distribution can use too.
 `meson setup`, `meson compile` and `meson install` install the `linda` command, NVDA's Python tree under `share/linda`, the three native libraries under `lib/linda` and linda-keyd under `libexec/linda`, a desktop entry, the software centre's metadata, manual pages and the licence.
 With the option `keyd_service` it also installs what runs linda-keyd as a system service: its systemd unit, its system user, the loading of the uinput module and its polkit action.
-The build needs Python 3.13 or newer with the modules Linda imports, cargo, a C++ compiler, PipeWire, AT-SPI, ICU and liblouis with its Python bindings, and the Unicode CLDR's annotations, as Debian's unicode-cldr-core, Fedora's cldr-emoji-annotation or Arch's unicode-cldr installs them.
-Linda's tests are run on Python 3.13 and 3.14, and in part on 3.15, where PyQt6 does not build yet.
+The build needs Python 3.12 or newer with the modules Linda imports, cargo, a C++ compiler, PipeWire, AT-SPI, ICU and liblouis with its Python bindings, and the Unicode CLDR's annotations, as Debian's unicode-cldr-core, Fedora's cldr-emoji-annotation or Arch's unicode-cldr installs them.
+Linda's tests are run on Python 3.13 and 3.14, and in part on 3.15, where PyQt6 does not build yet; the Ubuntu 24.04 package is checked on its Python 3.12.
 It generates NVDA's CLDR symbol dictionaries from the annotations, or, with the option `cldr_data` naming a copy of NV Access's nvda-cldr data, copies the ones NVDA ships.
 Without other options it speaks with the distribution's own eSpeak NG, which has not been tested yet; the flake uses the eSpeak NG that NVDA pins.
 `meson setup` names each module the interpreter lacks, and warns, without stopping, of those Linda can do without, naming what is lost: BRLTTY's Python bindings (`brlapi`), `fast_diff_match_patch`, `fuzzysearch`, `bleak` and `pywayland`.
