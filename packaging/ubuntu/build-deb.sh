@@ -73,7 +73,10 @@ COMPILED=("$BUNDLE" /usr/share/linda)
 # Recommends: sound through PipeWire's Pulse server, braille through BRLTTY, OCR, and ICU, by which
 # LNVDA finds words and sentences in text: each release carries its own, by another name, and LNVDA
 # takes whichever is there. Suggests: Wine, for Windows speech engines, which stay off by default.
-DEPENDS=("systemd | systemd-standalone-sysusers" gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core liblouis20 liblouis-data libespeak-ng1 espeak-ng-data)
+DEPENDS=(gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core liblouis20 liblouis-data libespeak-ng1 espeak-ng-data)
+# Either package has systemd-sysusers. It stays out of DEPENDS, which the build installs, because
+# apt-get install takes package names, not a choice between them.
+SYSUSERS="systemd | systemd-standalone-sysusers"
 RECOMMENDS=(pipewire-audio brltty tesseract-ocr tesseract-ocr-ara
 	"libicu74 | libicu76 | libicu77 | libicu78 | libicu79 | libicu80 | libicu81 | libicu82")
 SUGGESTS=(wine)
@@ -236,7 +239,7 @@ Version: $version
 Architecture: $arch
 Maintainer: LNVDA <https://github.com/shiehabalisagheer/lnvda>
 Installed-Size: $size
-Depends: $(join "${DEPENDS[@]}")${shlibs:+, $shlibs}
+Depends: $SYSUSERS, $(join "${DEPENDS[@]}")${shlibs:+, $shlibs}
 Recommends: $(join "${RECOMMENDS[@]}")
 Suggests: $(join "${SUGGESTS[@]}")
 Section: misc
