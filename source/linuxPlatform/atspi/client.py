@@ -100,6 +100,33 @@ TEXT_POSITIONS = "text"
 FIRST_LEAF_DEPTH = 16
 
 
+def matchRule(
+	states: list[Atspi.StateType] = (),
+	stateMatch: Atspi.CollectionMatchType = Atspi.CollectionMatchType.NONE,
+	roles: list[Atspi.Role] = (),
+	roleMatch: Atspi.CollectionMatchType = Atspi.CollectionMatchType.NONE,
+	interfaces: list[str] = (),
+	interfaceMatch: Atspi.CollectionMatchType = Atspi.CollectionMatchType.NONE,
+) -> Atspi.MatchRule:
+	"""A Collection rule over states, roles and interfaces, and no attributes.
+
+	What the rule leaves out goes in empty rather than as None, which the bus carries the same way:
+	AT-SPI before 2.56 marks none of atspi_match_rule_new's arguments nullable, and PyGObject 3.50 and
+	later refuse None for an argument that is not.
+	"""
+	return Atspi.MatchRule.new(
+		Atspi.StateSet.new(list(states)),
+		stateMatch,
+		{},
+		Atspi.CollectionMatchType.NONE,
+		list(roles),
+		roleMatch,
+		list(interfaces),
+		interfaceMatch,
+		False,
+	)
+
+
 class NodeGone(LookupError):
 	"""The accessible no longer exists, or its application does not answer."""
 
@@ -717,18 +744,7 @@ class Client:
 		role = next(
 			r for r in (Atspi.Role(i) for i in range(Atspi.ROLE_COUNT)) if Atspi.role_get_name(r) == roleName
 		)
-		rule = Atspi.MatchRule.new(
-			None,
-			Atspi.CollectionMatchType.NONE,
-			None,
-			Atspi.CollectionMatchType.NONE,
-			[role],
-			Atspi.CollectionMatchType.ANY,
-			None,
-			Atspi.CollectionMatchType.NONE,
-			False,
-		)
-		return self._firstMatch(node, rule)
+		return self._firstMatch(node, matchRule(roles=[role], roleMatch=Atspi.CollectionMatchType.ANY))
 
 	def firstMatchWithState(self, node: Node, state: str, limit: int = WALK_LIMIT) -> Node | None:
 		"""The first descendant of node, in tree order, that has state and is showing: through
@@ -743,19 +759,9 @@ class Client:
 		if not call(node, _isCollection, node.ref):
 			found = self._walkForState(node, state, limit)
 			return [found] if found is not None else []
-		stateSet = Atspi.StateSet.new(
+		rule = matchRule(
 			[getattr(Atspi.StateType, state.upper().replace("-", "_")), Atspi.StateType.SHOWING],
-		)
-		rule = Atspi.MatchRule.new(
-			stateSet,
 			Atspi.CollectionMatchType.ALL,
-			None,
-			Atspi.CollectionMatchType.NONE,
-			None,
-			Atspi.CollectionMatchType.NONE,
-			None,
-			Atspi.CollectionMatchType.NONE,
-			False,
 		)
 		matches = call(
 			node,

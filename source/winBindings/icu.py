@@ -11,6 +11,7 @@ Reaching for one that is not defined, or for any other name this module lacks, r
 linuxPlatform.NoLinuxAttribute naming it, which is both NoLinuxImplementation and AttributeError.
 """
 
+import ctypes.util
 import functools
 import os
 from collections.abc import Callable
@@ -30,18 +31,33 @@ def _icuLibrary(name: str, major: str) -> CDLL:
 	return CDLL(os.path.join(directory, f"{name}.so.{major}"))
 
 
+def _systemMajor() -> str:
+	"""The major version of the ICU the dynamic linker finds, or "" if it finds none."""
+	name = ctypes.util.find_library("icuuc") or ""
+	prefix = "libicuuc.so."
+	return name[len(prefix) :].split(".")[0] if name.startswith(prefix) else ""
+
+
+def _loadMajor(major: str) -> CDLL | None:
+	try:
+		library = _icuLibrary("libicuuc", major)
+	except OSError:
+		return None
+	# A library of another major version loads but lacks these names, and is then not usable.
+	return library if hasattr(library, f"ubrk_open_{major}") else None
+
+
 def _load() -> tuple[CDLL | None, str]:
 	major = installSettings.get(VERSION_MAJOR_VARIABLE)
 	if not major:
 		return None, ""
-	try:
-		library = _icuLibrary("libicuuc", major)
-	except OSError:
-		return None, ""
-	# A library of another major version loads but lacks these names, and is then not usable.
-	if not hasattr(library, f"ubrk_open_{major}"):
-		return None, ""
-	return library, major
+	library = _loadMajor(major)
+	if library is None and not installSettings.get(LIB_DIR_VARIABLE):
+		# A package built against one ICU release runs on systems that carry another: the C API that
+		# Linda binds is stable across releases, only the names' version suffix changes.
+		major = _systemMajor()
+		library = _loadMajor(major) if major else None
+	return (library, major) if library is not None else (None, "")
 
 
 dll, _versionMajor = _load()

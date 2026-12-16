@@ -60,23 +60,24 @@ What does not work yet:
 * For OCR (Linda+r), optionally Tesseract from your distribution, with the data for your languages: `tesseract` and `tesseract-langpack-*` on Fedora, `tesseract-ocr` and `tesseract-ocr-*` on Debian and Ubuntu.
 * The Nix package manager with flakes switched on. Nix is how Linda is built and delivered on every distribution for now. It installs beside your distribution's own packages and changes none of them.
 
-## Installing LNVDA on Ubuntu 24.04 as a package
+## Installing LNVDA on Ubuntu as a package
 
-On Ubuntu 24.04 LTS, LNVDA installs as a small .deb package that runs on Ubuntu's own Python 3.12, GTK, AT-SPI, PipeWire, eSpeak NG and liblouis.
-apt installs those as the package's dependencies and keeps them up to date with the rest of the system, so the package itself is about 26 MB.
-Only what Ubuntu 24.04 does not have, or has too old, comes inside it, in `/usr/lib/lnvda/python`: wxPython 4.3.2, whose lists a screen reader can read, and a few small modules.
+One .deb package installs LNVDA on Ubuntu 24.04 LTS and on every later release, such as Ubuntu 26.04.
+As NVDA does on Windows, it carries its own Python 3.12 and all the Python modules LNVDA uses, wxPython 4.3.2 among them, in `/usr/lib/lnvda`, so a release that moves to another Python changes nothing for it.
+It takes from Ubuntu only what every Ubuntu desktop has, GTK, AT-SPI, PipeWire, eSpeak NG and liblouis, which apt installs as its dependencies and keeps up to date with the rest of the system.
+The package is about 35 MB to download and about 200 MB installed.
 
-Each run of the `ubuntu-deb` check on GitHub builds the package and keeps it as the run's artifact, `lnvda-deb`, to download.
+Each run of the `ubuntu-deb` check on GitHub builds the package, installs and checks it on Ubuntu 24.04 and 26.04, and keeps it as the run's artifact, `lnvda-deb`, to download.
 Install it with apt, which fetches its dependencies:
 
 ```
 sudo apt install ./lnvda_*.deb
 ```
 
-It also recommends PipeWire's audio, BRLTTY's Python module for braille, and Tesseract with Arabic for OCR, which apt installs too unless told not to, and suggests Wine, for Windows speech engines, which stays off until you turn it on in Select Synthesizer.
+It also recommends PipeWire's audio, BRLTTY for braille, and Tesseract with Arabic for OCR, which apt installs too unless told not to, and suggests Wine, for Windows speech engines, which stays off until you turn it on in Select Synthesizer.
 Start it with the command `linda`; in a Wayland session, sign out and in again once first, so that linda-keyd, which the package installs and starts, gives it the keyboard.
 
-To build the package yourself on Ubuntu 24.04, with Rust 1.89 or newer from rustup:
+To build the package yourself, on Ubuntu 24.04, the oldest release it installs on, with Rust 1.89 or newer from rustup:
 
 ```
 bash packaging/ubuntu/build-deb.sh --install-build-deps
