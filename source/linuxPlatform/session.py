@@ -27,6 +27,11 @@ def isLightdmGreeter() -> bool:
 	return isGreeter() and os.environ.get("LINDA_LIGHTDM_GREETER") == "1"
 
 
+def isSddmGreeter() -> bool:
+	"""The dedicated Linda instance started beside an SDDM greeter by its supervisor."""
+	return isGreeter() and os.environ.get("LINDA_SDDM_GREETER") == "1"
+
+
 def _systemdKeyValues(path: str) -> dict[str, str]:
 	with open(path, encoding="utf-8") as handle:
 		values: dict[str, str] = {}

@@ -159,6 +159,9 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 		# And on LightDM's, whose greeters all start through the wrapper.
 		"/usr/lib/linda-gdm/linda-lightdm-greeter",
 		"/usr/share/lightdm/lightdm.conf.d/60-lnvda.conf",
+		# And on SDDM's, beside whose greeter its own user's service manager starts Linda.
+		"/usr/lib/systemd/user/linda-sddm.service",
+		"/usr/lib/systemd/user/default.target.wants/linda-sddm.service",
 	}
 	found = set()
 	appDir = installed.appDir
@@ -170,6 +173,8 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 			names.remove("linda")
 		found.update("/" + str((Path(directory) / name).relative_to(installed.destDir)) for name in files)
 	assert found == expected
+	wanted = installed.path("/usr/lib/systemd/user/default.target.wants/linda-sddm.service")
+	assert wanted.is_symlink() and os.readlink(wanted) == "../linda-sddm.service"
 	for language in ("pl", "sq"):
 		assert installed.path(f"{PREFIX}/share/locale/{language}/LC_MESSAGES/linda.mo").is_file()
 	assert os.access(installed.path(f"{PREFIX}/bin/linda"), os.X_OK)

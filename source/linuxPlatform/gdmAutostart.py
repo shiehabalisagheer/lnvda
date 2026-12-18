@@ -1,4 +1,4 @@
-"""The machine-wide preference for starting Linda at the login screen: GDM's or LightDM's greeter."""
+"""The machine-wide preference for starting Linda at the login screen: GDM's, LightDM's or SDDM's."""
 
 import os
 import shutil
@@ -15,10 +15,12 @@ _DISPLAY_MANAGER_UNIT = "/etc/systemd/system/display-manager.service"
 _DEFAULT_DISPLAY_MANAGER = "/etc/X11/default-display-manager"
 #: The LightDM settings that run every greeter through Linda's wrapper.
 _LIGHTDM_CONFIG = "/usr/share/lightdm/lightdm.conf.d/60-lnvda.conf"
+#: The user service that SDDM's own user starts beside each greeter.
+_SDDM_UNIT = "/usr/lib/systemd/user/linda-sddm.service"
 
 
 def displayManager() -> str | None:
-	"""gdm or lightdm, whichever this machine starts as its display manager, or None."""
+	"""gdm, lightdm or sddm, whichever this machine starts as its display manager, or None."""
 	try:
 		name = os.path.basename(os.readlink(_DISPLAY_MANAGER_UNIT)).removesuffix(".service")
 	except OSError:
@@ -29,8 +31,8 @@ def displayManager() -> str | None:
 			return None
 	if name in ("gdm", "gdm3"):
 		return "gdm"
-	if name == "lightdm":
-		return "lightdm"
+	if name in ("lightdm", "sddm"):
+		return name
 	return None
 
 
@@ -65,9 +67,14 @@ def isAvailable() -> bool:
 	from gi.repository import GLib
 
 	try:
-		if displayManager() == "lightdm":
+		manager = displayManager()
+		if manager == "lightdm":
 			# Desktops that LightDM starts bring their own polkit authentication agent.
 			if not os.environ.get("XDG_CURRENT_DESKTOP") or not _lightdmReady():
+				return False
+		elif manager == "sddm":
+			# So do the desktops that SDDM starts, Plasma among them.
+			if not os.environ.get("XDG_CURRENT_DESKTOP") or not os.path.isfile(_SDDM_UNIT):
 				return False
 		# Polkit has no public query for a session's registered authentication agents.
 		# Elsewhere show this only in GNOME Shell, which provides the agent for its desktop.

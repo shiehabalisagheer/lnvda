@@ -67,6 +67,7 @@ for args, enabled in (
 	(["--gdm-greeter"], False),
 	(["--lightdm-greeter", "--quit"], True),
 	(["--lightdm-greeter"], False),
+	(["--sddm-greeter"], False),
 ):
 	sys.argv = ["linda", *args]
 	gdmAutostart.isEnabled = lambda: enabled
@@ -82,17 +83,20 @@ try:
 	linda._greeterArguments("--gdm-greeter")
 except SystemExit as error:
 	result.append(error.code)
-# LightDM's greeter runs on X11 alone, so a Wayland greeter is not one of its.
-try:
-	linda._greeterArguments("--lightdm-greeter")
-except SystemExit as error:
-	result.append(error.code)
+# LightDM's greeter runs on X11 alone, so a Wayland greeter is not one of its, and Linda starts beside
+# SDDM's on X11 alone.
+for option in ("--lightdm-greeter", "--sddm-greeter"):
+	try:
+		linda._greeterArguments(option)
+	except SystemExit as error:
+		result.append(error.code)
 
 with tempfile.TemporaryDirectory() as runtime:
 	os.environ["XDG_RUNTIME_DIR"] = runtime
 	for option, wayland, variable in (
 		("--gdm-greeter", True, "LINDA_GDM_GREETER"),
 		("--lightdm-greeter", False, "LINDA_LIGHTDM_GREETER"),
+		("--sddm-greeter", False, "LINDA_SDDM_GREETER"),
 	):
 		displayServer.isWayland = lambda: wayland
 		argv, configuration = linda._greeterArguments(option)
@@ -106,9 +110,13 @@ with tempfile.TemporaryDirectory() as runtime:
 		configuration.cleanup()
 		os.environ.pop("LINDA_GDM_GREETER", None)
 		os.environ.pop("LINDA_LIGHTDM_GREETER", None)
-		result.append([session.isGdmGreeter(), session.isLightdmGreeter()])
+		os.environ.pop("LINDA_SDDM_GREETER", None)
+		result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSddmGreeter()])
 os.environ["LINDA_LIGHTDM_GREETER"] = "1"
-result.append([session.isGdmGreeter(), session.isLightdmGreeter()])
+result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSddmGreeter()])
+os.environ.pop("LINDA_LIGHTDM_GREETER")
+os.environ["LINDA_SDDM_GREETER"] = "1"
+result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSddmGreeter()])
 """,
 		prepare="appDir",
 	)
@@ -118,13 +126,18 @@ result.append([session.isGdmGreeter(), session.isLightdmGreeter()])
 		0,
 		1,
 		0,
+		0,
 		1,
 		0,
+		0,
 		[True, True, True, True, 0o700, "1"],
-		[False, False],
+		[False, False, False],
 		[True, True, True, True, 0o700, "1"],
-		[False, False],
-		[False, True],
+		[False, False, False],
+		[True, True, True, True, 0o700, "1"],
+		[False, False, False],
+		[False, True, False],
+		[False, False, True],
 	]
 
 
@@ -219,7 +232,7 @@ for target in ("/usr/lib/systemd/system/gdm3.service", "/lib/systemd/system/gdm.
 		prepare="none",
 	)
 	assert done.error is None, done.error
-	assert done.value == [None, "lightdm", "gdm", "gdm", None]
+	assert done.value == [None, "lightdm", "gdm", "gdm", "sddm"]
 
 
 def test_greeterMasksEditableObjectsAndDiscardsTextChangeData(tmp_path: Path):

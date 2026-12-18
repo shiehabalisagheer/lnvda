@@ -1,0 +1,15 @@
+[Unit]
+Description=LNVDA screen reader for the SDDM login screen
+# SDDM's greeter runs as this user, whose service manager its login session starts.
+ConditionUser=sddm
+ConditionPathExists=/etc/linda-gdm-enabled
+
+[Service]
+Type=exec
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=5s
+ExecStart=/usr/bin/python3 -ISB /usr/lib/linda-gdm/launch.py --sddm
+
+[Install]
+WantedBy=default.target

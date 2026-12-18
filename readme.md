@@ -604,6 +604,15 @@ the login screen** is selected in the General settings. Linda then runs on X11 i
 eSpeak NG and a temporary configuration, reads keys from the X display, speaks each character typed
 into a password field as a star, and ends with the greeter.
 
+### Starting Linda at an SDDM login screen
+
+SDDM (Kubuntu and other Plasma systems) starts its greeter itself, so the same install puts a user
+service, `/usr/lib/systemd/user/linda-sddm.service`, in place for SDDM's own `sddm` user. Its login
+session starts that user's service manager, and with **Start LNVDA at the login screen** selected the
+service watches for the greeter and starts Linda beside it, in the greeter's X display, as for
+LightDM. Linda leaves when the greeter does, and starts again beside the next one. A greeter that
+SDDM runs on Wayland (`DisplayServer=wayland`) is left alone for now.
+
 ## When something goes wrong
 
 * Linda went quiet or stopped answering: start it again. The new copy replaces the old one within a few seconds.
