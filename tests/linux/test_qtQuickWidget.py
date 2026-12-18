@@ -7,7 +7,8 @@ widget's size and placed where the widget is in its window. The widget takes the
 it, sometimes through a filler or two around it, while the scene's own focus does not move, so the
 control focused in the scene is the focus. The scene's controls are put inside the widget, so that
 moving between them and the window's widgets changes no window, and the one with the focus is not
-called invisible.
+called invisible. When the widget takes the focus while its scene's own focus is the focus already, as
+Tab moves through the boxes of a page, the widget is the new focus, read as a section.
 """
 
 from pathlib import Path
@@ -173,3 +174,29 @@ def test_aScenesControlsAreInItsWidget(tmp_path: Path) -> None:
 		"focusedVisible": True,
 		"unfocusedInvisible": True,
 	}, done.value
+
+
+def test_aWidgetTakingTheFocusItsSceneAlreadyHadIsASection(tmp_path: Path) -> None:
+	code = (
+		HARNESS
+		+ """
+	import types
+
+	import eventHandler
+
+	states[wrapper.key].add("focused")
+	event = ("object:state-changed:focused", wrapper, 1, 0, None)
+	eventHandler.lastQueuedFocusObject = types.SimpleNamespace(node=categories)
+	moved = handler._focusCandidate(event)
+	eventHandler.lastQueuedFocusObject = types.SimpleNamespace(node=breeze)
+	stayed = handler._focusCandidate(event)
+	result = {
+		"moved": moved == breeze,
+		"stayed": stayed == wrapper,
+		"known": handler.qtQuickSceneOfHost(wrapper) == page,
+	}
+"""
+	)
+	done = harness.runChild(tmp_path, code, prepare="config", timeout=120)
+	done.assertClean()
+	assert done.value == {"moved": True, "stayed": True, "known": True}, done.value

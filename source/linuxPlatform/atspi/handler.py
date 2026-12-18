@@ -1908,7 +1908,18 @@ def _focusCandidate(event) -> Node | None:
 		return node
 	if around and _isEvolution(node):
 		return _eTableCursorRow(node)
-	return _qtComboEdit(node) or _qtQuickWidgetFocus(node) or node
+	quick = _qtQuickWidgetFocus(node)
+	if quick is not None and quick == _queuedFocusNode() and node.key in _qtQuickSceneOfHost:
+		# The widget takes the focus while its scene's own stays where it was, as Tab moves through the
+		# boxes of a settings page in KDE's System Settings: the widget is the new focus, as a section.
+		return node
+	return _qtComboEdit(node) or quick or node
+
+
+def _queuedFocusNode() -> Node | None:
+	import eventHandler
+
+	return getattr(eventHandler.lastQueuedFocusObject, "node", None)
 
 
 #: Accessibles looked at, at most, for the top of the focus in a Qt Quick window drawn off the screen.
@@ -1924,6 +1935,7 @@ def _qtQuickWidgetFocus(node: Node) -> Node | None:
 	System Settings has one for its sidebar and one for the page shown. The scene's focus moves only
 	inside it, so it says nothing as the widget takes the focus back."""
 	c = client()
+	given = node
 	try:
 		if c.role(node) != "filler" or c.toolkit(node) != "Qt" or "focused" not in c.states(node):
 			return None
@@ -1969,6 +1981,9 @@ def _qtQuickWidgetFocus(node: Node) -> Node | None:
 		if len(scenes) != 1:
 			return None
 		_qtQuickHosts[scenes[0].key] = node
+		if len(_qtQuickSceneOfHost) > MAX_QUEUED:
+			_qtQuickSceneOfHost.clear()
+		_qtQuickSceneOfHost[given.key] = scenes[0]
 		return _qtQuickFocusIn(scenes[0])
 	except (AppHung, NodeGone):
 		return None
@@ -1977,6 +1992,15 @@ def _qtQuickWidgetFocus(node: Node) -> Node | None:
 #: The QQuickWidget showing each Qt Quick scene drawn off the screen, by the scene's key; None for a
 #: scene whose widget was looked for and not found.
 _qtQuickHosts: dict[tuple[str, str], Node | None] = {}
+#: The Qt Quick scene each QQuickWidget, or a filler around it that takes the focus with it, shows, by
+#: the key of the widget or filler.
+_qtQuickSceneOfHost: dict[tuple[str, str], Node] = {}
+
+
+def qtQuickSceneOfHost(node: Node) -> Node | None:
+	"""The Qt Quick scene node shows, when node is a QQuickWidget, or a filler around one, that has
+	taken the focus."""
+	return _qtQuickSceneOfHost.get(node.key)
 
 
 def isQtQuickScene(node: Node) -> bool:
