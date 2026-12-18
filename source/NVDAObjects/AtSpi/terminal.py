@@ -19,6 +19,7 @@ on the screen just after a typing key, so that nothing typed at a prompt that do
 spoken.
 """
 
+import bisect
 import collections
 import threading
 import time
@@ -35,6 +36,9 @@ import textInfos
 import vision
 from diffHandler import prefer_difflib
 from linuxPlatform import inputHook
+from linuxPlatform.atspi import client as atspiClient
+from linuxPlatform.atspi.client import Node, NodeGone
+from linuxPlatform.atspi.textSource import TextSource
 from logHandler import log
 from scriptHandler import isScriptWaiting
 from speech.extensions import speechCanceled
@@ -895,6 +899,8 @@ class VteTerminal(EnhancedTermTypedCharSupport):
 	#: VTE names every terminal "Terminal", which the role already says; a Windows console is unnamed.
 	name = ""
 	TextInfo = VteTextInfo
+	#: The text the screen is read through, without the drawn caret and the framing VteTextInfo takes.
+	_ScreenTextInfo = AtspiTextInfo
 	#: The caret of a program on another machine, as over SSH, moves only once the key has been there and
 	#: back; NVDA waits as long for Windows Terminal's (#19503).
 	_caretMovementTimeoutMultiplier = 3.0
@@ -926,7 +932,7 @@ class VteTerminal(EnhancedTermTypedCharSupport):
 	def event_caret(self) -> None:
 		try:
 			self._caretHistory.append(
-				(time.monotonic(), AtspiTextInfo(self, textInfos.POSITION_CARET)._startOffset)
+				(time.monotonic(), self._ScreenTextInfo(self, textInfos.POSITION_CARET)._startOffset)
 			)
 		except RuntimeError:
 			pass
@@ -1031,13 +1037,13 @@ class VteTerminal(EnhancedTermTypedCharSupport):
 
 	def _readScreen(self) -> None:
 		"""Read the screen and the caret; main thread only."""
-		info = AtspiTextInfo(self, textInfos.POSITION_ALL)
+		info = self._ScreenTextInfo(self, textInfos.POSITION_ALL)
 		text = info.text
 		if not text:
 			# A gone or unanswering terminal reads as empty, which would make its whole screen new later.
 			return
 		try:
-			caretOffset = AtspiTextInfo(self, textInfos.POSITION_CARET)._startOffset
+			caretOffset = self._ScreenTextInfo(self, textInfos.POSITION_CARET)._startOffset
 		except RuntimeError:
 			caretOffset = None
 		self._lastText = text
@@ -1379,3 +1385,212 @@ class VteTerminal(EnhancedTermTypedCharSupport):
 		self._updateSelectionAnchor(oldTextInfo, newInfo)
 		speech.speakSelectionChange(oldTextInfo, newInfo)
 		braille.handler.handleCaretMove(self)
+
+
+# Konsole
+
+
+def konsoleRows(text: str, columns: int, lines: int) -> list[str]:
+	"""The rows of a Konsole screen out of its text for them, which ends each line with a newline and
+	joins a line that wraps onto the next row into one."""
+	parts = text.split("\n")
+	if parts and not parts[-1]:
+		parts.pop()
+	rows: list[str] = []
+	for part in parts:
+		while columns > 0 and len(part) > columns:
+			rows.append(part[:columns])
+			part = part[columns:]
+		rows.append(part)
+	return rows[:lines] + [""] * (lines - len(rows))
+
+
+def konsoleColumns(count: int, rowOf) -> int:
+	"""How many columns a Konsole screen of count cells has, from rowOf, the row a cell is drawn in:
+	the first cell drawn below the first row's starts the second row."""
+	first = rowOf(0)
+	if count <= 1 or rowOf(count - 1) == first:
+		return max(count, 1)
+	low, high = 1, count - 1
+	while low < high:
+		middle = (low + high) // 2
+		if rowOf(middle) > first:
+			high = middle
+		else:
+			low = middle + 1
+	return low
+
+
+@dataclass
+class KonsoleScreen:
+	"""What a Konsole terminal shows: its rows, the columns of each, and its cursor's cell."""
+
+	rows: list[str]
+	columns: int
+	cursor: tuple[int, int]
+	text: str = field(init=False)
+	rowStarts: list[int] = field(init=False)
+
+	def __post_init__(self) -> None:
+		starts, offset = [], 0
+		for row in self.rows:
+			starts.append(offset)
+			offset += len(row) + 1
+		self.rowStarts = starts
+		self.text = "".join(row + "\n" for row in self.rows)
+
+	def rowAt(self, offset: int) -> int:
+		return max(0, min(bisect.bisect_right(self.rowStarts, offset) - 1, len(self.rows) - 1))
+
+	def offsetOf(self, row: int, column: int) -> int:
+		if not self.rows:
+			return 0
+		row = max(0, min(row, len(self.rows) - 1))
+		return self.rowStarts[row] + max(0, min(column, len(self.rows[row])))
+
+	@property
+	def caretOffset(self) -> int:
+		return self.offsetOf(*self.cursor)
+
+	def cellOf(self, offset: int) -> int:
+		"""Konsole's own offset of the cell at offset in text."""
+		row = self.rowAt(offset)
+		return row * self.columns + max(0, offset - self.rowStarts[row]) if self.rows else 0
+
+	def offsetOfCell(self, cell: int) -> int:
+		return self.offsetOf(cell // self.columns, cell % self.columns)
+
+
+#: Columns of each Konsole terminal, with the cell count they were found for.
+_konsoleColumns: dict[tuple[str, str], tuple[int, int]] = {}
+_KONSOLE_COLUMNS_KEPT = 32
+
+
+class KonsoleTextSource(TextSource):
+	"""A Konsole terminal's screen as text of its own, a row to a line.
+
+	Konsole counts cells, its row times its columns and the column, with its cursor in the screen's
+	rows, but reads text out of the rows of its scrollback and screen together, gives each line ended
+	with a newline and wrapped lines whole, and has no lines or words of its own: the screen read
+	that way was nothing at all. The scrollback is as many rows as its scroll bar can move.
+	"""
+
+	def __init__(self, node: Node, toolkit: str = "") -> None:
+		super().__init__(node, "codepoints", toolkit)
+		self._screen: KonsoleScreen | None = None
+
+	@property
+	def screen(self) -> KonsoleScreen:
+		if self._screen is None:
+			self._screen = self._readScreen()
+		return self._screen
+
+	def _readScreen(self) -> KonsoleScreen:
+		count = super().characterCount()
+		columns = self._columns(count)
+		lines = max(1, count // columns)
+		top = self._scrollback() * columns
+		rows = konsoleRows(super().text(top, top + lines * columns - 1), columns, lines)
+		cell = super().caretOffset()
+		cursor = (cell // columns, cell % columns) if cell >= 0 else (lines - 1, 0)
+		return KonsoleScreen(rows, columns, cursor)
+
+	def _columns(self, count: int) -> int:
+		known = _konsoleColumns.get(self.node.key)
+		if known is not None and known[0] == count:
+			return known[1]
+		try:
+			columns = konsoleColumns(
+				count, lambda cell: super(KonsoleTextSource, self).characterExtents(cell)[1]
+			)
+		except (NodeGone, LookupError, TypeError):
+			columns = 80 if count % 80 == 0 else count
+		if len(_konsoleColumns) >= _KONSOLE_COLUMNS_KEPT:
+			_konsoleColumns.clear()
+		_konsoleColumns[self.node.key] = (count, columns)
+		return columns
+
+	def _scrollback(self) -> int:
+		c = atspiClient.client
+		for child in c.children(self.node):
+			if c.role(child) == "scroll bar":
+				return max(0, int(c.value(child)[2]))
+		return 0
+
+	def characterCount(self) -> int:
+		return len(self.screen.text)
+
+	def text(self, start: int, end: int) -> str:
+		text = self.screen.text
+		return text[start:] if end < 0 else text[start:end]
+
+	def stringAtOffset(self, offset: int, granularity: str) -> tuple[int, int, str]:
+		screen = self.screen
+		if not 0 <= offset < len(screen.text):
+			return (-1, -1, "")
+		if granularity == "char":
+			return (offset, offset + 1, screen.text[offset])
+		row = screen.rowAt(offset)
+		start = screen.rowStarts[row]
+		end = start + len(screen.rows[row]) + 1
+		return (start, end, screen.text[start:end])
+
+	def caretOffset(self) -> int:
+		return self.screen.caretOffset
+
+	def setCaretOffset(self, offset: int) -> bool:
+		return False
+
+	def selections(self) -> list[tuple[int, int]]:
+		return []
+
+	def setSelection(self, start: int, end: int) -> bool:
+		return False
+
+	def characterExtents(self, offset: int) -> tuple[int, int, int, int]:
+		return super().characterExtents(self.screen.cellOf(offset))
+
+	def offsetAtPoint(self, x: int, y: int) -> int:
+		cell = super().offsetAtPoint(x, y)
+		return -1 if cell < 0 else self.screen.offsetOfCell(cell)
+
+	def attributeRun(self, offset: int) -> tuple[dict[str, str], int, int]:
+		start, end, _text = self.stringAtOffset(offset, "line")
+		return ({}, max(start, 0), max(end, offset + 1))
+
+	def defaultAttributes(self) -> dict[str, str]:
+		return {}
+
+
+def _konsoleTextSource(info) -> TextSource:
+	source = info.__dict__.get("textSourceCache")
+	if source is None:
+		source = info.textSourceCache = KonsoleTextSource(info.obj.node, getattr(info.obj, "toolkit", ""))
+	return source
+
+
+class KonsoleScreenTextInfo(AtspiTextInfo):
+	"""Konsole's screen, through KonsoleTextSource."""
+
+	def _get_textSource(self) -> TextSource:
+		return _konsoleTextSource(self)
+
+
+class KonsoleTextInfo(VteTextInfo):
+	"""Konsole's screen, through KonsoleTextSource, as VteTextInfo presents a terminal's."""
+
+	def _get_textSource(self) -> TextSource:
+		return _konsoleTextSource(self)
+
+
+class KonsoleTerminal(VteTerminal):
+	"""Konsole's terminal, in Konsole, Yakuake and the terminal panels of Kate and Dolphin. It says
+	only that its cursor moved, as each character written moves it, so that is when the screen is
+	read again."""
+
+	TextInfo = KonsoleTextInfo
+	_ScreenTextInfo = KonsoleScreenTextInfo
+
+	def event_caret(self) -> None:
+		super().event_caret()
+		self.event_textChange()
