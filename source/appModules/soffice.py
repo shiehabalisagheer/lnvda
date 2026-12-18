@@ -10,6 +10,7 @@ import time
 import api
 import appModuleHandler
 import config
+import core
 import eventHandler
 import speech
 import textInfos
@@ -20,7 +21,7 @@ from linuxPlatform.atspi.client import Node, NodeGone
 from NVDAObjects import NVDAObject
 from NVDAObjects.AtSpi import AtSpi, _client
 from NVDAObjects.behaviors import EditableTextBase
-from scriptHandler import script
+from scriptHandler import isScriptWaiting, script
 from speech import sayAll
 
 #: How long ``script_changeTextFormatting`` waits for LibreOffice to update attributes after a shortcut.
@@ -348,16 +349,16 @@ class LibreOfficeParagraph(LibreOfficeText):
 		self._caretScriptPostMovedHelper(unit, gesture, newInfo)
 
 
+#: How long Calc is given to change its selection after Shift with an arrow before it is read.
+CALC_SELECTION_DELAY_MS = 100
+
+
 class CalcCellOverlay(EditableTextBase, LibreOfficeText):
 	"""In-place editing overlay for LibreOffice Calc spreadsheet cells (issue #149):
 
 	Passes navigation keys straight through while moving across cells, and enables character/word
 	caret reading and formatting announcements once inline editing is active.
 	"""
-
-	def initOverlayClass(self) -> None:
-		# Enter commits the cell edit in Calc rather than inserting a newline inside it.
-		pass
 
 	def script_caret_newLine(self, gesture) -> None:
 		gesture.send()
@@ -373,6 +374,59 @@ class CalcCellOverlay(EditableTextBase, LibreOfficeText):
 			gesture.send()
 			return
 		super()._caretMovementScriptHelper(gesture, unit)
+
+	@script(
+		gestures=(
+			"kb:shift+upArrow",
+			"kb:shift+downArrow",
+			"kb:shift+leftArrow",
+			"kb:shift+rightArrow",
+			"kb:shift+pageUp",
+			"kb:shift+pageDown",
+			"kb:shift+control+leftArrow",
+			"kb:shift+control+rightArrow",
+			"kb:shift+control+upArrow",
+			"kb:shift+control+downArrow",
+			"kb:shift+home",
+			"kb:shift+end",
+			"kb:shift+control+home",
+			"kb:shift+control+end",
+		),
+		canPropagate=False,
+	)
+	def script_caret_changeSelection(self, gesture) -> None:
+		if self._isEditing:
+			super().script_caret_changeSelection(gesture)
+			return
+		# Shift with the arrows selects cells, which Calc reports with no event NVDA speaks.
+		gesture.send()
+		core.callLater(CALC_SELECTION_DELAY_MS, self._reportCellSelection)
+
+	def _reportCellSelection(self) -> None:
+		if isScriptWaiting():
+			# The next key reports the selection it makes.
+			return
+		sheet = self.parent
+		node = getattr(sheet, "node", None)
+		if node is None or sheet.role != Role.TABLE:
+			return
+		c = _client()
+		try:
+			count = c.selectedCount(node)
+			if count < 1:
+				return
+			first = c.name(c.selectedChild(node, 0))
+			last = c.name(c.selectedChild(node, count - 1)) if count > 1 else first
+		except (NodeGone, TypeError):
+			return
+		if not first:
+			return
+		if count == 1 or first == last:
+			speech.speakMessage(first)
+			return
+		# Translators: Reported as Shift with the arrow keys selects cells in LibreOffice Calc, with the
+		# first and the last cell of the selection, such as "A1 through B3 selected".
+		speech.speakMessage(_("{start} through {end} selected").format(start=first, end=last))
 
 	def _caretMoveBySentenceHelper(self, gesture, direction: int) -> None:
 		if not self._isEditing:
@@ -391,6 +445,25 @@ class CalcCellOverlay(EditableTextBase, LibreOfficeText):
 			gesture.send()
 			return
 		super()._deleteScriptHelper(unit, gesture)
+
+
+class CalcCellEditPanel(NVDAObject):
+	"""The panel named for the cell, "Cell A1", that holds the paragraph Calc edits a cell's text in,
+	from F2 or the first key typed into the cell. It is said as the edit starts as GTK gives it, its
+	role, its multi-line state and Calc's help text for the input line, over the key typed."""
+
+	isPresentableFocusAncestor = False
+
+
+class CalcSheet(NVDAObject):
+	"""A sheet of a Calc document, a table that manages its cells."""
+
+	def event_focusEntered(self) -> None:
+		# The paragraph a cell is edited in lies beside the sheet, not in it, so Enter, Tab or Escape
+		# from the edit enters the sheet again and said "Sheet Sheet1 table editable" before the cell.
+		if self.appModule._focusWasInCellEdit:
+			return
+		super().event_focusEntered()
 
 
 class ImpressShape(NVDAObject):
@@ -438,6 +511,10 @@ class AppModule(appModuleHandler.AppModule):
 			return
 		if obj._isSpreadsheetCell:
 			clsList.insert(0, CalcCellOverlay)
+		elif obj.atspiParentRole == "document spreadsheet" and obj.atspiRole == "panel":
+			clsList.insert(0, CalcCellEditPanel)
+		elif obj.atspiParentRole == "document spreadsheet" and obj.role == Role.TABLE:
+			clsList.insert(0, CalcSheet)
 		elif obj.atspiRole in ("shape", "drawing frame", "text frame") or (
 			obj.atspiParentRole == "document presentation"
 			and obj.role not in (Role.PARAGRAPH, Role.HEADING, Role.EDITABLETEXT, Role.TABLE, Role.TABLECELL)
@@ -450,6 +527,14 @@ class AppModule(appModuleHandler.AppModule):
 				clsList.insert(0, LibreOfficeParagraph)
 			else:
 				clsList.insert(0, LibreOfficeText)
+
+	#: Whether the focus was last in the paragraph a Calc cell is edited in, which the sheet's own
+	#: focusEntered event, before the next focus, reads.
+	_focusWasInCellEdit = False
+
+	def event_gainFocus(self, obj: NVDAObject, nextHandler) -> None:
+		self._focusWasInCellEdit = isinstance(obj.parent, CalcCellEditPanel)
+		nextHandler()
 
 	def searchStatusBar(self, obj: NVDAObject, max_depth: int = 5) -> NVDAObject | None:
 		"""Searches for and returns the status bar object among *obj*'s descendants."""
