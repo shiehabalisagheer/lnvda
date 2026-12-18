@@ -22484,3 +22484,32 @@ msgstr "الشاشة مقفلة"
 #: winAPI/sessionTracking.py:83
 msgid "Screen unlocked"
 msgstr "فُتح قفل الشاشة"
+
+#. Translators: A short confirmation spoken when Linda starts at the login screen.
+#: core.py
+msgid "GNOME login screen"
+msgstr "شاشة تسجيل الدخول في GNOME"
+
+#. Translators: A short confirmation spoken when NVDA starts at a login screen
+#. other than GNOME's.
+#: core.py
+msgid "Login screen"
+msgstr "شاشة تسجيل الدخول"
+
+#. Translators: A system-wide setting for starting NVDA (shown as this
+#. program's name) at a login screen other than GNOME's.
+#: gui/settingsDialogs.py
+msgid "Start NVDA at the &login screen"
+msgstr "تشغيل NVDA في شاشة &تسجيل الدخول"
+
+#. Translators: A system-wide setting for starting NVDA (shown as this
+#. program's name) before signing in to GNOME.
+#: gui/settingsDialogs.py
+msgid "Start NVDA at the &GNOME login screen"
+msgstr "تشغيل NVDA في شاشة تسجيل الدخول في &GNOME"
+
+#. Translators: An error shown when the attempt to change the login screen
+#. setting failed.
+#: gui/settingsDialogs.py
+msgid "Could not change the login screen setting."
+msgstr "تعذر تغيير إعداد شاشة تسجيل الدخول."

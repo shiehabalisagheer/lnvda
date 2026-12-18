@@ -594,6 +594,16 @@ revealed password as an ordinary editable field. The same mask covers that case 
 the field's name, language or prior focus. GNOME handles keyboard navigation directly and Linda
 automatically restarts if the reader crashes.
 
+### Starting Linda at a LightDM login screen
+
+On machines whose display manager is LightDM (Xubuntu, Ubuntu MATE, Linux Mint and others), the same
+install puts `/usr/share/lightdm/lightdm.conf.d/60-lnvda.conf` in place, which runs every greeter
+through `/usr/lib/linda-gdm/linda-lightdm-greeter`. The wrapper always starts the greeter, through the
+distribution's own wrapper where there is one, and starts Linda beside it only once **Start LNVDA at
+the login screen** is selected in the General settings. Linda then runs on X11 in secure mode, with
+eSpeak NG and a temporary configuration, reads keys from the X display, speaks each character typed
+into a password field as a star, and ends with the greeter.
+
 ## When something goes wrong
 
 * Linda went quiet or stopped answering: start it again. The new copy replaces the old one within a few seconds.

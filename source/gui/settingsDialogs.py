@@ -883,8 +883,14 @@ class GeneralSettingsPanel(SettingsPanel):
 
 		self.startAtGdmCheckBox = None
 		if not globalVars.appArgs.secure and gdmAutostart.isAvailable():
-			# Translators: A system-wide setting for starting NVDA (shown as this program's name) before signing in to GNOME.
-			self.startAtGdmCheckBox = wx.CheckBox(self, label=_("Start NVDA at the &GNOME login screen"))
+			if gdmAutostart.displayManager() == "lightdm":
+				# Translators: A system-wide setting for starting NVDA (shown as this program's name) at a
+				# login screen other than GNOME's.
+				label = _("Start NVDA at the &login screen")
+			else:
+				# Translators: A system-wide setting for starting NVDA (shown as this program's name) before signing in to GNOME.
+				label = _("Start NVDA at the &GNOME login screen")
+			self.startAtGdmCheckBox = wx.CheckBox(self, label=label)
 			self.startAtGdmCheckBox.SetValue(gdmAutostart.isEnabled())
 			settingsSizerHelper.addItem(self.startAtGdmCheckBox)
 			self.bindHelpEvent("GeneralSettingsStartAtGdm", self.startAtGdmCheckBox)
@@ -911,8 +917,8 @@ class GeneralSettingsPanel(SettingsPanel):
 				self.startAtGdmCheckBox.SetValue(gdmAutostart.isEnabled())
 				wx.CallAfter(
 					gui.message.MessageDialog.alert,
-					# Translators: An error shown when the attempt to change the GDM setting failed.
-					_("Could not change the GNOME login screen setting."),
+					# Translators: An error shown when the attempt to change the login screen setting failed.
+					_("Could not change the login screen setting."),
 					self.startAtGdmCheckBox.GetLabelText(),
 				)
 		if (

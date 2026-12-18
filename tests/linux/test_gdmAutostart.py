@@ -195,6 +195,33 @@ def test_lightdmWrapperStartsTheGreeterWhatever(tmp_path: Path, stock: bool):
 	assert order[-1] == f"greeter {greeterPid} a b c"
 
 
+def test_displayManager(tmp_path: Path):
+	done = harness.runChild(
+		tmp_path,
+		"""
+import os
+from pathlib import Path
+from linuxPlatform import gdmAutostart
+
+work = Path.cwd()
+unit = work / "display-manager.service"
+default = work / "default-display-manager"
+gdmAutostart._DISPLAY_MANAGER_UNIT = str(unit)
+gdmAutostart._DEFAULT_DISPLAY_MANAGER = str(default)
+result = [gdmAutostart.displayManager()]
+default.write_text("/usr/sbin/lightdm\\n")
+result.append(gdmAutostart.displayManager())
+for target in ("/usr/lib/systemd/system/gdm3.service", "/lib/systemd/system/gdm.service", "sddm.service"):
+	unit.unlink(missing_ok=True)
+	unit.symlink_to(target)
+	result.append(gdmAutostart.displayManager())
+""",
+		prepare="none",
+	)
+	assert done.error is None, done.error
+	assert done.value == [None, "lightdm", "gdm", "gdm", None]
+
+
 def test_greeterMasksEditableObjectsAndDiscardsTextChangeData(tmp_path: Path):
 	done = harness.runChild(
 		tmp_path,

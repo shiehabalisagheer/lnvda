@@ -2132,6 +2132,13 @@ Changing it opens the GNOME authentication dialog.
 The login screen uses eSpeak NG and masks all editable input, including a username entered manually.
 Your personal LNVDA settings apply after signing in.
 
+##### Start LNVDA at the login screen {#GeneralSettingsStartAtLightdm}
+
+On a machine whose display manager is LightDM, as in Xubuntu, Ubuntu MATE and Linux Mint, this system-wide option takes the place of the GNOME one.
+LNVDA then starts with whichever LightDM greeter the machine uses, on X11, with eSpeak NG and a temporary configuration, and stops when the greeter does.
+Password fields are read as protected, so each typed character is spoken as a star.
+Changing it asks for an administrator's password through the desktop's authentication dialog.
+
 ##### Use NVDA during sign-in (requires administrator privileges) {#GeneralSettingsStartOnLogOnScreen}
 
 If you sign in to Windows by providing a user name and password, then enabling this option will make NVDA start automatically at the sign-in screen when Windows starts.
