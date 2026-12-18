@@ -21,6 +21,7 @@ from NVDAObjects import NVDAObject
 from NVDAObjects.AtSpi import AtSpi, _client
 from NVDAObjects.behaviors import EditableTextBase
 from scriptHandler import script
+from speech import sayAll
 
 #: How long ``script_changeTextFormatting`` waits for LibreOffice to update attributes after a shortcut.
 _FORMAT_POLL_TIMEOUT = 0.15
@@ -260,12 +261,20 @@ class LibreOfficeParagraph(LibreOfficeText):
 	another paragraph.
 	"""
 
+	#: Say all goes on into the paragraphs after this one, which Writer links with flows-to relations.
+	sayAllFollowsFlowsTo = True
+
 	def _get_states(self) -> set[State]:
 		states = super().states
 		states.discard(State.MULTILINE)
 		return states
 
 	def reportFocus(self) -> None:
+		if sayAll.SayAllHandler.isRunning():
+			# Say all moves the caret from paragraph to paragraph, and Writer reports each move as a
+			# change of focus; say all is reading that paragraph already. A CompoundDocument keeps quiet
+			# about such moves on Windows in the same way.
+			return
 		speech.getObjectPropertiesSpeech(self, reason=OutputReason.ONLYCACHE)
 		sequence: list[object] = []
 		if self.role == Role.HEADING:
