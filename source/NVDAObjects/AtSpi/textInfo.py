@@ -259,6 +259,8 @@ class AtspiTextInfo(OffsetsTextInfo):
 			raise NotImplementedError("Control does not support setting selection")
 
 	def _getLineOffsets(self, offset: int) -> tuple[int, int]:
+		if getattr(self.obj, "_isMonacoEditor", False):
+			return self._getMonacoLineOffsets(offset)
 		try:
 			start, end, text = self.textSource.stringAtOffset(offset, "line")
 		except NodeGone:
@@ -290,6 +292,27 @@ class AtspiTextInfo(OffsetsTextInfo):
 		if not (start <= offset < end or offset == end == storyLength):
 			return (offset, offset + 1)
 		self.lineCache = (start, end, self._shown(text))
+		return (start, end)
+
+	def _getMonacoLineOffsets(self, offset: int) -> tuple[int, int]:
+		"""The line of VS Code's editor, read from its text, where Chromium gives the whole text as one
+		line: the up and down arrows read every line VS Code had put there.
+
+		The element that holds Monaco's caret is not where the lines are shown. VS Code writes the
+		document's lines around the caret into it for a screen reader, each ending in a newline, and
+		those are its lines.
+		"""
+		text = self._getStoryText()
+		converter = None if self.encoding is None else textUtils.WideStringOffsetConverter(text)
+		strOffset = offset if converter is None else converter.encodedToStrOffsets(offset, offset)[0]
+		if strOffset >= len(text) and (not text or text[-1] in "\r\n"):
+			# The empty line after the last newline, as the end of a toolkit's text is.
+			return (offset, offset)
+		strStart, strEnd = findStartOfLine(text, strOffset), findEndOfLine(text, strOffset)
+		start, end = (
+			(strStart, strEnd) if converter is None else converter.strToEncodedOffsets(strStart, strEnd)
+		)
+		self.lineCache = (start, end, text[strStart:strEnd])
 		return (start, end)
 
 	def _getWordOffsets(self, offset: int) -> tuple[int, int]:

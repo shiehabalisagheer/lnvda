@@ -198,6 +198,31 @@ def test_wordsWithSeparators(session: Session):
 	_clickDontSave(desktop)
 
 
+def test_upAndDownReadOneLine(session: Session):
+	"""The up and down arrows in a file of several lines read the line the caret lands on, and the
+	empty line after the last newline is blank, where they read the whole file before."""
+	desktop = session.desktop
+	step(session, "ctrl+n", "Untitled-…")
+	mark = desktop.mark()
+	desktop.typeText("first line\nsecond line\n\nlast line")
+	desktop.expect("e", since=mark)
+	time.sleep(SETTLE)
+	for key, line in (
+		("ctrl+Home", "first line"),
+		("Down", "second line"),
+		("Down", "blank"),
+		("Down", "last line"),
+		("Up", "blank"),
+		("Up", "second line"),
+		("Insert+Up", "second line"),
+	):
+		mark = desktop.mark()
+		desktop.press(key)
+		assert _waitForSpeech(desktop, mark)[-1] == line, (key, desktop.spokenSince(mark))
+	_openSaveDialog(desktop)
+	_clickDontSave(desktop)
+
+
 def test_exitIsClean(session: Session):
 	step(session, "Insert+q", "Exit LNVDA…")
 	session.desktop.press("Return")
