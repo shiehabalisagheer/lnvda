@@ -119,6 +119,20 @@ class FakeClient:
 				return found
 		return None
 
+	def walkForState(self, node: Node, state: str):
+		for child in self.nodes[node].children:
+			info = self.nodes[child]
+			if "showing" not in info.states:
+				continue
+			if state in info.states:
+				return child
+			if "manages-descendants" in info.states:
+				continue
+			found = self.walkForState(child, state)
+			if found is not None:
+				return found
+		return None
+
 	def matchesWithState(self, node: Node, state: str, limit: int = 16):
 		found = self.firstMatchWithState(node, state)
 		return [found] if found is not None else []
@@ -841,6 +855,57 @@ result = {
 	assert v["rawNoFocusedChild"] is True, v
 	assert v["queuedPara"] is True, v
 	assert v["editableState"] is True, v
+
+
+def test_rootPaneGivesBackTheFocusInside(tmp_path: Path):
+	"""LibreOffice focuses its window's root pane as a menu, toolbar or dialog closes: the focus is the
+	paragraph of Writer's document, whose document manages its descendants, or Calc's sheet, inside it,
+	and not the root pane, read as the window's title."""
+	code = (
+		PREAMBLE
+		+ """
+app = fake.add(ROOT_PATH, FakeInfo(role="application", name="soffice.bin"))
+showing = {"enabled", "sensitive", "showing", "visible"}
+frame = fake.add("/lo/frame", FakeInfo(role="frame", name="Untitled 1", states=showing | {"active"}, parent=app))
+rootPane = fake.add("/lo/root", FakeInfo(role="root pane", name="Untitled 1", states=showing | {"focused"}, parent=frame))
+panel = fake.add("/lo/panel", FakeInfo(role="panel", states=set(showing), parent=rootPane))
+document = fake.add(
+	"/lo/document",
+	FakeInfo(role="document text", states=showing | {"focusable", "manages-descendants"}, parent=panel),
+)
+paragraph = fake.add(
+	"/lo/paragraph",
+	FakeInfo(
+		role="paragraph",
+		states=showing | {"editable", "focusable", "focused", "multi-line"},
+		interfaces={"Accessible", "Component", "Text", "EditableText"},
+		parent=document,
+		text="Hello",
+	),
+)
+writer = handler._rawFocusCandidate(("focus:", rootPane, 0, 0, None))
+
+fake.nodes[document].children.clear()
+sheet = fake.add(
+	"/lo/sheet",
+	FakeInfo(
+		role="table",
+		name="Sheet1",
+		states=showing | {"focusable", "focused", "manages-descendants"},
+		interfaces={"Accessible", "Component", "Selection", "Table"},
+		parent=panel,
+	),
+)
+calc = handler._rawFocusCandidate(("focus:", rootPane, 0, 0, None))
+
+fake.nodes[sheet].states.discard("focused")
+alone = handler._rawFocusCandidate(("focus:", rootPane, 0, 0, None))
+result = {"writer": writer == paragraph, "calc": calc == sheet, "alone": alone == rootPane}
+"""
+	)
+	done = harness.runChild(tmp_path, code, timeout=30)
+	done.assertClean()
+	assert done.value == {"writer": True, "calc": True, "alone": True}
 
 
 def test_impressSlideElementsAndTextBoxes(tmp_path: Path):
