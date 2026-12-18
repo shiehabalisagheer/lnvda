@@ -22513,3 +22513,48 @@ msgstr "تشغيل NVDA في شاشة تسجيل الدخول في &GNOME"
 #: gui/settingsDialogs.py
 msgid "Could not change the login screen setting."
 msgstr "تعذر تغيير إعداد شاشة تسجيل الدخول."
+
+#. Translators: Presented when checking for LNVDA updates fails because GitHub
+#. could not be reached.
+#: updateCheck.py
+msgid ""
+"Make sure you are connected to the internet. Updates come from LNVDA's page "
+"on GitHub."
+msgstr ""
+"تأكد من اتصالك بالإنترنت. تأتي التحديثات من صفحة LNVDA على GitHub."
+
+#. Translators: The label of a button to read the notes of an available update.
+#: updateCheck.py
+msgid "&Release notes"
+msgstr "&ملاحظات الإصدار"
+
+#. Translators: Explains how an LNVDA update is installed. {path} is where the
+#. package was saved.
+#: updateCheck.py
+msgid ""
+"The package was saved as {path}. Installing it asks for your password, then "
+"LNVDA restarts."
+msgstr ""
+"حُفظت الحزمة في {path}. يطلب تثبيتها كلمة مرورك، ثم يُعاد تشغيل LNVDA."
+
+#. Translators: The title of the dialog displayed while an LNVDA update
+#. installs.
+#: updateCheck.py
+msgid "Installing Update"
+msgstr "تثبيت التحديث"
+
+#. Translators: The progress message displayed while an LNVDA update installs.
+#: updateCheck.py
+msgid "Installing update"
+msgstr "جارٍ تثبيت التحديث"
+
+#. Translators: Shown when an LNVDA update could not be installed for the user.
+#. {command} is the command that installs it from a terminal.
+#: updateCheck.py
+msgid ""
+"LNVDA could not install the update. You can install it from a terminal "
+"with:\n"
+"{command}"
+msgstr ""
+"تعذّر على LNVDA تثبيت التحديث. يمكنك تثبيته من الطرفية بالأمر:\n"
+"{command}"
