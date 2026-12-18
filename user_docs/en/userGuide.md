@@ -2154,32 +2154,22 @@ This option is only available for installed copies of NVDA.
 
 ##### Automatically check for updates to NVDA {#GeneralSettingsCheckForUpdates}
 
-If this is enabled, NVDA will automatically check for updated versions and inform you when an update is available.
-You can also manually check for updates by selecting Check for updates under Help in the NVDA menu.
-When manually or automatically checking for updates, it is necessary for NVDA to send some information to the update server in order to receive the correct update for your system.
-The following information is always sent:
+If this is enabled, LNVDA checks once a day for a newer release and tells you when one is available.
+You can also check at any time by selecting Check for update under Help in the NVDA menu.
+Updates come from the releases on LNVDA's page on GitHub, and a check only asks GitHub for the latest release: LNVDA sends nothing about you or your system.
 
-* Current NVDA version
-* Operating System version
-* Processor architecture
+When an update is available, you can read its release notes, download it, or be reminded later.
+LNVDA picks the package made for your processor, saves it in your Downloads folder and checks that it arrived whole.
+Choosing Update now installs it with apt, which asks for your password, and then LNVDA restarts.
+If the installation does not go through, LNVDA shows the command that installs the package from a terminal.
 
-##### Notify for pending updates on startup {#GeneralSettingsNotifyPendingUpdates}
-
-If this is enabled, NVDA will inform you when there is a pending update on startup, offering you the possibility to install it.
-You can also manually install the pending update from the Exit NVDA dialog (if enabled), from the NVDA menu, or when you perform a new check from the Help menu.
+This option, and the Check for update item, are only there when LNVDA was installed from its Ubuntu package, since a copy run from its source folder is updated with git.
 
 ##### Update Mirror {#UpdateMirror}
 
-These controls allow you to specify an alternative URL to use to check for updates to NVDA.
-This may be of use in locations where access to the NV Access NVDA update server is slow or unavailable.
-
-The read-only text box shows the current mirror URL.
-If no mirror is in use (i.e. the NV Access update server is being used), "No mirror" is displayed.
-
-If you wish to change the update mirror, press the "Change..." button to open the [Set Update Mirror dialog](#SetURLDialog).
-
-Please note that when using an update mirror, the operator of the mirror has access to all [information sent with update checks](#GeneralSettingsCheckForUpdates).
-Contact the operator of the update mirror for details of their data handling policies to ensure you are comfortable with the way your information will be handled before setting an update mirror.
+LNVDA has no control for an update mirror.
+If GitHub cannot be reached where you are, you can set `serverURL` in the `[update]` section of your configuration to an address that answers like GitHub's latest release page for LNVDA.
+Please note that the operator of a mirror sees every update check.
 
 ##### Prevent display from turning off during say all or reading with braille {#PreventDisplayTurningOff}
 

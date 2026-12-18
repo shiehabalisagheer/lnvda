@@ -549,6 +549,12 @@ def _handleNVDAModuleCleanupBeforeGUIExit():
 
 	# The core is expected to terminate, so we should not treat this as a crash
 	_terminate(watchdog)
+	try:
+		import updateCheck
+	except RuntimeError:
+		pass
+	else:
+		_terminate(updateCheck)
 	# plugins must be allowed to close safely before we terminate the GUI as dialogs may be unsaved
 	_terminate(globalPluginHandler)
 	# the brailleViewer should be destroyed safely before closing the window
@@ -949,6 +955,14 @@ def main():
 
 	log.debug("Initializing watchdog")
 	watchdog.initialize()
+	try:
+		import updateCheck
+	except RuntimeError:
+		updateCheck = None
+		log.debug("Update checking not supported")
+	else:
+		log.debug("initializing updateCheck")
+		updateCheck.initialize()
 
 	from winAPI import sessionTracking
 

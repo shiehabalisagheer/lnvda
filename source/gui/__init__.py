@@ -681,6 +681,15 @@ class SysTrayIcon(wx.adv.TaskBarIcon):
 
 			self.helpMenu.AppendSeparator()
 
+			try:
+				import updateCheck
+			except RuntimeError:
+				updateCheck = None
+			if updateCheck:
+				# Translators: The label of a menu item to manually check for an updated version of NVDA.
+				item = self.helpMenu.Append(wx.ID_ANY, _("&Check for update..."))
+				self.Bind(wx.EVT_MENU, lambda evt: updateCheck.UpdateChecker().check(), item)
+
 			# Translators: The label for the menu item to view the NVDA License.
 			item = self.helpMenu.Append(wx.ID_ANY, _("L&icense"))
 			self.Bind(wx.EVT_MENU, lambda evt: displayLicense(), item)

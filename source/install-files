@@ -661,6 +661,7 @@ textUtils/uniscribe.py
 tones.py
 treeInterceptorHandler.py
 ui.py
+updateCheck.py
 utils/__init__.py
 utils/_crashHandler.py
 utils/_deprecate.py

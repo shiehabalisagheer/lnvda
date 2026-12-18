@@ -118,6 +118,15 @@ def _hideUnsupported(feature: Feature, *items: wx.Window | wx.Sizer) -> None:
 			item.Hide()
 
 
+def _updateCheck():
+	"""The update check module, or None where updates are not supported."""
+	try:
+		import updateCheck
+	except RuntimeError:
+		return None
+	return updateCheck
+
+
 class SettingsDialog(
 	DpiScalingHelperMixinWithoutInit,
 	gui.contextHelp.ContextHelpMixin,
@@ -879,6 +888,18 @@ class GeneralSettingsPanel(SettingsPanel):
 		settingsSizerHelper.addItem(self.startAfterLogonCheckBox)
 		self.bindHelpEvent("GeneralSettingsStartAfterLogOn", self.startAfterLogonCheckBox)
 
+		# Only the copy that the lnvda package installed checks for updates: git updates one run from source.
+		if _updateCheck():
+			self.autoCheckForUpdatesCheckBox = wx.CheckBox(
+				self,
+				# Translators: The label of a checkbox in general settings to toggle automatic checking for updated versions of NVDA.
+				# If not checked, user must check for updates manually.
+				label=_("Automatically check for &updates to NVDA"),
+			)
+			self.bindHelpEvent("GeneralSettingsCheckForUpdates", self.autoCheckForUpdatesCheckBox)
+			self.autoCheckForUpdatesCheckBox.Value = config.conf["update"]["autoCheck"]
+			settingsSizerHelper.addItem(self.autoCheckForUpdatesCheckBox)
+
 		from linuxPlatform import gdmAutostart
 
 		self.startAtGdmCheckBox = None
@@ -896,6 +917,10 @@ class GeneralSettingsPanel(SettingsPanel):
 			self.bindHelpEvent("GeneralSettingsStartAtGdm", self.startAtGdmCheckBox)
 
 	def onSave(self):
+		if updateCheck := _updateCheck():
+			config.conf["update"]["autoCheck"] = self.autoCheckForUpdatesCheckBox.IsChecked()
+			updateCheck.terminate()
+			updateCheck.initialize()
 		from subprocess import SubprocessError
 
 		from linuxPlatform import gdmAutostart

@@ -4,6 +4,11 @@
 # test_importSurface.py fails when a module not listed here fails to
 # import, and when a module listed here imports.
 #
-# Currently empty: every active module under source/ imports cleanly on Linux
-# (unported reference Windows appModules under source/appModules/ are skipped
-# by importSurfaceProbe.py).
+# Unported reference Windows appModules under source/appModules/ are skipped
+# by importSurfaceProbe.py.
+
+updateCheck
+	raises RuntimeError, as NVDA's does where updates are not supported: only the copy that the lnvda package installed checks for updates, and the sweep imports a copy run from source
+	reached from core: safe, core imports it in a try that takes RuntimeError as no update checking, as NVDA's core does
+	reached from gui: safe, the Help menu imports it in a try and leaves out Check for update where it raises
+	reached from gui.settingsDialogs: safe, the General panel imports it in a try and leaves out the automatic check where it raises
