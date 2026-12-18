@@ -411,6 +411,18 @@ class ImpressShape(NVDAObject):
 		return super().value
 
 
+def _statusBarItemText(item: NVDAObject) -> str:
+	"""What one status bar field shows. Under GTK each field is a label with no name, its words
+	held in its text: the page count, the word count, the page style, the language, the zoom."""
+	if text := item.name or item.value:
+		return text.strip() if isinstance(text, str) else str(text)
+	try:
+		text = item.makeTextInfo(textInfos.POSITION_ALL).text
+	except (NotImplementedError, RuntimeError, LookupError, NodeGone):
+		return ""
+	return text.replace("\ufffc", "").strip()
+
+
 class AppModule(appModuleHandler.AppModule):
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList) -> None:
 		if not isinstance(obj, AtSpi):
@@ -448,8 +460,9 @@ class AppModule(appModuleHandler.AppModule):
 		return None
 
 	def _get_statusBar(self) -> NVDAObject | None:
-		return self.searchStatusBar(api.getForegroundObject())
+		# Under GTK the status bar sits inside panels, which the walk above does not enter.
+		return self.searchStatusBar(api.getForegroundObject()) or super()._get_statusBar()
 
 	def getStatusBarText(self, obj: NVDAObject) -> str:
-		parts = [child.name or child.value for child in obj.children if child.name or child.value]
-		return " ".join(part for part in parts if part)
+		parts = [text for child in obj.children if (text := _statusBarItemText(child))]
+		return " ".join(parts)
