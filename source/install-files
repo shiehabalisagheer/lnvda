@@ -150,6 +150,7 @@ appModules/zoom.py
 applicationResources.py
 argsParsing.py
 aria.py
+audioDucking.py
 autoSettingsUtils/__init__.py
 autoSettingsUtils/autoSettings.py
 autoSettingsUtils/driverSetting.py
@@ -408,6 +409,7 @@ linuxPlatform/soundThemes/onj/exit.wav
 linuxPlatform/soundThemes/onj/focusMode.wav
 linuxPlatform/soundThemes/onj/start.wav
 linuxPlatform/speakService.py
+linuxPlatform/streamDucking.py
 linuxPlatform/synthDriverPaths.py
 linuxPlatform/systemdNotify.py
 linuxPlatform/tesseract.py

@@ -15,6 +15,7 @@ from annotation import (
 	_AnnotationNavigationNode,
 )
 
+import audioDucking
 import platformFeatures
 from platformFeatures import Feature
 import keyboardHandler
@@ -238,6 +239,31 @@ class GlobalCommands(ScriptableObject):
 			log.debug(f"Error comparing review position with marked text: {e}")
 			return None
 		return startMarker
+
+	@script(
+		description=_(
+			# Translators: Describes the Cycle audio ducking mode command.
+			"Cycles through audio ducking modes which determine when NVDA lowers the volume of other sounds",
+		),
+		category=SCRCAT_SPEECH,
+		gesture="kb:NVDA+shift+d",
+	)
+	def script_cycleAudioDuckingMode(self, gesture):
+		if not audioDucking.isAudioDuckingSupported():
+			# Translators: a message when audio ducking is not supported on this machine
+			ui.message(_("Audio ducking not supported"))
+			return
+		curMode = config.conf["audio"]["audioDuckingMode"]
+		numModes = len(audioDucking.AudioDuckingMode)
+		nextMode = (curMode + 1) % numModes
+		audioDucking.setAudioDuckingMode(nextMode)
+		if not audioDucking.isAudioDuckingSupported():
+			# No sound server answered.
+			ui.message(_("Audio ducking not supported"))
+			return
+		config.conf["audio"]["audioDuckingMode"] = nextMode
+		nextLabel = audioDucking.AudioDuckingMode(nextMode).displayString
+		ui.message(nextLabel)
 
 	@script(
 		description=_(

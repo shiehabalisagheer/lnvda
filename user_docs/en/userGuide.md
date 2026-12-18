@@ -508,7 +508,6 @@ Portable and temporary copies of NVDA have the following restrictions:
 * NVDA ignores touch input (gestures are passed through).
 * Mouse and touch input will not work correctly with the NVDA magnifier enabled (i.e. inaccurate input).
 * The inability to provide features such as browse mode and speaking of typed characters in Windows Store apps.
-* Audio ducking is not supported.
 
 ## Using NVDA {#GettingStartedWithNVDA}
 
@@ -2857,10 +2856,10 @@ This option allows you to choose if NVDA should lower the volume of other applic
 * Duck when outputting speech and sounds: NVDA will only lower the volume of other audio when NVDA is speaking or playing sounds. This may not work for all synthesizers.
 * Always duck: NVDA will keep the volume of other audio lower the whole time NVDA is running.
 
-This option is only available if NVDA has been installed.
-It is not possible to support audio ducking for portable and temporary copies of NVDA.
-
-Audio ducking is not available when using [Microsoft Speech API version 4 (SAPI 4)](#SAPI4) or 32-bit [Microsoft Speech API version 5 (SAPI 5)](#SAPI5) voices.
+On Linux, LNVDA lowers other programs to a fifth of their own volume through the sound server, PipeWire or PulseAudio, and puts each one back when ducking ends.
+Speech from LNVDA itself, and from synthesizers that run as programs of their own, is never lowered.
+If you change a program's volume while it is lowered, LNVDA leaves it as you set it.
+This option is only available where a PipeWire or PulseAudio sound server is running, as it is on Ubuntu and most desktops.
 
 ##### Volume of NVDA sounds follows voice volume {#SoundVolumeFollowsVoice}
 

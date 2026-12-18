@@ -28,6 +28,7 @@ import config
 from logHandler import log, getOnErrorSoundRequested
 import os.path
 import extensionPoints
+import audioDucking
 import wasapi
 from wasapi import E_INVALIDARG, WAVEFORMATEX as _WAVEFORMATEX
 import core
@@ -213,7 +214,7 @@ class WavePlayer(garbageHandler.TrackedObject):
 		@param samplesPerSec: Samples per second (hz).
 		@param bitsPerSample: The number of bits per sample.
 		@param outputDevice: The name of the audio output device to use, defaults to WasapiWavePlayer.DEFAULT_DEVICE_KEY
-		@param wantDucking: if true then background audio will be ducked on Windows 8 and higher
+		@param wantDucking: if true then other programs' audio is lowered while this plays, as the audio ducking mode says
 		@param purpose: The purpose of this audio.
 		@note: If C{outputDevice} is a name and no such device exists, the default device will be used.
 		@raise WindowsError: If there was an error opening the audio output device.
@@ -229,7 +230,9 @@ class WavePlayer(garbageHandler.TrackedObject):
 		format.nBlockAlign: int = bitsPerSample // 8 * channels
 		format.nAvgBytesPerSec = samplesPerSec * format.nBlockAlign
 		self._lastActiveTime: float | None = None
-		self._audioDucker = None
+		self._audioDucker: audioDucking.AudioDucker | None = None
+		if wantDucking and audioDucking.isAudioDuckingSupported():
+			self._audioDucker = audioDucking.AudioDucker()
 		self._purpose = purpose
 		if outputDevice == self.DEFAULT_DEVICE_KEY:
 			outputDevice = ""
