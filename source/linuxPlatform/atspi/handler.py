@@ -642,6 +642,9 @@ def _isSwitcherLabel(event) -> bool:
 #: Applications that show their notifications inside a window of their own, among some twenty other
 #: showing events of theirs that would leave a notification's past the per-application limit.
 _NOTIFYING_SHELLS = frozenset({"gnome-shell"})
+#: Applications whose named panels are given a show event as they show, for their app modules to say:
+#: GNOME Shell's overview takes no focus as Super opens it.
+_SHOWING_PANEL_SHELLS = frozenset({"gnome-shell"})
 
 
 def _isShellNotificationShown(event) -> bool:
@@ -654,6 +657,21 @@ def _isShellNotificationShown(event) -> bool:
 		return False
 	try:
 		return client().role(event[1]) in ("alert", "notification")
+	except (AppHung, NodeGone):
+		return False
+
+
+def _isShellPanelShown(event) -> bool:
+	"""Whether event is a named panel of an application in _SHOWING_PANEL_SHELLS showing."""
+	if (
+		event[0] != "object:state-changed:showing"
+		or not event[2]
+		or _applicationName(event[1].busName) not in _SHOWING_PANEL_SHELLS
+	):
+		return False
+	try:
+		c = client()
+		return c.role(event[1]) == "panel" and bool(c.name(event[1]))
 	except (AppHung, NodeGone):
 		return False
 
@@ -2647,6 +2665,9 @@ def _nvdaEvents(event) -> list[str]:
 				return ["alert"]
 			if role == "tool tip":
 				return ["show"]
+			if _isShellPanelShown(event):
+				# GNOME Shell's overview takes no focus as it opens; its app module says it.
+				return ["show"]
 			return []
 		if state == "selected" and client().role(source) in _SELECTED_NOT_A_STATE_ROLES:
 			return []
@@ -3444,7 +3465,7 @@ def pumpAll() -> None:
 			perApplication[node.busName] += 1
 			# Asked only past the limit, as it costs a round trip for each of the shell's showing events.
 			if perApplication[node.busName] > MAX_EVENTS_PER_APPLICATION and not (
-				_waylandRules and _isShellNotificationShown(event)
+				(_waylandRules and _isShellNotificationShown(event)) or _isShellPanelShown(event)
 			):
 				overLimit.add(index)
 

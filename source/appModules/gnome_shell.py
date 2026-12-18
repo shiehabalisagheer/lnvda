@@ -19,6 +19,10 @@ reads as the prompt opens, and the overview would be said to be unavailable.
 A prompt tells how the check of a password went by renaming a label beside its field, "Sorry, that
 didn't work. Please try again.", as MATE's unlock prompt does, and that label is spoken as it is renamed.
 
+The overview takes no keyboard focus as Super opens it: its search entry has the keyboard only once the
+user types, the stage passing it the first key. So the overview is said by its name, as the shell
+translates it, as it shows, where Orca says nothing until a key is typed.
+
 As the user types in the overview's search entry, the shell selects the first result of the search
 while the entry keeps the keyboard, and gives the entry no relation to its results. That result is
 reported as NVDA reports a selection the focus controls, as it does for the Windows search's
@@ -103,6 +107,8 @@ SEARCH_RESULT_LEVELS = 12
 #: Levels above a text field within which the stage, or a dialog holding the field, is found: a text
 #: field in a dialog, such as the run dialog's, is no search, though labels beside it are renamed.
 DIALOG_LEVELS = 16
+#: Levels below the overview to its search entry: the controls, the entry's bin, the entry.
+OVERVIEW_ENTRY_LEVELS = 3
 #: Milliseconds the search's status label must keep its text before it is spoken: each keystroke
 #: renames it "Searching" and then, once the search has nothing, "No results".
 SEARCH_STATUS_SETTLE_MS = 300
@@ -482,6 +488,24 @@ def _reportSearchResult(result: NVDAObject) -> None:
 		)
 
 
+def _isOverview(node) -> bool:
+	"""Whether node, a named panel of the shell, is the overview: the first child of the first child of
+	its first child is the search entry, a focusable panel whose first child is the text."""
+	c = atspiHandler.client()
+	try:
+		entry = node
+		for _ in range(OVERVIEW_ENTRY_LEVELS):
+			entry = c.childAt(entry, 0)
+			if entry is None:
+				return False
+		if c.role(entry) != "panel" or "focusable" not in c.states(entry):
+			return False
+		text = c.childAt(entry, 0)
+		return text is not None and c.role(text) == "text"
+	except NodeGone:
+		return False
+
+
 def _focusIsInApp(appModule: appModuleHandler.AppModule) -> bool:
 	focus = api.getFocusObject()
 	if focus is None:
@@ -637,6 +661,23 @@ class AppModule(appModuleHandler.AppModule):
 			else:
 				self._pendingChoice = (time.monotonic(), obj)
 		nextHandler()
+
+	def event_show(self, obj, nextHandler):
+		"""The handler gives the shell's named panels a show event as they show: the overview is said by
+		its name, and no other panel."""
+		node = getattr(obj, "node", None)
+		if obj.role != controlTypes.Role.PANEL or node is None:
+			nextHandler()
+			return
+		if not _isOverview(node):
+			return
+		try:
+			name = atspiHandler.client().name(node).strip()
+		except NodeGone:
+			return
+		if name:
+			self._cancelSearchStatus()
+			ui.message(name)
 
 	def event_nameChange(self, obj, nextHandler):
 		if obj.role in LABEL_ROLES and _focusIsInApp(self) and _isSearchStatusOf(obj, api.getFocusObject()):
