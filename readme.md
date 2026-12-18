@@ -45,7 +45,7 @@ What does not work yet:
 
 * The login screen.
 * The parts of NVDA built on Windows services: sound split, audio ducking, touch, the installer, portable copies and the update check.
-* A Chromium or Electron program that was started before any screen reader was running stays silent until you restart it. Linda tells you which one a few seconds after it starts.
+* A Chromium or Electron program that was started before Linda had ever run stays silent until you restart it, and Linda tells you which one a few seconds after it starts. From its first run on, Linda leaves accessibility on and writes `~/.config/environment.d/60-lnvda-accessibility.conf`, so that programs started while it is not running, in this session and those after it, can be read once it starts. Remove that file to stop this.
 * Steam's gamescope session, which has not been tested.
 * Screen lockers other than MATE's, such as those of Xfce and Cinnamon, light-locker and xscreensaver, which have not been tested.
 * Anything but 64-bit Intel, AMD and ARM machines, and any Unix but Linux.

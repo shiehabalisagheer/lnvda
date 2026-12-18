@@ -121,12 +121,25 @@ def _platformSwitches() -> tuple[str, ...]:
 	return WAYLAND_SWITCHES if desktopSession.compositor() is not None else ()
 
 
+def environmentLeftForLaterSessions() -> dict[str, str]:
+	"""The variables NVDA left in systemd's environment.d for the sessions to come."""
+	home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+	variables = {}
+	for path in sorted(Path(home, "environment.d").glob("*.conf")):
+		for line in path.read_text(encoding="utf-8").splitlines():
+			name, sep, value = line.partition("=")
+			if sep and not line.startswith("#"):
+				variables[name.strip()] = value.strip()
+	return variables
+
+
 def _start(
 	desktop: DesktopSession,
 	command: list[str],
 	*,
 	window: str,
 	logName: str,
+	extra: dict[str, str] | None = None,
 ) -> webSession.FirefoxProcess:
 	"""Start command in a process group of its own and wait until it has a window named window on the
 	accessibility desktop, then give that window the keyboard."""
@@ -137,7 +150,7 @@ def _start(
 			stdin=subprocess.DEVNULL,
 			stdout=log,
 			stderr=subprocess.STDOUT,
-			env=plainEnvironment(),
+			env={**plainEnvironment(), **(extra or {})},
 		)
 	desktop._apps.append(process)
 	started = time.monotonic()
@@ -160,10 +173,12 @@ def _start(
 	return process
 
 
-def startChromium(desktop: DesktopSession, page: str) -> webSession.FirefoxProcess:
-	"""Start Chromium on page, a name under webSession.PAGES or an address, with a fresh profile, and
-	wait until its window, named after the page's title, is on the accessibility desktop and has the
-	keyboard."""
+def startChromium(
+	desktop: DesktopSession, page: str, *, extra: dict[str, str] | None = None
+) -> webSession.FirefoxProcess:
+	"""Start Chromium on page, a name under webSession.PAGES or an address, with a fresh profile and the
+	variables extra besides this process's, and wait until its window, named after the page's title, is
+	on the accessibility desktop and has the keyboard."""
 	profile = Path(tempfile.mkdtemp(prefix="chromium", dir=desktop.directory))
 	title = webSession._pageTitle(page)
 	process = _start(
@@ -177,6 +192,7 @@ def startChromium(desktop: DesktopSession, page: str) -> webSession.FirefoxProce
 		],
 		window=f"{title}{CHROMIUM_TITLE_SUFFIX}",
 		logName=f"{profile.name}.log",
+		extra=extra,
 	)
 	process.profile = profile
 	return process

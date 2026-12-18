@@ -10,7 +10,8 @@ LINDA_RIG_WM=marco nix develop . -c tests/linux/rig python3 -m pytest -q tests/l
 
 Both are started plainly, without a switch that forces accessibility on, and the accessibility status
 is switched off before NVDA starts, as a desktop has it before any screen reader runs: what lets them
-join the accessibility bus is NVDA's switching it on, and it is off again once NVDA has exited.
+join the accessibility bus is NVDA's switching it on. A Chromium started after NVDA has exited joins
+it too, with the variable NVDA leaves for the sessions to come, and is read once NVDA starts again.
 """
 
 import http.server
@@ -42,7 +43,7 @@ from webSteps import (
 
 #: The address bar's name, which its focus announcement holds.
 ADDRESS_BAR = "Address and search bar"
-#: What NVDA logs when it switched the accessibility status on, and off again.
+#: What NVDA logged when it switched the accessibility status on, and, before it left it on, off again.
 STATUS_ON = "Accessibility status: switched IsEnabled on"
 STATUS_OFF = "Accessibility status: switched IsEnabled off again"
 #: The window of the Electron fixture's sign-in page.
@@ -472,11 +473,10 @@ class TestChromium:
 		nvda.assertClean(logNames=("nvda.log",))
 		log = nvda.text("nvda.log")
 		assert not [mark for mark in FREEZE_MARKS if mark in log], "the watchdog found NVDA frozen"
-		if chromiumSession.launcherKeepsSettings():
-			assert STATUS_OFF in log
-		else:
-			assert STATUS_OFF not in log, "NVDA wrote the desktop's setting where the launcher reports it"
-		chromiumSession.waitForAccessibilityStatus(False)
+		# The status stays on for the programs started while no screen reader runs, where the launcher
+		# keeps it as a setting; a launcher that reports it switches it off once no client listens.
+		assert STATUS_OFF not in log
+		chromiumSession.waitForAccessibilityStatus(chromiumSession.launcherKeepsSettings())
 
 
 class TestElectronSignIn:
@@ -609,6 +609,44 @@ class TestChromiumStartedFirst:
 				timeout=STEP_BOUND * 2,
 			)
 			assert webSession._application(browser) is None, "Chromium joined the accessibility bus after all"
+			mark = desktop.mark()
+			desktop.press("Insert+q")
+			desktop.expect("Exit LNVDA…", since=mark, timeout=STEP_BOUND)
+			time.sleep(SETTLE)
+			desktop.press("Return")
+			nvda.waitForExit(EXIT_BOUND)
+			assert nvda.process.returncode == 0, nvda.describe()
+			nvda.assertClean(logNames=("nvda.log",))
+
+
+class TestChromiumStartedWhileNoReaderRuns:
+	"""Chromium started while no screen reader runs, after NVDA has run once, as at the start of a session
+	to come: the variable NVDA left in environment.d has it join the accessibility bus, whatever the
+	status says, and the next NVDA reads its page."""
+
+	def test_pageIsReadOnceNvdaStarts(self, tmp_path_factory: pytest.TempPathFactory):
+		webSession.requireBrowseLibraries()
+		directory = tmp_path_factory.mktemp("noReader")
+		with DesktopSession(directory / "desktop") as desktop:
+			chromiumSession.clearAccessibilityStatus()
+			first = desktop.startNVDA(webSession.BROWSE_CONFIG, env=TIMED_SPEECH)
+			first.waitForLog("NVDA initialized", STARTUP_BOUND)
+			mark = desktop.mark()
+			desktop.press("Insert+q")
+			desktop.expect("Exit LNVDA…", since=mark, timeout=STEP_BOUND)
+			time.sleep(SETTLE)
+			desktop.press("Return")
+			first.waitForExit(EXIT_BOUND)
+			assert first.process.returncode == 0, first.describe()
+			chromiumSession.clearAccessibilityStatus()
+			variables = chromiumSession.environmentLeftForLaterSessions()
+			assert variables == {"ACCESSIBILITY_ENABLED": "1"}
+			browser = chromiumSession.startChromium(desktop, "usable.html", extra=variables)
+			assert chromiumSession.accessibilityStatus() is False
+			nvda = desktop.startNVDA(webSession.BROWSE_CONFIG, env=TIMED_SPEECH)
+			nvda.waitForLog("NVDA initialized", STARTUP_BOUND)
+			desktop.expect("heading level 1 Welcome", since=0, timeout=STARTUP_BOUND)
+			assert webSession._application(browser) is not None
 			mark = desktop.mark()
 			desktop.press("Insert+q")
 			desktop.expect("Exit LNVDA…", since=mark, timeout=STEP_BOUND)
