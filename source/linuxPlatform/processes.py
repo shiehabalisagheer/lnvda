@@ -44,6 +44,7 @@ portedAppModules: frozenset[str] = frozenset(
 		"soffice",
 		"dolphin",
 		"plasmashell",
+		"ding",
 	},
 )
 #: The app modules for the desktops' own shells, written for Wayland sessions and proven only there: in

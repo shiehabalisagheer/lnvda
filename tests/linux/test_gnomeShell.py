@@ -873,3 +873,129 @@ result = {
 		"dateMenu": False,
 		"item": False,
 	}
+
+
+def test_overviewIsSaidAsSuperOpensIt(tmp_path: Path):
+	"""Super opens the overview with no keyboard focus in it, so the shell sends only showing events, some
+	forty of them: the overview's, the first, is kept past the shell's limit of events per batch and
+	becomes a show event, and so does any other named panel's, but no unnamed panel's. The app module
+	says the overview by its name, the panel whose first child's first child's first child is the
+	search entry around its text, and says no other named panel."""
+	value = _run(
+		tmp_path,
+		r"""
+import types
+
+import core
+import eventHandler
+from linuxPlatform.atspi import client as atspiClient
+from linuxPlatform.atspi import handler
+from linuxPlatform.atspi.client import ROOT_PATH
+
+core.callLater = lambda *args, **kwargs: None
+core.requestPump = lambda: None
+DESKTOP = Node("org.a11y.atspi.Registry", ROOT_PATH, None)
+shell = Node(":1.10", ROOT_PATH, None)
+stage = Node(":1.10", "/stage", None)
+
+
+def node(path):
+	return Node(":1.10", path, None)
+
+
+overview, controls, entryBin, entry, text = (node(p) for p in ("/ov", "/ov/c", "/ov/c/b", "/ov/c/b/e", "/t"))
+dash = node("/dash")
+dashChild = node("/dash/0")
+boxes = [node(f"/box{i}") for i in range(40)]
+parents = {shell.key: DESKTOP, stage.key: shell, overview.key: stage, dash.key: stage}
+roles = {shell.key: "application", stage.key: "window", overview.key: "panel", controls.key: "panel"}
+roles.update({entryBin.key: "panel", entry.key: "panel", text.key: "text", dash.key: "panel"})
+roles.update({dashChild.key: "panel"})
+names = {shell.key: "gnome-shell", stage.key: "", overview.key: "Overview", dash.key: "Dash"}
+states = {entry.key: frozenset({"focusable", "showing"}), dashChild.key: frozenset({"focusable"})}
+firstChildren = {
+	overview.key: controls,
+	controls.key: entryBin,
+	entryBin.key: entry,
+	entry.key: text,
+	dash.key: dashChild,
+	dashChild.key: dashChild,
+}
+for box in boxes:
+	parents[box.key] = overview
+	roles[box.key] = "panel"
+
+
+class Client:
+	def applications(self):
+		return [shell]
+
+	def desktop(self):
+		return DESKTOP
+
+	def parent(self, n):
+		return parents.get(n.key)
+
+	def role(self, n):
+		return roles[n.key]
+
+	def name(self, n):
+		return names.get(n.key, "")
+
+	def states(self, n):
+		return states.get(n.key, frozenset())
+
+	def childAt(self, n, index):
+		return firstChildren.get(n.key) if index == 0 else None
+
+	def toolkit(self, n):
+		return "clutter"
+
+	def isHung(self, busName):
+		return False
+
+
+fakeClient = Client()
+atspiClient._client = fakeClient
+handler._waylandRules = True
+handler._setForeground(None)
+handler._settleStartedAt = None
+handler._applicationNames.clear()
+handler._roles.clear()
+handler._retries.clear()
+handler._rescans.clear()
+handler.liveRegions.handle = lambda event: False
+handler._isWithheldWhileLocked = lambda node: False
+handler._shouldAccept = lambda nvdaEvent, node: True
+other = Node(":1.20", "/other", None)
+eventHandler.lastQueuedFocusObject = types.SimpleNamespace(node=other)
+
+queued = []
+eventHandler.queueEvent = lambda name, obj: queued.append((name, obj.node.path))
+handler.eventObject = lambda n: types.SimpleNamespace(node=n)
+
+with handler._queueLock:
+	handler._queue.clear()
+	handler._queue.append(("object:state-changed:showing", overview, 1, 0, None))
+	handler._queue.extend(("object:state-changed:showing", box, 1, 0, None) for box in boxes)
+	handler._queue.append(("object:state-changed:showing", dash, 1, 0, None))
+	handler._queue.append(("object:state-changed:showing", boxes[0], 0, 0, None))
+handler.pumpAll()
+
+spoken = []
+ui.message = lambda text, **kw: spoken.append(text)
+gnome_shell.atspiHandler.client = lambda: fakeClient
+app = FakeApp()
+app._searchStatusTimer = None
+passedOn = []
+app.event_show(makeObj(FakeObj, controlTypes.Role.PANEL, "Overview", node=overview), lambda: passedOn.append("ov"))
+app.event_show(makeObj(FakeObj, controlTypes.Role.PANEL, "Dash", node=dash), lambda: passedOn.append("dash"))
+app.event_show(makeObj(FakeObj, controlTypes.Role.TOOLTIP, "Tip", node=text), lambda: passedOn.append("tip"))
+result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
+""",
+	)
+	assert value == {
+		"queued": [["show", "/ov"], ["show", "/dash"]],
+		"spoken": ["Overview"],
+		"passedOn": ["tip"],
+	}, value
