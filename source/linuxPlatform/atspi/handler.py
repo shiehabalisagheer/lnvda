@@ -1890,7 +1890,155 @@ def _focusCandidate(event) -> Node | None:
 		return node
 	if around and _isEvolution(node):
 		return _eTableCursorRow(node)
-	return _qtComboEdit(node) or node
+	return _qtComboEdit(node) or _qtQuickWidgetFocus(node) or node
+
+
+#: Accessibles looked at, at most, for the top of the focus in a Qt Quick window drawn off the screen.
+_QT_QUICK_SEARCH_LIMIT = 300
+#: Levels followed, at most, from the top of that focus down to the focused control.
+_QT_QUICK_FOCUS_DEPTH = 50
+
+
+def _qtQuickWidgetFocus(node: Node) -> Node | None:
+	"""The control with the focus in the Qt Quick scene a QQuickWidget shows, when the focus is given
+	to that widget: Qt 5 gives such a widget no children, and the scene instead a top-level window of
+	its own that is never shown, the size of the widget and placed where it is in its window, as KDE's
+	System Settings has one for its sidebar and one for the page shown. The scene's focus moves only
+	inside it, so it says nothing as the widget takes the focus back."""
+	c = client()
+	try:
+		if c.role(node) != "filler" or c.toolkit(node) != "Qt" or "focused" not in c.states(node):
+			return None
+		# System Settings puts the widget of a settings module's page inside fillers that are marked
+		# focused with it.
+		for _level in range(_QT_QUICK_FOCUS_DEPTH):
+			inner = next((child for child in c.children(node) if "focused" in c.states(child)), None)
+			if inner is None:
+				break
+			node = inner
+		# Or inside one or two fillers of their own that take the focus before the widget does, as Tab
+		# moves into the page: the widget's scene has its focus already.
+		for _level in range(_QT_QUICK_FOCUS_DEPTH):
+			if c.childCount(node) != 1:
+				break
+			inner = c.childAt(node, 0)
+			if inner is None or c.role(inner) != "filler":
+				break
+			node = inner
+		if c.role(node) != "filler" or c.childCount(node):
+			return None
+		host = c.extents(node)
+		window = c.topLevel(node)
+		if host is None or window is None:
+			return None
+		windowBox = c.extents(window)
+		place = (host[0] - windowBox[0], host[1] - windowBox[1]) if windowBox is not None else None
+		application = c.parent(window)
+		if application is None:
+			return None
+		sized = []
+		placed = []
+		for scene in c.children(application):
+			if scene == window or c.role(scene) not in ("frame", "window") or "showing" in c.states(scene):
+				continue
+			box = c.extents(scene)
+			if box is None or tuple(box[2:]) != tuple(host[2:]):
+				continue
+			sized.append(scene)
+			if place is not None and tuple(box[:2]) == place:
+				placed.append(scene)
+		scenes = placed or sized
+		if len(scenes) != 1:
+			return None
+		_qtQuickHosts[scenes[0].key] = node
+		return _qtQuickFocusIn(scenes[0])
+	except (AppHung, NodeGone):
+		return None
+
+
+#: The QQuickWidget showing each Qt Quick scene drawn off the screen, by the scene's key; None for a
+#: scene whose widget was looked for and not found.
+_qtQuickHosts: dict[tuple[str, str], Node | None] = {}
+
+
+def isQtQuickScene(node: Node) -> bool:
+	"""Whether node is the top-level window of a Qt Quick scene that Qt 5 draws off the screen for a
+	QQuickWidget: a Qt frame that is never shown."""
+	c = client()
+	try:
+		return (
+			c.role(node) in ("frame", "window")
+			and c.toolkit(node) == "Qt"
+			and "showing" not in c.states(node)
+			and (parent := c.parent(node)) is not None
+			and parent.path == ROOT_PATH
+		)
+	except (AppHung, NodeGone):
+		return False
+
+
+def qtQuickWidgetHost(scene: Node) -> Node | None:
+	"""The QQuickWidget that shows scene, so that the scene's controls are in their window, as Qt 6 puts
+	them: a childless focusable filler of a shown window of the same application, the scene's size and
+	in its place."""
+	if scene.key in _qtQuickHosts:
+		return _qtQuickHosts[scene.key]
+	c = client()
+	found = None
+	try:
+		box = c.extents(scene)
+		application = c.parent(scene)
+		if box is not None and application is not None:
+			matches = []
+			for window in c.children(application):
+				if window == scene or "showing" not in c.states(window):
+					continue
+				windowBox = c.extents(window)
+				queue = [window]
+				looked = 0
+				while queue and looked < _QT_QUICK_SEARCH_LIMIT:
+					for child in c.children(queue.pop(0)):
+						looked += 1
+						if c.role(child) != "filler" or "showing" not in c.states(child):
+							continue
+						if c.childCount(child):
+							queue.append(child)
+							continue
+						host = c.extents(child)
+						if host is None or tuple(host[2:]) != tuple(box[2:]) or windowBox is None:
+							continue
+						if (host[0] - windowBox[0], host[1] - windowBox[1]) == tuple(box[:2]):
+							matches.append(child)
+			if len(matches) == 1:
+				found = matches[0]
+	except (AppHung, NodeGone):
+		return None
+	_qtQuickHosts[scene.key] = found
+	return found
+
+
+def _qtQuickFocusIn(scene: Node) -> Node | None:
+	"""The focused control of scene: the end of the one chain of focused items in it, as Qt Quick
+	marks focused each item that has the active focus, and only those."""
+	c = client()
+	queue = [scene]
+	looked = 0
+	top = None
+	while queue and top is None and looked < _QT_QUICK_SEARCH_LIMIT:
+		for child in c.children(queue.pop(0)):
+			looked += 1
+			if "focused" in c.states(child):
+				top = child
+				break
+			queue.append(child)
+	if top is None:
+		return None
+	for _level in range(_QT_QUICK_FOCUS_DEPTH):
+		inner = next((child for child in c.children(top) if "focused" in c.states(child)), None)
+		if inner is None:
+			break
+		top = inner
+	return top
 
 
 #: Roles of the field a Qt combo box is typed into.

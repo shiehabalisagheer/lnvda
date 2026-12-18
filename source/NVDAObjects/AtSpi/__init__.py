@@ -866,6 +866,10 @@ class AtSpi(NVDAObject):
 				return isinstance(focus, AtSpi) and focus.atspiParentNode == self.node
 			if not self.atspiName or self._tabCount <= 1:
 				return False
+		if self.toolkit == QT and self.atspiRole == "page tab" and not self.atspiName:
+			# Kirigami, the toolkit of KDE's System Settings, makes each page of its Qt Quick scenes a tab
+			# with no name and no tab bar; only a named page, the settings module shown, is announced.
+			return False
 		return super().isPresentableFocusAncestor
 
 	def _get__tabCount(self) -> int:
@@ -1084,6 +1088,12 @@ class AtSpi(NVDAObject):
 			or self.atspiParentRole == "application"
 		):
 			return api.getDesktopObject()
+		if self.toolkit == QT and handler.isQtQuickScene(parent):
+			# Qt 5 puts a QQuickWidget's scene in a window of its own; its controls are in the widget's
+			# window instead, so that moving between them and the window's widgets changes no window.
+			host = handler.qtQuickWidgetHost(parent)
+			if host is not None:
+				return handler.getObject(host)
 		return handler.getObject(parent)
 
 	def _get_childCount(self) -> int:
