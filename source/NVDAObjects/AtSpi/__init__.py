@@ -27,7 +27,7 @@ from locationHelper import RectLTWH
 from NVDAObjects import NVDAObject
 from NVDAObjects.AtSpi.chromium import ChromiumObject, ChromiumRichTextEditor, WebLandmark
 from NVDAObjects.AtSpi.deletion import DeletionEcho, JavaTypedOver
-from NVDAObjects.AtSpi.terminal import VteTerminal
+from NVDAObjects.AtSpi.terminal import KonsoleTerminal, VteTerminal
 from NVDAObjects.AtSpi.textInfo import AtspiTextInfo
 from NVDAObjects.AtSpi.typeAhead import (
 	FirstLetterChildren,
@@ -414,7 +414,7 @@ class AtSpi(NVDAObject):
 			clsList.append(DeletionEcho)
 			clsList.append(EditableTextWithAutoSelectDetection)
 		elif role == Role.TERMINAL and "Text" in ifaces:
-			clsList.append(VteTerminal)
+			clsList.append(KonsoleTerminal if self.toolkit == QT else VteTerminal)
 		if role in (Role.LISTITEM, Role.TREEVIEWITEM) and self.atspiRole == "table cell":
 			if self._searchesByFirstLetterInGtk and not self._isETableCell:
 				clsList.append(FirstLetterRows)
