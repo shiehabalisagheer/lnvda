@@ -387,6 +387,13 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
       install_dir: '/usr/share/lightdm/lightdm.conf.d',
       install_tag: 'runtime',
     )
+    # SDDM's own user's service manager starts this beside each X11 greeter, once turned on.
+    install_data('linux/sddm/linda-sddm.service', install_dir: user_units, install_tag: 'runtime')
+    install_symlink('linda-sddm.service',
+      install_dir: user_units / 'default.target.wants',
+      pointing_to: '..' / 'linda-sddm.service',
+      install_tag: 'runtime',
+    )
     configure_file(
       input: 'linux/gdm/io.github.mudb0y.linda.gdm.policy.in',
       output: 'io.github.mudb0y.linda.gdm.policy',

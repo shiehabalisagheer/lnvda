@@ -684,7 +684,7 @@ def main():
 	config.initialize()
 	from linuxPlatform import session
 
-	if session.isGdmGreeter() or session.isLightdmGreeter():
+	if session.isGdmGreeter() or session.isLightdmGreeter() or session.isSddmGreeter():
 		config.conf["speech"]["synth"] = "espeak"
 	if config.conf["development"]["enableScratchpadDir"]:
 		log.info("Developer Scratchpad mode enabled")
@@ -985,7 +985,7 @@ def main():
 		if session.isGdmGreeter():
 			# Translators: A short confirmation spoken when Linda starts at the login screen.
 			speech.speakMessage(_("GNOME login screen"))
-		elif session.isLightdmGreeter():
+		elif session.isLightdmGreeter() or session.isSddmGreeter():
 			# Translators: A short confirmation spoken when NVDA starts at a login screen other than GNOME's.
 			speech.speakMessage(_("Login screen"))
 

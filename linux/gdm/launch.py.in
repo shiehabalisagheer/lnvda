@@ -103,16 +103,18 @@ def _watchParent(pid: int) -> None:
 
 def main() -> None:
 	mode = sys.argv[1:]
-	# The GDM supervisor starts the reader with --reader, and the LightDM wrapper with --lightdm-reader.
+	# The GDM supervisor starts the reader with --reader, the LightDM wrapper with --lightdm-reader and
+	# the SDDM supervisor, which the service manager starts with --sddm, with --sddm-reader.
 	reader = (
 		len(mode) == 2
-		and mode[0] in ("--reader", "--lightdm-reader")
+		and mode[0] in ("--reader", "--lightdm-reader", "--sddm-reader")
 		and mode[1].isascii()
 		and mode[1].isdigit()
 	)
-	if not reader and mode not in ([], ["--verify"], ["--verify-layout"], ["--enable"], ["--disable"]):
+	sddm = mode == ["--sddm"]
+	if not (reader or sddm) and mode not in ([], ["--verify"], ["--verify-layout"], ["--enable"], ["--disable"]):
 		sys.exit(2)
-	launching = reader or not mode
+	launching = reader or sddm or not mode
 	try:
 		if reader:
 			_watchParent(int(mode[1]))
@@ -147,7 +149,12 @@ def main() -> None:
 	environment["XDG_DATA_DIRS"] = "/usr/share"
 	if reader:
 		command = "import linda; linda.main()"
-		arguments = ["--lightdm-greeter" if mode[0] == "--lightdm-reader" else "--gdm-greeter"]
+		arguments = [
+			{"--lightdm-reader": "--lightdm-greeter", "--sddm-reader": "--sddm-greeter"}.get(mode[0], "--gdm-greeter")
+		]
+	elif sddm:
+		command = "from linuxPlatform.sddmSupervisor import main; main()"
+		arguments = []
 	else:
 		command = "from linuxPlatform.gdmSupervisor import main; main()"
 		arguments = []

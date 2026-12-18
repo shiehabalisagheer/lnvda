@@ -2138,6 +2138,9 @@ LNVDA then starts with whichever LightDM greeter the machine uses, on X11, with 
 Password fields are read as protected, so each typed character is spoken as a star.
 Changing it asks for an administrator's password through the desktop's authentication dialog.
 
+On a machine whose display manager is SDDM, as in Kubuntu and other Plasma systems, the same option starts LNVDA beside SDDM's greeter when that greeter runs on X11, which is SDDM's default.
+LNVDA does not start yet when SDDM is set to run its greeter on Wayland.
+
 ##### Use NVDA during sign-in (requires administrator privileges) {#GeneralSettingsStartOnLogOnScreen}
 
 If you sign in to Windows by providing a user name and password, then enabling this option will make NVDA start automatically at the sign-in screen when Windows starts.

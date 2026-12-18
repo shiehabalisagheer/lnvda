@@ -32,8 +32,14 @@ TAKE_KEYBOARD_OPTION = "--take-keyboard"
 GDM_GREETER_OPTION = "--gdm-greeter"
 #: Starts the isolated screen reader in a LightDM greeter, which runs on X11.
 LIGHTDM_GREETER_OPTION = "--lightdm-greeter"
+#: Starts the isolated screen reader in an SDDM greeter that runs on X11.
+SDDM_GREETER_OPTION = "--sddm-greeter"
 #: The variable each greeter option sets for the screen reader it starts.
-GREETER_VARIABLES = {GDM_GREETER_OPTION: "LINDA_GDM_GREETER", LIGHTDM_GREETER_OPTION: "LINDA_LIGHTDM_GREETER"}
+GREETER_VARIABLES = {
+	GDM_GREETER_OPTION: "LINDA_GDM_GREETER",
+	LIGHTDM_GREETER_OPTION: "LINDA_LIGHTDM_GREETER",
+	SDDM_GREETER_OPTION: "LINDA_SDDM_GREETER",
+}
 #: Options handled before NVDA's argument parser for Wine/Proton prefix setup and command execution.
 WINE_SETUP_OPTION = "--setup-wine"
 WINE_UNSETUP_OPTION = "--unsetup-wine"
@@ -239,7 +245,7 @@ def _greeterArguments(option: str = GDM_GREETER_OPTION):
 	from linuxPlatform import displayServer, session
 	from linuxPlatform.gdmSupervisor import runtimeDirectory
 
-	# GDM's greeter runs on Wayland, and LightDM's on X11 alone.
+	# GDM's greeter runs on Wayland, and LightDM's and SDDM's, as far as Linda starts in them, on X11.
 	wayland = option == GDM_GREETER_OPTION
 	if not (session.isGreeter() and displayServer.isWayland() == wayland):
 		sys.exit(0)

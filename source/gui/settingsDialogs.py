@@ -905,7 +905,7 @@ class GeneralSettingsPanel(SettingsPanel):
 
 		self.startAtGdmCheckBox = None
 		if not globalVars.appArgs.secure and gdmAutostart.isAvailable():
-			if gdmAutostart.displayManager() == "lightdm":
+			if gdmAutostart.displayManager() in ("lightdm", "sddm"):
 				# Translators: A system-wide setting for starting NVDA (shown as this program's name) at a
 				# login screen other than GNOME's.
 				label = _("Start NVDA at the &login screen")
