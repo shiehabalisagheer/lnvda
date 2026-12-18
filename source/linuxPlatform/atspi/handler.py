@@ -1105,6 +1105,29 @@ def _qtFocusAmong(candidates: list[Node]) -> Node | None:
 	return chosen
 
 
+def _qtItemHasKeyboard(item: Node) -> bool:
+	"""Whether a Qt item that says it has the focus can have the keyboard.
+
+	Qt marks the current item of every view focused, and says so each time a view's current item
+	changes, whichever widget has the keyboard: Kate's tool views change theirs as the document is
+	typed in. An item counts while its view says it has the focus, or while the focus is already in
+	that view, as Dolphin's views never say so.
+	"""
+	import eventHandler
+
+	c = client()
+	view = c.parent(item)
+	if view is None or "focused" in c.states(view):
+		return True
+	last = getattr(eventHandler.lastQueuedFocusObject, "node", None)
+	if last is None or last == view:
+		return True
+	try:
+		return c.parent(last) == view
+	except NodeGone:
+		return False
+
+
 def activeDescendant(container: Node) -> Node | None:
 	"""For a container that manages its descendants, the descendant last reported to have the focus
 	within it, while it still has it."""
@@ -1940,6 +1963,8 @@ def _rawFocusCandidate(event) -> Node | None:
 				return None
 	else:
 		role = c.role(source)
+		if role in _QT_ITEM_ROLES and c.toolkit(source) == "Qt" and not _qtItemHasKeyboard(source):
+			return None
 	if role == "root pane":
 		if c.toolkit(source) == JAVA_TOOLKIT:
 			# Swing gives the keyboard focus to the window's root pane while one of its menus is open, as
