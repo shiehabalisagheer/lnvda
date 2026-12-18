@@ -43,6 +43,7 @@ portedAppModules: frozenset[str] = frozenset(
 		"wnck_applet",
 		"soffice",
 		"dolphin",
+		"ding",
 	},
 )
 #: The app modules for the desktops' own shells, written for Wayland sessions and proven only there: in
