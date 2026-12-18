@@ -1600,7 +1600,7 @@ def initialize() -> None:
 
 def terminate() -> None:
 	global _listening, _desktopNode, _settleStartedAt, _probePumpAt, _rescansExtended
-	global _keyboardWait, _keyboardLookAt
+	global _keyboardWait, _keyboardLookAt, _queuedFocusRole
 	import core
 
 	core.postNvdaStartup.unregister(_onPostNvdaStartup)
@@ -1622,6 +1622,8 @@ def terminate() -> None:
 	_windowFocus.clear()
 	_firstSeen.clear()
 	_retries.clear()
+	_heldFocusReturns.clear()
+	_queuedFocusRole = None
 	_retryCounts.clear()
 	_rescans.clear()
 	_keyboardWait = False
@@ -2069,7 +2071,7 @@ def _geckoMenuStart(menu: Node) -> Node | None:
 
 def _processFocus(event, mayRetry: bool = True) -> bool:
 	"""Queue gainFocus for a focus event if it still holds; True if it did, or was already the focus."""
-	global _switchedBackTo
+	global _switchedBackTo, _queuedFocusRole
 	import eventHandler
 
 	from linuxPlatform.wine import arbitrator as wineArbitrator
@@ -2077,6 +2079,8 @@ def _processFocus(event, mayRetry: bool = True) -> bool:
 	source = event[1]
 	if wineArbitrator.shouldSuppressAtspiNode(source):
 		return False
+	if mayRetry and _holdsFocusReturn(event):
+		return True
 	try:
 		if not _ownsActiveWindow(source):
 			log.debug(f"AT-SPI focus: {event[0]} on {source} dropped; its application is not active")
@@ -2166,6 +2170,56 @@ def _processFocus(event, mayRetry: bool = True) -> bool:
 
 		queueHandler.queueFunction(queueHandler.eventQueue, _leaveFocusForSwitch)
 	eventHandler.queueEvent("gainFocus", obj)
+	_queuedFocusRole = (node, getattr(obj, "role", None))
+	return True
+
+
+#: Seconds a Chromium field's focus is held when it comes while an item of a list has the focus. A quick
+#: pick, VS Code's Go to File and command palette among them, clears its aria-activedescendant as each
+#: key changes the filter and sets it on the new first item some milliseconds later; NVDA on Windows,
+#: whose winEventLimiter keeps a thread's newest focus, hears only the item, and so does this once the
+#: field's focus is looked at again after the item's.
+FOCUS_RETURN_HOLD_SECONDS = 0.05
+#: The focus events held so, with when: each is held once.
+_heldFocusReturns: dict[tuple, float] = {}
+#: The node and role of the newest object queued as the focus, as the role was read then.
+_queuedFocusRole: tuple | None = None
+
+
+def _holdsFocusReturn(event) -> bool:
+	"""Whether event, a Chromium or Electron editable field's focus that comes while an item of a list in
+	the same application has the focus, is held FOCUS_RETURN_HOLD_SECONDS and tried again then, when
+	the focused state it is read by has gone to the next item if the list took it back."""
+	if event[0] != "object:state-changed:focused" or not event[2]:
+		return False
+	source = event[1]
+	key = (event[0], source.key)
+	if _heldFocusReturns.pop(key, None) is not None:
+		return False
+	import controlTypes
+	import eventHandler
+
+	lastNode = getattr(eventHandler.lastQueuedFocusObject, "node", None)
+	# The item's role as it was read when it took the focus: the list may have made it anew since.
+	if (
+		lastNode is None
+		or lastNode == source
+		or lastNode.busName != source.busName
+		or _queuedFocusRole != (lastNode, controlTypes.Role.LISTITEM)
+	):
+		return False
+	c = client()
+	try:
+		if c.toolkit(source).lower() != CHROMIUM_TOOLKIT or "editable" not in c.states(source):
+			return False
+	except (AppHung, NodeGone):
+		return False
+	now = time.monotonic()
+	if len(_heldFocusReturns) > MAX_QUEUED:
+		_heldFocusReturns.clear()
+	_heldFocusReturns[key] = now
+	log.debug(f"AT-SPI focus: {event[0]} on {source} held while a list item has the focus")
+	_retryAt(now + FOCUS_RETURN_HOLD_SECONDS, event)
 	return True
 
 

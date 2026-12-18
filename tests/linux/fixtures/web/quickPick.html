@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick pick</title>
+</head>
+<body>
+<h1>Quick pick</h1>
+<!-- As VS Code's quick open: the field keeps the keyboard and names the list item the arrows reach
+with aria-activedescendant. Each key empties the list, leaving no active descendant, and the matches
+are put back a moment later. -->
+<input id="field" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list"
+	aria-label="Search files by name">
+<div id="results" role="listbox" aria-label="Search files by name"></div>
+<script>
+const FILES = ["digits.py", "other.txt", "notes.md", "outline.txt"];
+const field = document.getElementById("field");
+const results = document.getElementById("results");
+
+function show(matches) {
+	results.replaceChildren(
+		...matches.map((name, index) => {
+			const item = document.createElement("div");
+			item.id = `item${index}`;
+			item.setAttribute("role", "option");
+			item.setAttribute("aria-selected", index === 0 ? "true" : "false");
+			item.textContent = name;
+			return item;
+		}),
+	);
+	if (matches.length) {
+		field.setAttribute("aria-activedescendant", "item0");
+	}
+}
+
+field.addEventListener("input", () => {
+	field.removeAttribute("aria-activedescendant");
+	results.replaceChildren();
+	const typed = field.value;
+	setTimeout(() => show(FILES.filter((name) => name.includes(typed))), 5);
+});
+show(FILES);
+</script>
+</body>
+</html>
