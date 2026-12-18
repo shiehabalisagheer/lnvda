@@ -169,7 +169,9 @@ def mapStates(raw: frozenset[str], role: Role, attributes: dict[str, str]) -> se
 	# Either state means usable, as GTK 4 never sets enabled; Caja's icons carry neither and are usable.
 	if "sensitive" not in raw and "enabled" not in raw and role != Role.ICON:
 		states.add(State.UNAVAILABLE)
-	if "visible" not in raw:
+	if "visible" not in raw and "focused" not in raw:
+		# Qt 5 draws a QQuickWidget's scene in a window of its own that is never shown, so the controls
+		# of KDE's System Settings never say they are visible, the one with the focus included.
 		states.add(State.INVISIBLE)
 	elif "showing" not in raw:
 		states.add(State.OFFSCREEN)
