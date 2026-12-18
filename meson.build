@@ -377,6 +377,16 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
       install_tag: 'runtime',
       install_mode: 'rwxr-xr-x',
     )
+    # LightDM runs every greeter through this wrapper, which starts Linda beside it once turned on.
+    install_data('linux/lightdm/linda-lightdm-greeter',
+      install_dir: gdm_dir,
+      install_tag: 'runtime',
+      install_mode: 'rwxr-xr-x',
+    )
+    install_data('linux/lightdm/60-lnvda.conf',
+      install_dir: '/usr/share/lightdm/lightdm.conf.d',
+      install_tag: 'runtime',
+    )
     configure_file(
       input: 'linux/gdm/io.github.mudb0y.linda.gdm.policy.in',
       output: 'io.github.mudb0y.linda.gdm.policy',
