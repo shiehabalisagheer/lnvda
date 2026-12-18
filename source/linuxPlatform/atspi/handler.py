@@ -1105,7 +1105,31 @@ def _qtFocusAmong(candidates: list[Node]) -> Node | None:
 			raise
 		except NodeGone:
 			continue
-	return chosen
+	return _qtFocusedItemIn(chosen) or chosen if chosen is not None else None
+
+
+#: Roles of the boxes a Qt Quick view is given, in which its focused item may be left unlisted.
+_QT_QUICK_VIEW_BOX_ROLES = frozenset({"filler", "panel"})
+
+
+def _qtFocusedItemIn(container: Node) -> Node | None:
+	"""The focused item in container, a box that Qt lists among the focused objects without the item
+	it holds: Plasma's launcher gives its grid of favorites a focused box, and the item chosen in it is
+	marked focused but not found by a search of the window."""
+	c = client()
+	try:
+		if c.role(container) not in _QT_QUICK_VIEW_BOX_ROLES:
+			return None
+		return next(
+			(
+				child
+				for child in c.children(container)
+				if c.role(child) in _QT_ITEM_ROLES and "focused" in c.states(child)
+			),
+			None,
+		)
+	except NodeGone:
+		return None
 
 
 def _qtItemHasKeyboard(item: Node) -> bool:

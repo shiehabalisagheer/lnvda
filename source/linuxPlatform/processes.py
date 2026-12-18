@@ -43,11 +43,12 @@ portedAppModules: frozenset[str] = frozenset(
 		"wnck_applet",
 		"soffice",
 		"dolphin",
+		"plasmashell",
 	},
 )
 #: The app modules for the desktops' own shells, written for Wayland sessions and proven only there: in
 #: an X session those shells are read as any other program, as they were before the modules existed.
-waylandAppModules: frozenset[str] = frozenset({"gnome_shell", "kwin_wayland", "plasmashell"})
+waylandAppModules: frozenset[str] = frozenset({"gnome_shell", "kwin_wayland"})
 
 
 def isAppModuleUsable(name: str, origin: str | None, bundledDirectory: str) -> bool:
