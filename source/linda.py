@@ -9,7 +9,10 @@ the rest through linuxPlatform.say and exits instead.
 import os
 import signal
 import sys
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
+
+if TYPE_CHECKING:
+	from collections.abc import Callable
 
 appDir = os.path.dirname(os.path.abspath(__file__))
 # Under -I, Python leaves the script's own directory off sys.path.
@@ -31,6 +34,10 @@ GDM_GREETER_OPTION = "--gdm-greeter"
 WINE_SETUP_OPTION = "--setup-wine"
 WINE_UNSETUP_OPTION = "--unsetup-wine"
 WINE_EXEC_OPTION = "--wine-exec"
+#: Set to 1 to keep a copy started from a terminal attached to it, so that closing the terminal ends it.
+FOREGROUND_VARIABLE = "LINDA_FOREGROUND"
+#: How long, in seconds, the command started from a terminal waits for the screen reader to be up.
+DETACH_WAIT = 60
 
 
 def _tell(message: str) -> None:
@@ -42,6 +49,57 @@ def _tell(message: str) -> None:
 def _fail(message: str) -> NoReturn:
 	_tell(message)
 	sys.exit(1)
+
+
+def _leaveTerminal(logFileName: str | None) -> "Callable[[], None] | None":
+	"""Moves a copy started from a terminal out of it, so that closing the terminal leaves it running.
+
+	The command the terminal waits on is the parent, which exits once the screen reader is up, or with the
+	screen reader's exit code if it ends first. Until then the screen reader still writes to the terminal,
+	so that a failure to start is seen there. The screen reader goes on in a session of its own, which a
+	terminal that closes does not send SIGHUP to, and which a terminal does not count as a command still
+	running when it asks whether to close.
+
+	Returns what the screen reader calls once it is up, or None where nothing was moved.
+	"""
+	if os.environ.get(FOREGROUND_VARIABLE) == "1":
+		return None
+	terminalFds = [fd for fd in (0, 1, 2) if os.isatty(fd)]
+	if not terminalFds:
+		return None
+	# Not inheritable, so that a program the screen reader starts does not keep the parent waiting.
+	readyRead, readyWrite = os.pipe()
+	pid = os.fork()
+	if pid == 0:
+		os.close(readyRead)
+		os.setsid()
+
+		def detached() -> None:
+			os.write(readyWrite, b"r")
+			os.close(readyWrite)
+			nullFd = os.open(os.devnull, os.O_RDWR)
+			for fd in terminalFds:
+				os.dup2(nullFd, fd)
+			os.close(nullFd)
+
+		return detached
+	os.close(readyWrite)
+	import select
+
+	try:
+		readable, _, _ = select.select([readyRead], [], [], DETACH_WAIT)
+		ready = bool(readable) and os.read(readyRead, 1) == b"r"
+	except KeyboardInterrupt:
+		# Only the command got the interrupt: the screen reader is in a session of its own.
+		_tell("still starting in the background; linda --quit stops it")
+		os._exit(130)
+	if ready or not readable:
+		state = "running" if ready else "still starting"
+		logged = f", and its log is {logFileName}" if logFileName else ""
+		_tell(f"{state} in the background, so this terminal can be closed{logged}; linda --quit stops it")
+		os._exit(0)
+	_, status = os.waitpid(pid, 0)
+	os._exit(os.waitstatus_to_exitcode(status))
 
 
 def _handOverToSay(arguments: list[str]) -> NoReturn:
@@ -353,6 +411,8 @@ def main() -> NoReturn:
 		sys.exit(0)
 	elif appArgs.check_running:
 		sys.exit(1)
+	# Before the locks, which the copy that goes on must hold, and before any thread is started.
+	detached = _leaveTerminal(appArgs.logFileName or None)
 	quitSignals.install()
 	for lock in instanceLocks:
 		try:
@@ -432,6 +492,8 @@ def main() -> NoReturn:
 		# From then on this copy acts on SIGTERM at once, so a copy replacing it need wait no longer.
 		for lock in instanceLocks:
 			core.postNvdaStartup.register(lock.markReady)
+		if detached is not None:
+			core.postNvdaStartup.register(detached)
 		# Once there is a keyboard to take back or an add-on to install, from the main loop that answers.
 		if sessionKind != "none":
 			controlSocket.prepare(ownLockPaths)
