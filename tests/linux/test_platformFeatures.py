@@ -129,7 +129,6 @@ NOT_READ = (
 	"update",
 	"Update mirror",
 	"Prevent display",
-	"ducking",
 	"Sound split",
 	"sound split",
 	"usage statistics",
@@ -190,6 +189,7 @@ def test_settingsLeaveOutWhatLinuxLacks(desktop: DesktopSession):
 	toCategory(desktop, "General", "Audio")
 	assert tabAround(desktop) == [
 		"Audio output device: combo box Default output device collapsed Alt plus D",
+		"Audio ducking mode: combo box No ducking collapsed Alt plus U",
 		"Volume of LNVDA sounds follows voice volume check box not checked",
 		"Volume of LNVDA sounds slider 100",
 		"Time to keep audio device awake after speech (seconds) spin button 30 Alt plus K",
