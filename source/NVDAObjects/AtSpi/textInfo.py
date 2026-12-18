@@ -93,7 +93,8 @@ def formatField(attributes: dict[str, str], defaultLanguage: str | None = None) 
 		except (ValueError, TypeError):
 			log.debugWarning(f"Text attribute {key} has a colour NVDA cannot read: {value!r}")
 	invalid = attributes.get("invalid")
-	if invalid in ("spelling", "true"):
+	# LibreOffice marks a word its spelling check has flagged with text-spelling, not invalid.
+	if invalid in ("spelling", "true") or attributes.get("text-spelling") == "misspelled":
 		field["invalid-spelling"] = True
 	elif invalid == "grammar":
 		field["invalid-grammar"] = True

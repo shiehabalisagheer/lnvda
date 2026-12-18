@@ -218,6 +218,13 @@ class TestAtSpiBufferFormatting(unittest.TestCase):
 		):
 			self.assertEqual(info.getTextWithFields({"reportFontName": True}), ["H"])
 
+	def test_spellingErrorsAreMarkedAsToolkitsGiveThem(self):
+		# GTK and Firefox say invalid; LibreOffice says text-spelling.
+		self.assertTrue(formatField({"invalid": "spelling"}, None).get("invalid-spelling"))
+		self.assertTrue(formatField({"text-spelling": "misspelled"}, None).get("invalid-spelling"))
+		self.assertTrue(formatField({"invalid": "grammar"}, None).get("invalid-grammar"))
+		self.assertNotIn("invalid-spelling", formatField({}, None))
+
 	def test_metaLanguageTagsAreIgnoredWithoutError(self):
 		self.assertNotIn("language", formatField({"language": "x-western"}, None))
 		self.assertEqual(formatField({"language": "fr-CA"}, None)["language"], "fr_CA")
@@ -263,7 +270,7 @@ result = res.testsRun
 def test_atspiBufferFormattingUnitTests(tmp_path: Path):
 	done = harness.runChild(tmp_path, UNIT_TESTS_CHILD, timeout=60)
 	done.assertClean()
-	assert done.value == 6
+	assert done.value == 7
 
 
 def _step(desktop: DesktopSession, chord: str, *expected: str, timeout: float = STEP_BOUND) -> int:
