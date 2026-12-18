@@ -935,6 +935,9 @@ def _ownsActiveWindow(node: Node) -> bool:
 #: Focused objects read at most to find the one that has the keyboard, among those Qt or
 #: Chromium/Electron leaves focused.
 FOCUS_CANDIDATES = 16
+#: Focused objects nested in a root pane that are gone through for the innermost: LibreOffice's
+#: paragraph is focused inside its focused document.
+ROOT_PANE_FOCUS_LEVELS = 4
 #: Items Qt marks focused whenever they are current in their container, focused or not: the current tab
 #: of every tab bar and the current item of every combo box's hidden list.
 _QT_ITEM_ROLES = frozenset({"page tab", "list item", "tree item", "table cell"})
@@ -1935,10 +1938,27 @@ def _rawFocusCandidate(event) -> Node | None:
 				return None
 	else:
 		role = c.role(source)
-	if role == "root pane" and c.toolkit(source) == JAVA_TOOLKIT:
-		# Swing gives the keyboard focus to the window's root pane while one of its menus is open, as
-		# the menu opens, before any item in it is highlighted; that is no control to report.
-		return None
+	if role == "root pane":
+		if c.toolkit(source) == JAVA_TOOLKIT:
+			# Swing gives the keyboard focus to the window's root pane while one of its menus is open, as
+			# the menu opens, before any item in it is highlighted; that is no control to report.
+			return None
+		# LibreOffice focuses its window's root pane as a menu, a toolbar or a dialog gives the keyboard
+		# back, with the document's paragraph, or Calc's sheet, still focused inside it.
+		# Walked first, as Calc answers Collection only after going through every cell of its sheet; the
+		# walk does not go into Writer's document, which manages its descendants, so Collection finds
+		# the paragraph there.
+		inside = source
+		for _ in range(ROOT_PANE_FOCUS_LEVELS):
+			deeper = c.walkForState(inside, "focused")
+			if deeper is None:
+				break
+			inside = deeper
+		if inside == source:
+			found = [n for n in c.matchesWithState(source, "focused", FOCUS_CANDIDATES) if n != source]
+			inside = found[-1] if found else source
+		if inside != source:
+			return activeDescendant(inside) or inside
 	if role == "menu bar" and c.toolkit(source) == "Qt":
 		# Qt focuses its menu bar after the menu it opens, whose first item has the focus without an
 		# event of its own.

@@ -773,6 +773,12 @@ class Client:
 		)
 		return [found for found in (self.node(match) for match in matches or []) if found is not None]
 
+	def walkForState(self, node: Node, state: str, limit: int = WALK_LIMIT) -> Node | None:
+		"""The first showing descendant of node, in tree order, that has state, found by a walk of at
+		most limit accessibles that does not go into an object that manages its descendants: a
+		Collection query goes through every cell of a spreadsheet."""
+		return self._walkForState(node, state, limit)
+
 	def _walkForState(self, node: Node, state: str, limit: int) -> Node | None:
 		stack = list(reversed(self.children(node)))
 		visited = 0
