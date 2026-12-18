@@ -55,6 +55,10 @@ SIBLING_LIMIT = 50
 #: The same for a menu item: a GTK 3 menu built from actions keeps every item it may show, and Caja's
 #: have more than fifty, most of them hidden.
 MENU_SIBLING_LIMIT = 120
+#: Items of a GTK 4 grid view counted, at most: all of them fit in its window when they are counted.
+GRID_ITEM_LIMIT = 300
+#: The toolkit attribute GTK 4 gives every accessible; GTK 3's is "gtk".
+GTK4_TOOLKIT_ATTRIBUTE = "GTK"
 #: Top-level items of a GTK 3 tree view counted at most, and levels followed at most to find an item's.
 TREE_ROW_LIMIT = 200
 TREE_LEVEL_LIMIT = 64
@@ -1182,6 +1186,8 @@ class AtSpi(NVDAObject):
 						return info
 			if role in COUNTED_ROLES or role == Role.RADIOBUTTON:
 				info.update(self._positionAmongSiblings())
+			elif role == Role.TABLECELL and attrs.get("toolkit") == GTK4_TOOLKIT_ATTRIBUTE:
+				info.update(self._gtk4GridPosition())
 		except NodeGone:
 			pass
 		return info
@@ -1194,6 +1200,29 @@ class AtSpi(NVDAObject):
 		if row < 0 or rows <= 0:
 			return {}
 		return {"indexInGroup": row + 1, "similarItemsInGroup": rows}
+
+	def _gtk4GridPosition(self) -> dict[str, int]:
+		"""An item's place in GTK 4's grid view, which Nautilus shows a folder in: a table without the
+		Table interface, whose items are cells that give no position. The view makes items only for what
+		lies near what it shows, so they are counted only while all of them fit in the scrolled window
+		around the view, which then shows no scroll bar."""
+		c = _client()
+		grid = self.atspiParentNode
+		if grid is None or c.role(grid) != "table" or "Table" in c.interfaces(grid):
+			return {}
+		scroller = c.parent(grid)
+		if scroller is None or c.role(scroller) != "scroll pane":
+			return {}
+		if any(
+			c.role(child) == "scroll bar" and "showing" in c.states(child) for child in c.children(scroller)
+		):
+			return {}
+		if c.childCount(grid) > GRID_ITEM_LIMIT:
+			return {}
+		items = [child for child in c.children(grid, GRID_ITEM_LIMIT) if c.role(child) == "table cell"]
+		if self.node not in items:
+			return {}
+		return {"indexInGroup": items.index(self.node) + 1, "similarItemsInGroup": len(items)}
 
 	def _positionAmongSiblings(self) -> dict[str, int]:
 		"""The item's place among the visible siblings of its kind, counted by their roles alone, and
