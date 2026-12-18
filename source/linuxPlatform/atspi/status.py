@@ -10,12 +10,18 @@ off when the last such client leaves; there it is not a setting but a report, an
 ScreenReaderEnabled. Earlier launchers keep both as the desktop's settings, and on GNOME and MATE
 ScreenReaderEnabled is the setting that starts Orca, so it is never touched here.
 
-So IsEnabled is switched on, before NVDA registers for events, when it is off. When NVDA stops, a
-launcher that reports it is left to switch it off once no screen reader remains, which writes none of
-the desktop's settings, as switching it off here would; an earlier launcher gets back what was found.
+So IsEnabled is switched on, before NVDA registers for events, when it is off, and it is left on when
+NVDA stops: a launcher that keeps it as a setting then keeps it for the programs started while NVDA is
+not running, and for the sessions to come.
 
-A Chromium or Electron program started while IsEnabled was off, as one is between one screen reader
-quitting and the next starting, cannot be read until it is restarted, and NVDA names it as it starts.
+Chromium also joins the bus, whatever the status says, when its environment has ACCESSIBILITY_ENABLED=1.
+NVDA gives that to the programs the session bus and the systemd user manager start from now on, and,
+through a file in systemd's environment.d, to every program of the sessions to come, so that a
+program started while no screen reader was running can be read once one starts. A file already there
+is the user's, and is left as it is.
+
+A Chromium or Electron program started while IsEnabled was off and without that variable, as one is
+before NVDA first runs, cannot be read until it is restarted, and NVDA names it as it starts.
 """
 
 import os
@@ -43,8 +49,15 @@ STARTTIME_FIELD = 19
 #: as it starts comes first.
 REPORT_DELAY_MS = 3000
 
-#: Whether claim switched IsEnabled on on a launcher that keeps it as a setting, for release to put back.
-_putBack = False
+#: What makes Chromium, and Electron with it, join the accessibility bus whatever the status says.
+ENVIRONMENT_VARIABLE = "ACCESSIBILITY_ENABLED"
+#: The file under systemd's environment.d that gives the variable to the sessions to come.
+ENVIRONMENT_FILE = "60-lnvda-accessibility.conf"
+ENVIRONMENT_CONTENT = (
+	"# Written by LNVDA, so that Chromium and Electron programs started while no screen reader runs\n"
+	"# can be read once one starts. Remove this file, or set the value to 0, to stop that.\n"
+	f"{ENVIRONMENT_VARIABLE}=1\n"
+)
 
 
 def _sessionBus() -> Gio.DBusConnection | None:
@@ -96,15 +109,67 @@ def _set(bus: Gio.DBusConnection, name: str, value: bool) -> bool:
 
 
 def claim() -> None:
-	"""Switch IsEnabled on when it is off, and remember whether it must be put back."""
-	global _putBack
+	"""Switch IsEnabled on when it is off."""
 	bus = _sessionBus()
 	if bus is None or _get(bus, ENABLED) is not False:
 		return
-	if not _set(bus, ENABLED, True):
+	if _set(bus, ENABLED, True):
+		log.info(f"Accessibility status: switched {ENABLED} on")
+
+
+def _environmentFile() -> str:
+	configHome = os.environ.get("XDG_CONFIG_HOME")
+	if not configHome or not os.path.isabs(configHome):
+		configHome = os.path.join(os.path.expanduser("~"), ".config")
+	return os.path.join(configHome, "environment.d", ENVIRONMENT_FILE)
+
+
+def _writeEnvironmentFile() -> None:
+	path = _environmentFile()
+	if os.path.lexists(path):
 		return
-	_putBack = _get(bus, SCREEN_READER_ENABLED) is not None
-	log.info(f"Accessibility status: switched {ENABLED} on")
+	try:
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		temporary = f"{path}.{os.getpid()}.tmp"
+		with open(temporary, "x", encoding="utf-8") as f:
+			f.write(ENVIRONMENT_CONTENT)
+		os.replace(temporary, path)
+	except OSError as e:
+		log.debugWarning(f"Accessibility status: {path} cannot be written: {e}")
+		return
+	log.info(f"Accessibility status: wrote {path}")
+
+
+def _call(bus: Gio.DBusConnection, name: str, path: str, interface: str, method: str, value) -> None:
+	try:
+		bus.call_sync(name, path, interface, method, value, None, Gio.DBusCallFlags.NONE, TIMEOUT_MS, None)
+	except GLib.Error as e:
+		log.debug(f"Accessibility status: {interface}.{method} failed: {e.message}")
+
+
+def keepOnForLaterPrograms() -> None:
+	"""Have Chromium and Electron programs started from now on join the accessibility bus, in this session
+	and those to come, even while no screen reader runs."""
+	_writeEnvironmentFile()
+	bus = _sessionBus()
+	if bus is None:
+		return
+	_call(
+		bus,
+		"org.freedesktop.DBus",
+		"/org/freedesktop/DBus",
+		"org.freedesktop.DBus",
+		"UpdateActivationEnvironment",
+		GLib.Variant("(a{ss})", ({ENVIRONMENT_VARIABLE: "1"},)),
+	)
+	_call(
+		bus,
+		"org.freedesktop.systemd1",
+		"/org/freedesktop/systemd1",
+		"org.freedesktop.systemd1.Manager",
+		"SetEnvironment",
+		GLib.Variant("(as)", ([f"{ENVIRONMENT_VARIABLE}=1"],)),
+	)
 
 
 def _stat(processID: int | str) -> list[bytes]:
@@ -200,14 +265,3 @@ def reportUnreadable() -> None:
 	import core
 
 	core.callLater(REPORT_DELAY_MS, report)
-
-
-def release() -> None:
-	"""Put back what claim switched on, where the launcher keeps it as a setting."""
-	global _putBack
-	if not _putBack:
-		return
-	_putBack = False
-	bus = _sessionBus()
-	if bus is not None and _set(bus, ENABLED, False):
-		log.info(f"Accessibility status: switched {ENABLED} off again")
