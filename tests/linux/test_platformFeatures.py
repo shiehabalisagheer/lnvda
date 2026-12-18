@@ -274,7 +274,6 @@ REMOVED_COMMANDS = sorted(
 		"activateInputCompositionDialog",
 		"activateMagnifierSettingsDialog",
 		"activateWindowsOCRSettings",
-		"cycleAudioDuckingMode",
 		"cycleSoundSplit",
 		"moveMouseToView",
 		"panDown",

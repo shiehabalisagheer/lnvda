@@ -22,6 +22,7 @@ from typing import (
 	Any,
 )
 
+import audioDucking
 import braille
 import braille.constants
 import braille.display
@@ -3474,6 +3475,19 @@ class AudioPanel(SettingsPanel):
 				selection = 0
 		self.deviceList.SetSelection(selection)
 
+		# Translators: This is a label for the audio ducking combo box in the Audio Settings dialog.
+		duckingListLabelText = _("Audio d&ucking mode:")
+		self.duckingList = sHelper.addLabeledControl(
+			duckingListLabelText,
+			wx.Choice,
+			choices=[mode.displayString for mode in audioDucking.AudioDuckingMode],
+		)
+		self.bindHelpEvent("SelectSynthesizerDuckingMode", self.duckingList)
+		index = config.conf["audio"]["audioDuckingMode"]
+		self.duckingList.SetSelection(index)
+		if not audioDucking.isAudioDuckingSupported():
+			self.duckingList.Disable()
+
 		# Translators: This is the label for a checkbox control in the
 		# Audio settings panel.
 		label = _("Volume of NVDA sounds follows voice volume")
@@ -3529,6 +3543,11 @@ class AudioPanel(SettingsPanel):
 
 		config.conf["audio"]["soundVolumeFollowsVoice"] = self.soundVolFollowCheckBox.IsChecked()
 		config.conf["audio"]["soundVolume"] = self.soundVolSlider.GetValue()
+		if audioDucking.isAudioDuckingSupported():
+			index = self.duckingList.GetSelection()
+			audioDucking.setAudioDuckingMode(index)
+			if audioDucking.isAudioDuckingSupported():
+				config.conf["audio"]["audioDuckingMode"] = index
 		config.conf["audio"]["audioAwakeTime"] = self.audioAwakeTimeEdit.GetValue()
 
 	def onPanelActivated(self):

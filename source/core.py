@@ -696,6 +696,10 @@ def main():
 
 	log.debug("initializing nvwave")
 	nvwave.initialize()
+	import audioDucking
+
+	log.debug("initializing audio ducking")
+	audioDucking.initialize()
 	if not globalVars.appArgs.minimal and config.conf["general"]["playStartAndExitSounds"]:
 		try:
 			nvwave.playWaveFile(applicationResources.dataPath("waves", "start.wav"))
@@ -1035,6 +1039,9 @@ def main():
 		except:  # noqa: E722, S110
 			pass
 	# We cannot terminate nvwave until after we perform nvwave.playWaveFile
+	import audioDucking
+
+	_terminate(audioDucking, name="audio ducking")
 	_terminate(nvwave)
 	_terminate(NVDAHelper)
 	# Log and join any remaining non-daemon threads here,
