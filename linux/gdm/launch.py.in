@@ -1,4 +1,4 @@
-"""Validate the GDM installation using the distribution Python before starting Linda's Python."""
+"""Validate the login screen installation using the distribution Python before starting Linda's Python."""
 
 import ctypes
 from functools import cache
@@ -103,7 +103,13 @@ def _watchParent(pid: int) -> None:
 
 def main() -> None:
 	mode = sys.argv[1:]
-	reader = len(mode) == 2 and mode[0] == "--reader" and mode[1].isascii() and mode[1].isdigit()
+	# The GDM supervisor starts the reader with --reader, and the LightDM wrapper with --lightdm-reader.
+	reader = (
+		len(mode) == 2
+		and mode[0] in ("--reader", "--lightdm-reader")
+		and mode[1].isascii()
+		and mode[1].isdigit()
+	)
 	if not reader and mode not in ([], ["--verify"], ["--verify-layout"], ["--enable"], ["--disable"]):
 		sys.exit(2)
 	launching = reader or not mode
@@ -141,7 +147,7 @@ def main() -> None:
 	environment["XDG_DATA_DIRS"] = "/usr/share"
 	if reader:
 		command = "import linda; linda.main()"
-		arguments = ["--gdm-greeter"]
+		arguments = ["--lightdm-greeter" if mode[0] == "--lightdm-reader" else "--gdm-greeter"]
 	else:
 		command = "from linuxPlatform.gdmSupervisor import main; main()"
 		arguments = []

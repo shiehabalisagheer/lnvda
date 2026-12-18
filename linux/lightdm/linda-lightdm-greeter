@@ -1,0 +1,19 @@
+#!/bin/sh
+# LightDM starts every greeter through this. Whatever happens here, the greeter must start.
+STOCK=/usr/lib/lightdm/lightdm-greeter-session
+if [ "${1-}" != --start ]; then
+	# The distribution's wrapper gives the greeter its D-Bus session, which the reader shares.
+	if [ -x "$STOCK" ]; then
+		exec "$STOCK" "$0" --start "$@"
+	fi
+	if [ -z "${DBUS_SESSION_BUS_ADDRESS-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+		exec dbus-run-session -- "$0" --start "$@"
+	fi
+	set -- --start "$@"
+fi
+shift
+if [ -f /etc/linda-gdm-enabled ]; then
+	# The reader leaves with the greeter, which keeps this process ID once it replaces this script.
+	/usr/bin/python3 -ISB /usr/lib/linda-gdm/launch.py --lightdm-reader "$$" </dev/null >/dev/null 2>&1 &
+fi
+exec "$@"

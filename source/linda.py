@@ -30,6 +30,10 @@ SESSION_REPORT_OPTION = "--session-report"
 TAKE_KEYBOARD_OPTION = "--take-keyboard"
 #: Starts the isolated screen reader in a local GDM Wayland greeter.
 GDM_GREETER_OPTION = "--gdm-greeter"
+#: Starts the isolated screen reader in a LightDM greeter, which runs on X11.
+LIGHTDM_GREETER_OPTION = "--lightdm-greeter"
+#: The variable each greeter option sets for the screen reader it starts.
+GREETER_VARIABLES = {GDM_GREETER_OPTION: "LINDA_GDM_GREETER", LIGHTDM_GREETER_OPTION: "LINDA_LIGHTDM_GREETER"}
 #: Options handled before NVDA's argument parser for Wine/Proton prefix setup and command execution.
 WINE_SETUP_OPTION = "--setup-wine"
 WINE_UNSETUP_OPTION = "--unsetup-wine"
@@ -212,36 +216,46 @@ def _takeArguments(appArgs, unknownArgs: list[str], cwd: str) -> tuple[list[str]
 	return installAddons, remoteUrls, remaining
 
 
-def _checkGdmRequest(arguments: list[str]) -> None:
+def _greeterOption(arguments: list[str]) -> str | None:
+	"""The greeter option among arguments, which must then be the only one."""
+	for option in GREETER_VARIABLES:
+		if option in arguments:
+			if arguments != [option]:
+				_fail(f"{option} takes no other argument")
+			return option
+	return None
+
+
+def _checkGreeterRequest() -> None:
 	from linuxPlatform import gdmAutostart
 
-	if arguments != [GDM_GREETER_OPTION]:
-		_fail(f"{GDM_GREETER_OPTION} takes no other argument")
 	if not gdmAutostart.isEnabled():
 		sys.exit(0)
 
 
-def _gdmArguments():
+def _greeterArguments(option: str = GDM_GREETER_OPTION):
 	from tempfile import TemporaryDirectory
 
 	from linuxPlatform import displayServer, session
 	from linuxPlatform.gdmSupervisor import runtimeDirectory
 
-	if not (session.isGreeter() and displayServer.isWayland()):
+	# GDM's greeter runs on Wayland, and LightDM's on X11 alone.
+	wayland = option == GDM_GREETER_OPTION
+	if not (session.isGreeter() and displayServer.isWayland() == wayland):
 		sys.exit(0)
 	try:
-		config = TemporaryDirectory(prefix="linda-gdm-", dir=runtimeDirectory())
+		config = TemporaryDirectory(prefix="linda-greeter-", dir=runtimeDirectory())
 	except OSError as error:
-		_fail(f"cannot create GDM configuration: {error}")
-	os.environ["LINDA_GDM_GREETER"] = "1"
+		_fail(f"cannot create the login screen configuration: {error}")
+	os.environ[GREETER_VARIABLES[option]] = "1"
 	return ["--config-path", config.name, "--secure", "--minimal", "--disable-addons"], config
 
 
 def main() -> NoReturn:
 	# Handle this first so it cannot be combined with any other entry point.
-	gdmGreeter = GDM_GREETER_OPTION in sys.argv[1:]
-	if gdmGreeter:
-		_checkGdmRequest(sys.argv[1:])
+	greeter = _greeterOption(sys.argv[1:])
+	if greeter:
+		_checkGreeterRequest()
 	# Before NVDA's parser, which takes any argument it does not know and starts the screen reader anyway.
 	if sys.argv[1:2] == [SAY_COMMAND]:
 		_handOverToSay(sys.argv[2:])
@@ -312,8 +326,8 @@ def main() -> NoReturn:
 	# bootstrap.install() has already refused every platform but Linux.
 
 	_greeterConfig = None
-	if gdmGreeter:
-		cliArgs, _greeterConfig = _gdmArguments()
+	if greeter:
+		cliArgs, _greeterConfig = _greeterArguments(greeter)
 
 	(globalVars.appArgs, globalVars.unknownAppArgs) = getParser().parse_known_args(cliArgs)
 	appArgs = globalVars.appArgs
@@ -455,8 +469,8 @@ def main() -> NoReturn:
 			appArgs.secure = True
 		appArgs.changeScreenReaderFlag = False
 		appArgs.minimal = True
-		# The GDM service supplies a temporary config path. Other greeter launches use the greeter
-		# user's own configuration directory.
+		# The GDM service and the LightDM wrapper supply a temporary config path. Other greeter
+		# launches use the greeter user's own configuration directory.
 	# Also only once the locks are held, as the copy being replaced could still have been writing the
 	# add-on store's cache. Secure mode writes nothing, and a directory given with -c keeps its caches.
 	if not appArgs.secure and xdg.isDefaultConfigDir(appArgs.configPath or xdg.userConfigDir()):

@@ -156,6 +156,9 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 		"/usr/share/polkit-1/actions/io.github.mudb0y.linda.gdm.policy",
 		"/usr/lib/linda-gdm/launch.py",
 		"/usr/lib/linda-gdm/linda-set-gdm-autostart",
+		# And on LightDM's, whose greeters all start through the wrapper.
+		"/usr/lib/linda-gdm/linda-lightdm-greeter",
+		"/usr/share/lightdm/lightdm.conf.d/60-lnvda.conf",
 	}
 	found = set()
 	appDir = installed.appDir
