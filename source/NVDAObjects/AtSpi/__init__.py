@@ -356,6 +356,15 @@ def _formatKeySequence(sequence: str) -> str:
 	return "+".join([*mods, key])
 
 
+class QtQuickSection(NVDAObject):
+	"""A QQuickWidget, or a filler around one, that has taken the focus while its scene's own focus
+	stays where it was, read as a section of the page: KDE's System Settings moves Tab through such
+	boxes, which name and hold nothing the keyboard reaches, and the page around them is said by its
+	name as their ancestor."""
+
+	role = Role.SECTION
+
+
 class AtSpi(NVDAObject):
 	"""An accessible reached through AT-SPI."""
 
@@ -387,6 +396,21 @@ class AtSpi(NVDAObject):
 			return
 		super().event_stateChange()
 
+	def _get__isQtQuickHost(self) -> bool:
+		"""Whether this filler is a QQuickWidget, or a filler around one, whose scene the handler has
+		found, or an unnamed childless filler that takes the focus, as a QQuickWidget whose scene is not
+		known."""
+		if handler.qtQuickSceneOfHost(self.node) is not None:
+			return True
+		try:
+			return (
+				"focusable" in self.atspiStates
+				and not _client().name(self.node)
+				and _client().childCount(self.node) == 0
+			)
+		except NodeGone:
+			return False
+
 	def findOverlayClasses(self, clsList) -> None:
 		role = self.role
 		states = self.atspiStates
@@ -396,6 +420,8 @@ class AtSpi(NVDAObject):
 			clsList.append(ChromiumObject)
 			if role == Role.LANDMARK:
 				clsList.append(WebLandmark)
+		if self.atspiRole == "filler" and self.toolkit == QT and self._isQtQuickHost:
+			clsList.append(QtQuickSection)
 		if role == Role.TOGGLEBUTTON and self._comboBoxAbove is not None:
 			clsList.append(ComboBoxButton)
 		if role == Role.SPINBUTTON and "Text" in ifaces and "Value" in ifaces:
