@@ -9,6 +9,7 @@ import time
 
 import api
 import appModuleHandler
+import braille
 import config
 import eventHandler
 import speech
@@ -267,7 +268,17 @@ class LibreOfficeParagraph(LibreOfficeText):
 	def _get_states(self) -> set[State]:
 		states = super().states
 		states.discard(State.MULTILINE)
+		# Writer marks a paragraph selected, and every paragraph multi-selectable, while text in it is
+		# selected; NVDA reports the selected text itself.
+		states.discard(State.SELECTED)
+		states.discard(State.MULTISELECTABLE)
 		return states
+
+	def event_stateChange(self) -> None:
+		# The state Writer changes on a paragraph that has the focus is the selected state above, as the
+		# selection grows into or out of it; speaking the paragraph's states then said "selected
+		# editable" over the selected text.
+		braille.handler.handleUpdate(self)
 
 	def reportFocus(self) -> None:
 		if sayAll.SayAllHandler.isRunning():
