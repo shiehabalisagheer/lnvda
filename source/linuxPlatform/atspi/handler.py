@@ -941,6 +941,9 @@ ROOT_PANE_FOCUS_LEVELS = 4
 #: Items Qt marks focused whenever they are current in their container, focused or not: the current tab
 #: of every tab bar and the current item of every combo box's hidden list.
 _QT_ITEM_ROLES = frozenset({"page tab", "list item", "tree item", "table cell"})
+#: Roles of the views whose items have _QT_ITEM_ROLES. Dolphin's view, a widget of KDE's own, is never
+#: marked focusable or focused, though it says that it gains the focus.
+_QT_VIEW_ROLES = frozenset({"list", "list box", "table", "tree", "tree table"})
 _QT_MENU_ROLES = frozenset({"menu item", "check menu item", "radio menu item", "menu", "popup menu"})
 #: Document roles Chromium and Electron leave marked focused in inactive or empty WebContentsViews.
 _CHROMIUM_DOCUMENT_ROLES = frozenset({"document web", "document frame"})
@@ -1887,7 +1890,27 @@ def _focusCandidate(event) -> Node | None:
 		return node
 	if around and _isEvolution(node):
 		return _eTableCursorRow(node)
-	return node
+	return _qtComboEdit(node) or node
+
+
+#: Roles of the field a Qt combo box is typed into.
+_QT_COMBO_EDIT_ROLES = frozenset({"text", "entry"})
+
+
+def _qtComboEdit(node: Node) -> Node | None:
+	"""The field an editable Qt combo box is typed into, while it has the keyboard: Qt gives the focus
+	to the combo box, as Dolphin's location bar, and the typing and the caret to the field inside it,
+	which NVDA would otherwise never hear from."""
+	c = client()
+	try:
+		if c.role(node) != "combo box" or c.toolkit(node) != "Qt":
+			return None
+		for child in c.children(node):
+			if c.role(child) in _QT_COMBO_EDIT_ROLES and {"focused", "editable"} <= c.states(child):
+				return child
+	except (AppHung, NodeGone):
+		return None
+	return None
 
 
 def _rawFocusCandidate(event) -> Node | None:
@@ -1945,6 +1968,16 @@ def _rawFocusCandidate(event) -> Node | None:
 		parent = c.parent(source) if "selected" in states else None
 		if parent is not None and c.role(parent) == "document presentation":
 			pass
+		elif (
+			eventType == "object:state-changed:focused"
+			and _detail1
+			and role in _QT_VIEW_ROLES
+			and "focusable" not in states
+			and c.toolkit(source) == "Qt"
+		):
+			# Dolphin's view with no item, the focus in an empty folder, gains the focus by this event
+			# alone; its loss of the focus to its first item, later in the batch, rules it out.
+			return source
 		elif role in _INLINE_EDIT_CONTAINERS and (eventType != "object:state-changed:focused" or _detail1):
 			# Inline cell editing (issue #208) can emit state-changed:focused on the outer panel/container
 			# with "focused" already on the child paragraph rather than on the container itself.
@@ -2174,7 +2207,7 @@ def _processFocus(event, mayRetry: bool = True) -> bool:
 	if switchedBack:
 		_switchedBackTo = None
 	last = eventHandler.lastQueuedFocusObject
-	if getattr(last, "node", None) == node and not switchedBack:
+	if getattr(last, "node", None) == node and not switchedBack and not _isAnotherQtItem(node):
 		_rememberWindowFocus(event, node)
 		return True
 	try:
@@ -2216,7 +2249,35 @@ def _processFocus(event, mayRetry: bool = True) -> bool:
 		queueHandler.queueFunction(queueHandler.eventQueue, _leaveFocusForSwitch)
 	eventHandler.queueEvent("gainFocus", obj)
 	_queuedFocusRole = (node, getattr(obj, "role", None))
+	_noteQueuedQtItem(node)
 	return True
+
+
+#: The Qt item last queued as the focus, with its name then.
+_queuedQtItem: tuple[Node, str] | None = None
+
+
+def _noteQueuedQtItem(node: Node) -> None:
+	global _queuedQtItem
+	_queuedQtItem = None
+	try:
+		c = client()
+		if c.toolkit(node) == "Qt" and c.role(node) in _QT_ITEM_ROLES:
+			_queuedQtItem = (node, c.name(node))
+	except (AppHung, NodeGone):
+		pass
+
+
+def _isAnotherQtItem(node: Node) -> bool:
+	"""Whether node, the focus already queued, is now another item: Qt names an item of a view by its
+	row and column, so the first file of a folder Dolphin opens is the same accessible as the folder
+	it was opened from."""
+	if _queuedQtItem is None or _queuedQtItem[0] != node:
+		return False
+	try:
+		return client().name(node) != _queuedQtItem[1]
+	except (AppHung, NodeGone):
+		return False
 
 
 #: Seconds a Chromium field's focus is held when it comes while an item of a list has the focus. A quick
