@@ -267,6 +267,8 @@ class _TextReader(_Reader):
 		# For lines after the first, it's also more efficient because
 		# we're already at the start of the line, so there's no need to search backwards.
 		delta = self.reader.move(textInfos.UNIT_READINGCHUNK, 1, endPoint="end")
+		if delta <= 0 and self._flowOn():
+			return True
 		if delta <= 0:
 			# No more text.
 			if isinstance(self.reader.obj, textInfos.DocumentWithPageTurns):
@@ -277,6 +279,36 @@ class _TextReader(_Reader):
 				self.finish()
 			return False
 		return True
+
+	def _flowOn(self) -> bool:
+		"""Move the reader to the next object the text flows to, for an object whose text ends where
+		its own object does though the document goes on, as a LibreOffice Writer paragraph, which opts in
+		with C{sayAllFollowsFlowsTo}. Objects with no text, such as blank paragraphs, are passed over.
+		@return: C{True} if the reader now spans the first reading chunk of a following object.
+		"""
+		obj = self.reader.obj
+		if not getattr(obj, "sayAllFollowsFlowsTo", False):
+			return False
+		for _ in range(self.MAX_FLOWS_TO_SKIPPED):
+			try:
+				obj = obj.flowsTo
+			except (AttributeError, NotImplementedError, LookupError, RuntimeError):
+				return False
+			if not obj:
+				return False
+			try:
+				reader = obj.makeTextInfo(textInfos.POSITION_FIRST)
+				reader.collapse()
+				delta = reader.move(textInfos.UNIT_READINGCHUNK, 1, endPoint="end")
+			except (NotImplementedError, LookupError, RuntimeError):
+				return False
+			if delta > 0:
+				self.reader = reader
+				return True
+		return False
+
+	#: How many empty objects in a row L{_flowOn} passes over before it takes the text to have ended.
+	MAX_FLOWS_TO_SKIPPED = 100
 
 	def collapseLineImpl(self) -> bool:
 		"""
