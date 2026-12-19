@@ -74,10 +74,15 @@ def test_cajaFindsFilesByFirstLetter(desktop: DesktopSession, tmp_path: Path):
 	# The view has the focus as the folder opens, and none of its files.
 	step(desktop, "b", "banana dot txt 3 of 5")
 	step(desktop, "b", "berry dot txt 4 of 5")
-	# The context menu opens on no item, as GTK's do, and closing it gives the file back.
+	# The context menu opens on no item, as GTK's do, and closing it gives the file back, which alone
+	# is said, as on Windows: not the window GTK draws the menu in, named after the folder's.
 	step(desktop, "shift+F10", "menu")
 	step(desktop, "Down", "Open…")
-	step(desktop, "Escape", "docs", "berry dot txt 4 of 5")
+	mark = step(desktop, "Escape", "berry dot txt 4 of 5")
+	assert "docs" not in desktop.spokenSince(mark)
+	# Caja gives the focus back to the view, not its file, after the menu bar: the file is said.
+	step(desktop, "F10", "File…")
+	step(desktop, "Escape", "Icon View list", "berry dot txt 4 of 5")
 	time.sleep(NEW_SEARCH)
 	step(desktop, "s", "sub 1 of 5")
 	# Into a folder and back, which Caja does in the same view without moving the focus.
