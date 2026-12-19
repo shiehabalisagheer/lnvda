@@ -996,7 +996,7 @@ result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
 	)
 	assert value == {
 		"queued": [["show", "/ov"], ["show", "/dash"]],
-		"spoken": ["Overview"],
+		"spoken": ["Overview, type to search"],
 		"passedOn": ["tip"],
 	}, value
 
@@ -1117,6 +1117,36 @@ result = {"afterTyping": afterTyping, "later": later, "sent": sent, "cleared": c
 		"afterTyping": [["speak", "Files"]],
 		"later": ["cancel", ["speak", "Settings"]],
 		"sent": ["escape", "escape"],
-		"cleared": [["message", "Overview"]],
+		"cleared": [["message", "Overview, type to search"]],
 		"closed": [],
 	}, value
+
+
+def test_overviewWordsServeGnomeShellOnWaylandAlone(tmp_path: Path):
+	""" "Overview, type to search" is the GNOME Shell app module's, which serves the gnome-shell process
+	alone, and only in a Wayland session: an X session's shell is read as before, and MATE's and Plasma's
+	programs, which are other processes, never meet it. GNOME 46 (Ubuntu 24.04) and 51 (Ubuntu 26.10)
+	both leave nothing focused in the overview, and take what is typed into its search."""
+	value = _run(
+		tmp_path,
+		r"""
+import os
+import appModuleHandler
+import appModules
+from linuxPlatform import displayServer, processes
+
+bundled = os.path.dirname(appModules.__file__)
+usable = {}
+for wayland in (True, False):
+	displayServer.isWayland = lambda wayland=wayland: wayland
+	usable["wayland" if wayland else "x11"] = processes.isAppModuleUsable(
+		"gnome_shell", gnome_shell.__file__, bundled
+	)
+served = {
+	name: appModuleHandler._getPossibleAppModuleNamesForExecutable(name)
+	for name in ("gnome-shell", "marco", "caja", "plasmashell", "kwin_wayland")
+}
+result = {"usable": usable, "gnomeShellServes": [n for n, names in served.items() if "gnome_shell" in names]}
+""",
+	)
+	assert value == {"usable": {"wayland": True, "x11": False}, "gnomeShellServes": ["gnome-shell"]}, value

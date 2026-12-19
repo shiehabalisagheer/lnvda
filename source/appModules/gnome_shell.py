@@ -496,6 +496,14 @@ def _reportSearchResult(result: NVDAObject, cancel: bool = True) -> None:
 		)
 
 
+def _sayOverview(name: str) -> None:
+	"""Say the overview by its name, and that typing searches: the shell leaves nothing focused in it,
+	and takes what is typed into its search entry, which never says it has the focus."""
+	# Translators: Spoken as GNOME's overview opens, after its name ("Overview"): what is typed there
+	# goes to its search, though nothing has the focus.
+	ui.message(_("{overview}, type to search").format(overview=name))
+
+
 def _isOverview(node) -> bool:
 	"""Whether node, a named panel of the shell, is the overview: the first child of the first child of
 	its first child is the search entry, a focusable panel whose first child is the text."""
@@ -580,7 +588,7 @@ class AppModule(appModuleHandler.AppModule):
 					return
 				if c.role(node) == "panel" and c.name(node) and _isOverview(node):
 					if "showing" in c.states(node):
-						ui.message(c.name(node).strip())
+						_sayOverview(c.name(node).strip())
 					return
 		except NodeGone:
 			return
@@ -707,7 +715,7 @@ class AppModule(appModuleHandler.AppModule):
 
 	def event_show(self, obj, nextHandler):
 		"""The handler gives the shell's named panels a show event as they show: the overview is said by
-		its name, and no other panel."""
+		its name, with a word that typing searches, and no other panel."""
 		node = getattr(obj, "node", None)
 		if obj.role != controlTypes.Role.PANEL or node is None:
 			nextHandler()
@@ -720,7 +728,7 @@ class AppModule(appModuleHandler.AppModule):
 			return
 		if name:
 			self._cancelSearchStatus()
-			ui.message(name)
+			_sayOverview(name)
 
 	def event_nameChange(self, obj, nextHandler):
 		if obj.role in LABEL_ROLES and _focusIsInApp(self) and _isSearchStatusOf(obj, api.getFocusObject()):
