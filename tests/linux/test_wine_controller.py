@@ -1678,6 +1678,23 @@ def pump():
 	while not queueHandler.eventQueue.empty():
 		queueHandler.pumpAll()
 
+# Calls controller.speakSsml as a bridge would, pumping until it answers: (ok, result, code, message).
+def callSyncSsml(srv, sess, params, timeout=2.0):
+	done = threading.Event()
+	out = []
+	srv._requestHandlers["controller.speakSsml"](
+		sess,
+		"controller.speakSsml",
+		params,
+		lambda ok, r, c, m: out.append((ok, r, c, m)) or done.set() or True,
+	)
+	deadline = time.monotonic() + timeout
+	while not done.is_set() and time.monotonic() < deadline:
+		pump()
+		time.sleep(0.01)
+	assert done.is_set(), f"Sync speakSsml never answered: {params}"
+	return out[0]
+
 def makeFakeSession():
 	events = []
 	state = {"closed": False}

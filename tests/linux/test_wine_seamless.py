@@ -513,6 +513,7 @@ class SeamlessApps:
 	sentinel_64: Path
 	sentinel_32: Path
 	bundled_64_dir: Path
+	bundled_32_dir: Path
 
 
 def _ensureSourceOnPath() -> None:
@@ -625,6 +626,11 @@ def seamlessApps(tmp_path_factory: pytest.TempPathFactory) -> SeamlessApps:
 	bundled64Dir.mkdir()
 	shutil.copy2(ctlr_64, bundled64Dir / ctlr_64.name)
 	shutil.copy2(wineBin / "nvdaControllerClient64.dll", bundled64Dir / "nvdaControllerClient64.dll")
+	# The same for a 32-bit app that ships nvdaControllerClient32.dll.
+	bundled32Dir = buildRoot / "bundled32"
+	bundled32Dir.mkdir()
+	shutil.copy2(ctlr_32, bundled32Dir / ctlr_32.name)
+	shutil.copy2(wineBin / "nvdaControllerClient32.dll", bundled32Dir / "nvdaControllerClient32.dll")
 	assert (wineRoot / "bin64" / "nvdaControllerClient.dll").is_file()
 	assert (wineRoot / "bin32" / "nvdaControllerClient.dll").is_file()
 
@@ -638,6 +644,7 @@ def seamlessApps(tmp_path_factory: pytest.TempPathFactory) -> SeamlessApps:
 		sentinel_64=sentinel_64,
 		sentinel_32=sentinel_32,
 		bundled_64_dir=bundled64Dir,
+		bundled_32_dir=bundled32Dir,
 	)
 
 
