@@ -7,11 +7,18 @@ Each icon is a focusable box the extension names, three boxes below the monitor'
 of the set it is in. It is read as a list item with its place among the grid's icons, in the order the
 extension lays them out: by column from left to right, and down each column. A container the user
 cannot reach, with no named focusable box at the bottom, is not counted.
+
+The extension has laid its icons out three ways, and each is read the same: three boxes below the
+container up to Ubuntu 24.04, the container itself in Ubuntu 26.04, and, from Ubuntu 26.10, where it is
+built on GTK 4, an empty focusable box with GTK's label role at the end of the container, which was read
+as a line of text. fixtures/apps/desktopIcons/ding.py lays its icons out as the GTK 4 extension does.
 """
 
+import sys
 from pathlib import Path
 
 import harness
+from desktopSession import DesktopSession
 
 CODE = """
 	from linuxPlatform.atspi import client as atspiClient
@@ -25,6 +32,7 @@ CODE = """
 	names = {}
 	states = {}
 	extents = {}
+	roles = {}
 
 
 	class Client:
@@ -47,12 +55,16 @@ CODE = """
 		def extents(self, n):
 			return extents.get(n.key)
 
+		def role(self, n):
+			return roles.get(n.key, "filler")
+
 
 	atspiClient._client = Client()
 
 
-	def node(path, parent, *nodeStates, name="", at=None):
+	def node(path, parent, *nodeStates, name="", at=None, role="filler"):
 		made = Node(BUS, path, None)
+		roles[made.key] = role
 		parents[made.key] = parent
 		children.setdefault(parent.key, []).append(made)
 		names[made.key] = name
@@ -71,7 +83,9 @@ CODE = """
 		outer = node(f"/c{index}/o", container, "showing")
 		inner = node(f"/c{index}/o/i", outer, "showing")
 		node(f"/c{index}/label", container, "showing", name=name)
-		return node(f"/c{index}/o/i/icon", inner, "focusable", "showing", name=name, at=at)
+		made = node(f"/c{index}/o/i/icon", inner, "focusable", "showing", name=name, at=at)
+		node(f"/c{index}/o/i/icon/picture", made, "showing", role="icon")
+		return made
 
 
 	# Added out of their places: the grid's children come in the order the extension made them.
@@ -89,6 +103,32 @@ CODE = """
 		return obj._get_positionInfo()
 
 
+	# Ubuntu 26.04: the container is the focusable box, and holds the icon's picture and its label.
+	grid26 = node("/grid26", window, "showing")
+
+	def icon26(index, name, at):
+		made = node(f"/d{index}", grid26, "focusable", "showing", name=name, at=at)
+		node(f"/d{index}/picture", made, "showing")
+		node(f"/d{index}/label", made, "showing")
+		return made
+
+	trash26 = icon26(0, "Trash Folder", (0, 100))
+	home26 = icon26(1, "Home Folder", (0, 0))
+
+	# Ubuntu 26.10, on GTK 4: an empty focusable label at the end of the container, which places it.
+	grid2610 = node("/grid2610", window, "showing")
+
+	def icon2610(index, name, at):
+		container = node(f"/e{index}", grid2610, "showing", role="panel", at=at)
+		node(f"/e{index}/picture", container, "showing", role="image")
+		labels = node(f"/e{index}/labels", container, "showing", role="panel")
+		node(f"/e{index}/labels/text", labels, "showing", name=name.split()[0], role="label")
+		return node(f"/e{index}/icon", container, "focusable", "showing", name=name, role="label")
+
+	notes2610 = icon2610(0, "notes.txt File", (0, 200))
+	home2610 = icon2610(1, "Home Folder", (0, 0))
+	projects2610 = icon2610(2, "Projects Folder", (0, 100))
+
 	result = {
 		"order": [names[n.key] for n in ding.iconsOf(grid)],
 		"grid": ding.gridOf(home) == grid,
@@ -96,6 +136,12 @@ CODE = """
 		"notes": position(notes),
 		"trash": position(trash),
 		"stray": position(window),
+		"order26": [names[n.key] for n in ding.iconsOf(grid26)],
+		"grid26": ding.gridOf(home26) == grid26,
+		"home26": position(home26),
+		"order2610": [names[n.key] for n in ding.iconsOf(grid2610)],
+		"grid2610": ding.gridOf(home2610) == grid2610,
+		"notes2610": position(notes2610),
 	}
 """
 
@@ -110,4 +156,44 @@ def test_desktopIconsSayTheirPlaceInTheGrid(tmp_path: Path) -> None:
 		"notes": {"indexInGroup": 3, "similarItemsInGroup": 4},
 		"trash": {"indexInGroup": 4, "similarItemsInGroup": 4},
 		"stray": {},
+		"order26": ["Home Folder", "Trash Folder"],
+		"grid26": True,
+		"home26": {"indexInGroup": 1, "similarItemsInGroup": 2},
+		"order2610": ["Home Folder", "Projects Folder", "notes.txt File"],
+		"grid2610": True,
+		"notes2610": {"indexInGroup": 3, "similarItemsInGroup": 3},
 	}, done.value
+
+
+SESSION_CONFIG = harness.HERE / "fixtures" / "sessionConfig" / "nvda.ini"
+#: Seconds from starting LNVDA to its first words; a start under the rig takes about three.
+STARTUP_BOUND = 60.0
+
+
+def test_gtk4DesktopIconsAreListItemsWithTheirPlace(tmp_path: Path) -> None:
+	# Before, each icon of Ubuntu 26.10's desktop was said as a line of text, with no place among the
+	# others: "Home Folder text".
+	with DesktopSession(tmp_path / "desktop") as desktop:
+		nvda = desktop.startNVDA(SESSION_CONFIG)
+		nvda.waitForLog("NVDA initialized", STARTUP_BOUND)
+		mark = desktop.mark()
+		icons = desktop.startApp(
+			[sys.executable, str(harness.HERE / "fixtures" / "apps" / "desktopIcons" / "ding.py")],
+			title="DING 1",
+		)
+		assert icons.stdout.readline() == "ready\n"
+		desktop.expect("Home Folder 1 of 4", since=mark)
+		mark = desktop.mark()
+		desktop.press("Down")
+		desktop.expect("Projects Folder 2 of 4", since=mark)
+		mark = desktop.mark()
+		desktop.press("Down")
+		desktop.expect("notes dot txt File 3 of 4", since=mark)
+		mark = desktop.mark()
+		desktop.press("Insert+Tab")
+		desktop.expect("notes dot txt File list item focused 3 of 4", since=mark)
+		assert not [text for text in desktop.spokenSince(0) if text.endswith(" text")], desktop.spokenSince(0)
+		icons.stdin.close()
+		icons.wait(10)
+		desktop.close()
+		assert nvda.process.returncode == 0, nvda.describe()
