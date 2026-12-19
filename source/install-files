@@ -70,6 +70,7 @@ appModules/chrome.py
 appModules/chromium.py
 appModules/cicero.py
 appModules/code.py
+appModules/codium.py
 appModules/csrss.py
 appModules/devenv.py
 appModules/digitaleditions.py

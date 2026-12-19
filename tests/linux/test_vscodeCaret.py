@@ -223,6 +223,13 @@ def test_upAndDownReadOneLine(session: Session):
 	_clickDontSave(desktop)
 
 
+def test_accessibilityHelpOpensWithNVDAAltF1(session: Session):
+	"""VS Code's own Alt+F1 is the desktop's; NVDA+Alt+F1 opens its accessibility help through the command
+	palette, and Escape goes back to the editor."""
+	step(session, "Insert+alt+F1", "Accessibility Help edit…")
+	step(session, "Escape", f"{FILE_NAME.replace('.', ' dot ')} edit…")
+
+
 def test_exitIsClean(session: Session):
 	step(session, "Insert+q", "Exit LNVDA…")
 	session.desktop.press("Return")
