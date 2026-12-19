@@ -109,6 +109,12 @@ SEARCH_RESULT_LEVELS = 12
 DIALOG_LEVELS = 16
 #: Levels below the overview to its search entry: the controls, the entry's bin, the entry.
 OVERVIEW_ENTRY_LEVELS = 3
+#: Seconds after a character is typed within which the search's first result is said after it, not in
+#: its place.
+TYPED_ECHO_SECONDS = 0.5
+#: Milliseconds after Escape before the overview is looked at: the shell clears the search, or closes
+#: the overview, as it handles the key.
+ESCAPE_SETTLE_MS = 300
 #: Milliseconds the search's status label must keep its text before it is spoken: each keystroke
 #: renames it "Searching" and then, once the search has nothing, "No results".
 SEARCH_STATUS_SETTLE_MS = 300
@@ -474,9 +480,11 @@ def _isSearchStatusOf(label: NVDAObject, focus: NVDAObject) -> bool:
 	return False
 
 
-def _reportSearchResult(result: NVDAObject) -> None:
-	"""Report result as NVDAObject.event_selection reports a selection the focus controls."""
-	speech.cancelSpeech()
+def _reportSearchResult(result: NVDAObject, cancel: bool = True) -> None:
+	"""Report result as NVDAObject.event_selection reports a selection the focus controls; after the
+	characters just typed, when cancel is False."""
+	if cancel:
+		speech.cancelSpeech()
 	if api.setNavigatorObject(result, isFocus=True):
 		result.reportFocus()
 		braille.handler.message(
@@ -545,6 +553,39 @@ class AppModule(appModuleHandler.AppModule):
 	_pendingLabel: tuple[float, str, NVDAObject] | None = None
 	#: The timer that speaks the search's status label once its text has settled.
 	_searchStatusTimer = None
+	#: When a character was last typed into the shell.
+	_typedAt = 0.0
+
+	def event_typedCharacter(self, obj, nextHandler, **kwargs):
+		self._typedAt = time.monotonic()
+		nextHandler()
+
+	def script_escape(self, gesture) -> None:
+		"""Escape clears the overview's search, and the overview stays open with nothing focused in it,
+		which the shell does not say: the overview is said again. An Escape that closes the overview, or
+		is pressed anywhere else, says nothing more than what follows it."""
+		gesture.send()
+		focus = api.getFocusObject()
+		if focus is None or focus.appModule is not self or _searchControlsOf(focus) is None:
+			return
+		core.callLater(ESCAPE_SETTLE_MS, self._sayOverviewStillOpen, focus)
+
+	def _sayOverviewStillOpen(self, entry: NVDAObject) -> None:
+		node = getattr(entry, "node", None)
+		c = atspiHandler.client()
+		try:
+			for _level in range(OVERVIEW_ENTRY_LEVELS + 2):
+				node = c.parent(node) if node is not None else None
+				if node is None:
+					return
+				if c.role(node) == "panel" and c.name(node) and _isOverview(node):
+					if "showing" in c.states(node):
+						ui.message(c.name(node).strip())
+					return
+		except NodeGone:
+			return
+
+	__gestures = {"kb:escape": "escape"}  # noqa: RUF012
 
 	def _cancelSearchStatus(self) -> None:
 		if self._searchStatusTimer is not None:
@@ -643,7 +684,9 @@ class AppModule(appModuleHandler.AppModule):
 		):
 			if _focusIsInApp(self) and _isSearchResultOf(obj, api.getFocusObject()):
 				self._cancelSearchStatus()
-				_reportSearchResult(obj)
+				# The shell selects its first result as the first key that finds it is typed: the
+				# characters still being said are kept, and the result follows them.
+				_reportSearchResult(obj, cancel=time.monotonic() - self._typedAt > TYPED_ECHO_SECONDS)
 				return
 			if _inFocusedPopup(obj):
 				if _focusIsInApp(self):
