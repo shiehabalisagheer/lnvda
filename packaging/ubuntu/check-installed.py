@@ -1,8 +1,9 @@
 """Checks an installed LNVDA package on the Python it runs on: every module of LNVDA's imports, but
 for the Windows-only ones that LNVDA keeps from NVDA and never loads, which may fail only because a
-Windows module is missing.
+Windows module is missing. Given the source it was built from, it also checks that every module there
+was installed: a module importing fine says nothing of one that is not there at all.
 
-	/usr/bin/python3.12 -I -B packaging/ubuntu/check-installed.py [APP_DIR]
+	/usr/bin/python3.12 -I -B packaging/ubuntu/check-installed.py [--source SOURCE_DIR] [APP_DIR]
 """
 
 import gettext
@@ -30,8 +31,27 @@ WINDOWS_ONLY = {
 BUILD_ONLY = {"md2html", "markdownTranslate"}
 
 
+def _modules(directory: str) -> set[str]:
+	"""The paths of the Python files under directory, relative to it."""
+	found = set()
+	for root, dirs, files in os.walk(directory):
+		dirs[:] = [d for d in dirs if d != "__pycache__"]
+		found.update(
+			os.path.relpath(os.path.join(root, name), directory) for name in files if name.endswith(".py")
+		)
+	return found
+
+
 def main() -> int:
-	app = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/linda"
+	arguments = sys.argv[1:]
+	source = None
+	if arguments[:1] == ["--source"]:
+		source = arguments[1]
+		arguments = arguments[2:]
+	app = arguments[0] if arguments else "/usr/share/linda"
+	missing = sorted(_modules(source) - _modules(app)) if source else []
+	for path in missing:
+		print(f"{path}: in the source, not installed")
 	sys.path.insert(0, app)
 	os.chdir(app)
 	from linuxPlatform import bootstrap
@@ -73,7 +93,9 @@ def main() -> int:
 	for module, error in sorted(failed.items()):
 		print(f"{module}: {error}")
 	print(f"{checked} modules, {len(failed)} failed to import on Python {sys.version.split()[0]}")
-	return 1 if failed else 0
+	if source:
+		print(f"{len(missing)} modules of the source not installed")
+	return 1 if failed or missing else 0
 
 
 if __name__ == "__main__":
