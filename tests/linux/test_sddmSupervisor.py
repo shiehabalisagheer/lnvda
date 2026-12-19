@@ -5,7 +5,7 @@ from pathlib import Path
 import harness
 
 
-def test_findsOnlyAnX11GreeterOfItsOwn(tmp_path: Path):
+def test_findsAnX11OrWaylandGreeterOfItsOwn(tmp_path: Path):
 	done = harness.runChild(
 		tmp_path,
 		"""
@@ -21,15 +21,24 @@ def process(pid, comm, **environ):
 
 (proc / "self").mkdir(parents=True)
 process(10, "plasmashell", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="x11", DISPLAY=":0")
-process(11, "sddm-greeter-qt", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="wayland", WAYLAND_DISPLAY="wayland-0")
+# A greeter whose session names no display of its kind is not one Linda can start beside.
+process(11, "sddm-greeter-qt", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="wayland", DISPLAY=":1")
 process(12, "sddm-greeter", XDG_SESSION_CLASS="user", XDG_SESSION_TYPE="x11", DISPLAY=":0")
+process(13, "sddm-greeter", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="tty")
 result = [sddmSupervisor.findGreeter(proc)]
-process(13, "sddm-greeter-qt", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="x11", DISPLAY=":0", XAUTHORITY="/run/sddm/xauth")
+process(14, "sddm-greeter-qt", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="x11", DISPLAY=":0", XAUTHORITY="/run/sddm/xauth")
 result.append(sddmSupervisor.findGreeter(proc))
 result.append(sddmSupervisor.findGreeter(proc, uid=proc.stat().st_uid + 1))
+(proc / "14" / "comm").write_text("bash\\n")
+process(15, "sddm-greeter-qt", XDG_SESSION_CLASS="greeter", XDG_SESSION_TYPE="wayland", WAYLAND_DISPLAY="wayland-0")
+result.append(sddmSupervisor.findGreeter(proc))
 result.append(sddmSupervisor.readerEnvironment(
 	{"DISPLAY": ":0", "XAUTHORITY": "/a", "LC_TIME": "C", "PATH": "/evil", "XDG_SESSION_CLASS": "user"},
 	{"HOME": "/var/lib/sddm", "PATH": "/usr/bin", "DISPLAY": ":9"},
+))
+result.append(sddmSupervisor.readerEnvironment(
+	{"WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "QT_QPA_PLATFORM": "evil"},
+	{"HOME": "/var/lib/sddm"},
 ))
 """,
 		prepare="none",
@@ -38,7 +47,7 @@ result.append(sddmSupervisor.readerEnvironment(
 	assert done.value == [
 		None,
 		[
-			13,
+			14,
 			{
 				"XDG_SESSION_CLASS": "greeter",
 				"XDG_SESSION_TYPE": "x11",
@@ -47,12 +56,22 @@ result.append(sddmSupervisor.readerEnvironment(
 			},
 		],
 		None,
+		[
+			15,
+			{"XDG_SESSION_CLASS": "greeter", "XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "wayland-0"},
+		],
 		{
 			"HOME": "/var/lib/sddm",
 			"PATH": "/usr/bin",
 			"DISPLAY": ":0",
 			"XAUTHORITY": "/a",
 			"LC_TIME": "C",
+			"XDG_SESSION_CLASS": "greeter",
+		},
+		{
+			"HOME": "/var/lib/sddm",
+			"WAYLAND_DISPLAY": "wayland-0",
+			"XDG_SESSION_TYPE": "wayland",
 			"XDG_SESSION_CLASS": "greeter",
 		},
 	]

@@ -610,8 +610,15 @@ SDDM (Kubuntu and other Plasma systems) starts its greeter itself, so the same i
 service, `/usr/lib/systemd/user/linda-sddm.service`, in place for SDDM's own `sddm` user. Its login
 session starts that user's service manager, and with **Start LNVDA at the login screen** selected the
 service watches for the greeter and starts Linda beside it, in the greeter's X display, as for
-LightDM. Linda leaves when the greeter does, and starts again beside the next one. A greeter that
-SDDM runs on Wayland (`DisplayServer=wayland`) is left alone for now.
+LightDM. Linda leaves when the greeter does, and starts again beside the next one.
+
+When SDDM runs its greeter on Wayland (`DisplayServer=wayland`, the default on Plasma 6), Linda starts
+beside it in the same way and works as at GNOME's login screen: the compositor handles the keyboard,
+so Linda's own commands are not available there, and Linda reads the focus and masks every editable
+field, speaking each typed character as a star. Qt on Wayland only exposes the greeter to a screen
+reader if its accessibility status says one is running as the greeter starts, so Linda turns that
+status on for SDDM's own user. A greeter that was already running when the option was first turned
+on can stay silent until the next restart.
 
 ## When something goes wrong
 

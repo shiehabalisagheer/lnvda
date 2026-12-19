@@ -83,8 +83,8 @@ try:
 	linda._greeterArguments("--gdm-greeter")
 except SystemExit as error:
 	result.append(error.code)
-# LightDM's greeter runs on X11 alone, so a Wayland greeter is not one of its, and Linda starts beside
-# SDDM's on X11 alone.
+# LightDM's greeter runs on X11 alone, so a Wayland greeter is not one of its. SDDM runs its greeter on
+# either, and Linda starts beside both: here it fails for want of a runtime directory.
 for option in ("--lightdm-greeter", "--sddm-greeter"):
 	try:
 		linda._greeterArguments(option)
@@ -97,6 +97,7 @@ with tempfile.TemporaryDirectory() as runtime:
 		("--gdm-greeter", True, "LINDA_GDM_GREETER"),
 		("--lightdm-greeter", False, "LINDA_LIGHTDM_GREETER"),
 		("--sddm-greeter", False, "LINDA_SDDM_GREETER"),
+		("--sddm-greeter", True, "LINDA_SDDM_GREETER"),
 	):
 		displayServer.isWayland = lambda: wayland
 		argv, configuration = linda._greeterArguments(option)
@@ -117,6 +118,13 @@ result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSdd
 os.environ.pop("LINDA_LIGHTDM_GREETER")
 os.environ["LINDA_SDDM_GREETER"] = "1"
 result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSddmGreeter()])
+# The compositor keeps the keys from GDM's reader, and from SDDM's on Wayland alone.
+for wayland in (False, True):
+	displayServer.isWayland = lambda wayland=wayland: wayland
+	result.append(session.isKeylessGreeter())
+os.environ.pop("LINDA_SDDM_GREETER")
+os.environ["LINDA_LIGHTDM_GREETER"] = "1"
+result.append(session.isKeylessGreeter())
 """,
 		prepare="appDir",
 	)
@@ -129,7 +137,9 @@ result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSdd
 		0,
 		1,
 		0,
-		0,
+		1,
+		[True, True, True, True, 0o700, "1"],
+		[False, False, False],
 		[True, True, True, True, 0o700, "1"],
 		[False, False, False],
 		[True, True, True, True, 0o700, "1"],
@@ -138,6 +148,9 @@ result.append([session.isGdmGreeter(), session.isLightdmGreeter(), session.isSdd
 		[False, False, False],
 		[False, True, False],
 		[False, False, True],
+		False,
+		True,
+		False,
 	]
 
 

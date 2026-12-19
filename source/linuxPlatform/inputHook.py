@@ -121,7 +121,7 @@ def _startSource() -> None:
 	from linuxPlatform import session
 
 	# The greeter gets navigation keys directly from the compositor and reports focus over AT-SPI.
-	if session.isGdmGreeter():
+	if session.isKeylessGreeter():
 		return
 	_installLogMask()
 	source = keys.createSource(_configuredRoute(), _announce)

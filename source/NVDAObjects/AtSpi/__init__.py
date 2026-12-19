@@ -1020,9 +1020,9 @@ class AtSpi(NVDAObject):
 		states = mapStates(raw, role, self.atspiAttributes)
 		from linuxPlatform import session
 
-		# GNOME can expose a revealed password as ordinary editable text.
+		# A login screen can expose a revealed password as ordinary editable text.
 		if self.atspiRole == "password text" or (
-			session.isGdmGreeter() and (role == Role.EDITABLETEXT or "editable" in raw)
+			session.isKeylessGreeter() and (role == Role.EDITABLETEXT or "editable" in raw)
 		):
 			states.add(State.PROTECTED)
 		if role == Role.EDITABLETEXT and self.atspiRole == "text" and "editable" not in raw:

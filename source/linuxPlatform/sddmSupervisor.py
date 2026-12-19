@@ -32,6 +32,7 @@ _GREETER_VARIABLES = (
 	"XDG_SESSION_CLASS",
 	"XDG_SESSION_ID",
 	"XDG_SESSION_TYPE",
+	"WAYLAND_DISPLAY",
 )
 
 
@@ -45,7 +46,7 @@ def _readEnviron(path: Path) -> dict[str, str]:
 
 
 def findGreeter(proc: Path = Path("/proc"), uid: int | None = None) -> tuple[int, dict[str, str]] | None:
-	"""The process ID and environment of an SDDM greeter of this user on X11, or None."""
+	"""The process ID and environment of an SDDM greeter of this user, on X11 or Wayland, or None."""
 	uid = os.getuid() if uid is None else uid
 	for entry in sorted(proc.iterdir(), key=lambda path: path.name):
 		if not entry.name.isdigit():
@@ -60,8 +61,9 @@ def findGreeter(proc: Path = Path("/proc"), uid: int | None = None) -> tuple[int
 			continue
 		if environ.get("XDG_SESSION_CLASS") != "greeter":
 			continue
-		# A Wayland greeter has no keyboard that Linda can take, so it starts only beside an X11 one.
-		if environ.get("XDG_SESSION_TYPE") != "x11" or not environ.get("DISPLAY"):
+		# On Wayland the compositor keeps the keys, and Linda reads the greeter over AT-SPI alone.
+		display = {"x11": "DISPLAY", "wayland": "WAYLAND_DISPLAY"}.get(environ.get("XDG_SESSION_TYPE", ""))
+		if display is None or not environ.get(display):
 			continue
 		return int(entry.name), environ
 	return None

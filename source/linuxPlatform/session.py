@@ -32,6 +32,20 @@ def isSddmGreeter() -> bool:
 	return isGreeter() and os.environ.get("LINDA_SDDM_GREETER") == "1"
 
 
+def isKeylessGreeter() -> bool:
+	"""A login screen instance that the compositor gives no keys: GDM's, and SDDM's on Wayland.
+
+	There the compositor delivers every key to the greeter, NVDA's own commands do not reach Linda, and
+	Linda follows the focus and the text over AT-SPI alone. Every editable field is masked, as nothing
+	says reliably which of them holds a password.
+	"""
+	if isGdmGreeter():
+		return True
+	from . import displayServer
+
+	return isSddmGreeter() and displayServer.isWayland()
+
+
 def _systemdKeyValues(path: str) -> dict[str, str]:
 	with open(path, encoding="utf-8") as handle:
 		values: dict[str, str] = {}
