@@ -32,7 +32,7 @@ TAKE_KEYBOARD_OPTION = "--take-keyboard"
 GDM_GREETER_OPTION = "--gdm-greeter"
 #: Starts the isolated screen reader in a LightDM greeter, which runs on X11.
 LIGHTDM_GREETER_OPTION = "--lightdm-greeter"
-#: Starts the isolated screen reader in an SDDM greeter that runs on X11.
+#: Starts the isolated screen reader in an SDDM greeter, on X11 or on Wayland.
 SDDM_GREETER_OPTION = "--sddm-greeter"
 #: The variable each greeter option sets for the screen reader it starts.
 GREETER_VARIABLES = {
@@ -245,9 +245,9 @@ def _greeterArguments(option: str = GDM_GREETER_OPTION):
 	from linuxPlatform import displayServer, session
 	from linuxPlatform.gdmSupervisor import runtimeDirectory
 
-	# GDM's greeter runs on Wayland, and LightDM's and SDDM's, as far as Linda starts in them, on X11.
-	wayland = option == GDM_GREETER_OPTION
-	if not (session.isGreeter() and displayServer.isWayland() == wayland):
+	# GDM's greeter runs on Wayland and LightDM's on X11. SDDM runs its greeter on either.
+	wayland = {GDM_GREETER_OPTION: True, LIGHTDM_GREETER_OPTION: False}.get(option)
+	if not session.isGreeter() or wayland not in (None, displayServer.isWayland()):
 		sys.exit(0)
 	try:
 		config = TemporaryDirectory(prefix="linda-greeter-", dir=runtimeDirectory())

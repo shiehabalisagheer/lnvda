@@ -9,6 +9,7 @@ Run under the rig:
 from pathlib import Path
 
 import harness
+import pytest
 
 PRELUDE = r"""
 import time
@@ -409,14 +410,26 @@ for label, protected in (("plain", False), ("password", True)):
 	assert value == {"plain": [], "password": ["*"]}, value
 
 
-def test_gdmEchoesOnlyMaskForFocusedEditWithoutKeyboard(tmp_path: Path):
+@pytest.mark.parametrize("greeter", ["gdm", "sddmWayland"])
+def test_keylessGreeterEchoesOnlyMaskForFocusedEditWithoutKeyboard(tmp_path: Path, greeter: str):
+	setUp = {
+		"gdm": "session.isGdmGreeter = lambda: True",
+		"sddmWayland": (
+			"session.isGdmGreeter = lambda: False\n"
+			"session.isSddmGreeter = lambda: True\n"
+			"from linuxPlatform import displayServer\n"
+			"displayServer.isWayland = lambda: True"
+		),
+	}[greeter]
 	value = _run(
 		tmp_path,
 		r"""
 from linuxPlatform import session
 
 events = []
-session.isGdmGreeter = lambda: True
+"""
+		+ setUp
+		+ r"""
 typedChars._interruptsForCharacters = lambda: False
 typedChars._queueEcho = lambda interrupt, callback: callback()
 eventHandler.executeEvent = lambda name, obj, **kwargs: events.append((name, kwargs["ch"]))

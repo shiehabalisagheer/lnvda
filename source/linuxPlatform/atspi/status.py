@@ -8,7 +8,13 @@ and GTK 4 do not read it, and Qt on X11 joins the bus whenever the display names
 at-spi2-core 2.61 and later switch IsEnabled on by themselves when a client registers for events and
 off when the last such client leaves; there it is not a setting but a report, and they have no
 ScreenReaderEnabled. Earlier launchers keep both as the desktop's settings, and on GNOME and MATE
-ScreenReaderEnabled is the setting that starts Orca, so it is never touched here.
+ScreenReaderEnabled is the setting that starts Orca, so it is left alone, with one exception.
+
+Qt on Wayland reads neither the display nor IsEnabled: it joins the bus only when ScreenReaderEnabled
+is on as it starts. SDDM's greeter on Wayland starts before Linda and runs no Orca, so there Linda
+switches ScreenReaderEnabled on. The launcher keeps it as a setting of SDDM's own user, so every
+greeter started after that one joins the bus from its start, and so does a Qt that follows the
+setting as it changes.
 
 So IsEnabled is switched on, before NVDA registers for events, when it is off, and it is left on when
 NVDA stops: a launcher that keeps it as a setting then keeps it for the programs started while NVDA is
@@ -109,12 +115,18 @@ def _set(bus: Gio.DBusConnection, name: str, value: bool) -> bool:
 
 
 def claim() -> None:
-	"""Switch IsEnabled on when it is off."""
+	"""Switch IsEnabled on when it is off, and ScreenReaderEnabled too beside SDDM's Wayland greeter."""
 	bus = _sessionBus()
-	if bus is None or _get(bus, ENABLED) is not False:
+	if bus is None:
 		return
-	if _set(bus, ENABLED, True):
-		log.info(f"Accessibility status: switched {ENABLED} on")
+	names = [ENABLED]
+	from linuxPlatform import session
+
+	if session.isSddmGreeter() and session.isKeylessGreeter():
+		names.append(SCREEN_READER_ENABLED)
+	for name in names:
+		if _get(bus, name) is False and _set(bus, name, True):
+			log.info(f"Accessibility status: switched {name} on")
 
 
 def _environmentFile() -> str:
