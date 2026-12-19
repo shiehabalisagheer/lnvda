@@ -179,6 +179,16 @@ cp -a "$BUNDLE/." "$stage$BUNDLE/"
 # Red Hat's SELinux policy does not apply on Ubuntu.
 rm -rf "${stage:?}/usr/share/selinux"
 find "$stage" -name __pycache__ -prune -exec rm -rf {} +
+# Meson installs only the modules source/install-files names: one left out would be missing from the
+# package, so the build stops here and names it.
+missing=$(comm -23 \
+	<(cd "$root/source" && find . -name '*.py' -not -path '*/__pycache__/*' | sed 's|^\./||' | sort) \
+	<(cd "$stage/usr/share/linda" && find . -name '*.py' | sed 's|^\./||' | sort))
+if [ -n "$missing" ]; then
+	echo "These modules are in source/ but not in the package; name them in source/install-files:" >&2
+	echo "$missing" >&2
+	exit 1
+fi
 # Type stubs are for editors.
 find "$stage$PRIVATE" -name '*.pyi' -delete
 find "$stage/usr/lib" "$stage/usr/libexec" -type f \( -name '*.so*' -o -perm -u+x \) \
