@@ -10,6 +10,12 @@ read here as a list item, with its place among the grid's icons in the order the
 out: by column from left to right, and down each column. The boxes and the window around the icons
 name nothing the user chose, the window being titled with the extension's own codes on the desktop, so
 none is said as the focus enters it.
+
+The extension has laid its icons out three ways. Up to Ubuntu 24.04 the focusable box is three boxes
+below the icon's container, as above. In Ubuntu 26.04 it is the container itself, and it names the
+icon with its kind after it ("Home Folder"). From Ubuntu 26.10 the extension is built on GTK 4: the
+icon is an empty focusable box at the end of its container, with GTK's label role, which would be read
+as a line of text. Each is read the same way, as a list item with its place.
 """
 
 import appModuleHandler
@@ -18,23 +24,33 @@ from linuxPlatform.atspi import client as atspiClient
 from linuxPlatform.atspi.client import AppHung, Node, NodeGone
 from NVDAObjects.AtSpi import AtSpi
 
-#: Levels from an icon up to the grid that holds it: the two boxes around the icon, then its container.
-ICON_LEVELS = 4
+#: Levels below a container that the icon may lie: GTK 3's three boxes down to it.
+ICON_DEPTH = 3
+#: Children of each box looked at for the icon: a container holds its picture, its label and, on
+#: GTK 4, the icon.
+ICON_BREADTH = 4
 #: Icons counted, at most, in one grid.
 ICON_LIMIT = 300
 
 
-def _iconIn(container: Node) -> Node | None:
-	"""The icon in one of the grid's containers: the first child of each box down to it."""
+def _isIcon(node: Node) -> bool:
 	c = atspiClient.client
-	node = container
-	for _ in range(ICON_LEVELS - 1):
-		node = c.childAt(node, 0)
-		if node is None:
-			return None
-	if "focusable" not in c.states(node) or not c.name(node):
-		return None
-	return node
+	return "focusable" in c.states(node) and bool(c.name(node))
+
+
+def _iconIn(container: Node) -> Node | None:
+	"""The icon in one of the grid's containers: the container itself, or the first focusable named box
+	down to ICON_DEPTH levels below it."""
+	c = atspiClient.client
+	level = [container]
+	for _depth in range(ICON_DEPTH + 1):
+		below = []
+		for node in level:
+			if _isIcon(node):
+				return node
+			below.extend(c.children(node, ICON_BREADTH))
+		level = below
+	return None
 
 
 def iconsOf(grid: Node) -> list[Node]:
@@ -45,17 +61,32 @@ def iconsOf(grid: Node) -> list[Node]:
 		icon = _iconIn(container)
 		if icon is None:
 			continue
-		extents = c.extents(icon)
+		# GTK 4's icon is an empty box at the end of its container, which places the icon.
+		extents = c.extents(container if icon is not container else icon) or c.extents(icon)
 		x, y = (extents[0], extents[1]) if extents else (0, 0)
 		placed.append((x, y, index, icon))
 	placed.sort(key=lambda item: item[:3])
 	return [item[3] for item in placed]
 
 
+def _levelsToGrid(icon: Node) -> int:
+	"""Levels from icon up to its grid, as the extension's layout has them."""
+	c = atspiClient.client
+	if c.role(icon) == "label":
+		# GTK 4: the icon, its container, the grid.
+		return 2
+	first = c.childAt(icon, 0)
+	if first is not None and c.role(first) == "icon":
+		# GTK 3 up to Ubuntu 24.04: the two boxes around the icon, its container, the grid.
+		return 4
+	# GTK 3 from Ubuntu 26.04: the icon is its container.
+	return 1
+
+
 def gridOf(icon: Node) -> Node | None:
 	c = atspiClient.client
 	node = icon
-	for _ in range(ICON_LEVELS):
+	for _ in range(_levelsToGrid(icon)):
 		node = c.parent(node)
 		if node is None:
 			return None
@@ -84,7 +115,7 @@ class AppModule(appModuleHandler.AppModule):
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
 		if (
 			isinstance(obj, AtSpi)
-			and obj.atspiRole == "filler"
+			and obj.atspiRole in ("filler", "label")
 			and "focusable" in obj.atspiStates
 			and obj.name
 		):
