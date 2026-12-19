@@ -26,9 +26,9 @@ LDFLAGS64 := $(LDFLAGS_COMMON) $(if $(MCFGTHREAD_LIBDIR_64),-L$(MCFGTHREAD_LIBDI
 LDFLAGS32 := $(LDFLAGS_COMMON) $(if $(MCFGTHREAD_LIBDIR_32),-L$(MCFGTHREAD_LIBDIR_32)) $(LDFLAGS32_EXTRA)
 
 EXE_LDFLAGS := -municode
-LDLIBS := -lws2_32
+LDLIBS := -lws2_32 -ladvapi32
 
-COMMON_SRCS := linda_ipc.c linda_shm.c linda_json.c linda_utf.c
+COMMON_SRCS := linda_ipc.c linda_hmac.c linda_shm.c linda_json.c linda_utf.c
 COMMON_OBJS64 := $(patsubst %.c,$(BUILD_DIR)/obj64/common/%.o,$(COMMON_SRCS))
 COMMON_OBJS32 := $(patsubst %.c,$(BUILD_DIR)/obj32/common/%.o,$(COMMON_SRCS))
 

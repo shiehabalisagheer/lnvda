@@ -9,9 +9,11 @@
 extern "C" {
 #endif
 
-#define LINDA_IPC_PROTOCOL_VERSION 1u
+#define LINDA_IPC_PROTOCOL_VERSION 2u
 #define LINDA_IPC_MAX_FRAME_BYTES (16u * 1024u * 1024u)
 #define LINDA_IPC_DEFAULT_TIMEOUT_MS 5000u
+/* The largest handshake frame the bridge reads from a server it has not yet authenticated. */
+#define LINDA_IPC_MAX_HANDSHAKE_BYTES (64u * 1024u)
 
 typedef enum {
 	LINDA_IPC_OK = 0,
@@ -66,7 +68,8 @@ typedef struct linda_ipc_client linda_ipc_client_t;
 /* Discovers the Linda Wine bridge endpoint from LINDA_WINE_BRIDGE_INFO or $XDG_RUNTIME_DIR/linda/wine-bridge.json. */
 linda_ipc_err_t linda_ipc_discover(linda_ipc_endpoint_t *out_ep);
 
-/* Connects to endpoint on 127.0.0.1:<port> and completes the authenticated hello handshake. */
+/* Connects to endpoint on 127.0.0.1:<port> and completes the handshake, in which the bridge and
+ * LNVDA each prove that they hold the endpoint's token without sending it. */
 linda_ipc_err_t linda_ipc_connect(
 	const linda_ipc_endpoint_t *ep,
 	const linda_ipc_config_t *cfg,

@@ -1,3 +1,4 @@
+#include "linda_hmac.h"
 #include "linda_ipc.h"
 #include "linda_json.h"
 #include "linda_utf.h"
@@ -697,6 +698,61 @@ static int cmd_stalled_close(void) {
 	return 0;
 }
 
+/* Prints the digests of fixed inputs, which the test compares with Python's hashlib and hmac: the
+ * handshake fails closed when the two sides disagree, so they must agree byte for byte. */
+static int cmd_hmac_vectors(void) {
+	static uint8_t long_msg[1000];
+	for (size_t i = 0; i < sizeof(long_msg); i++) {
+		long_msg[i] = (uint8_t)(i * 7u + 3u);
+	}
+	static uint8_t long_key[131];
+	for (size_t i = 0; i < sizeof(long_key); i++) {
+		long_key[i] = (uint8_t)(0xaau ^ i);
+	}
+	struct {
+		const char *name;
+		const uint8_t *key;
+		size_t key_len;
+		const uint8_t *msg;
+		size_t msg_len;
+	} cases[] = {
+		{"sha-empty", NULL, 0, (const uint8_t *)"", 0},
+		{"sha-abc", NULL, 0, (const uint8_t *)"abc", 3},
+		{"sha-55", NULL, 0, long_msg, 55},
+		{"sha-56", NULL, 0, long_msg, 56},
+		{"sha-64", NULL, 0, long_msg, 64},
+		{"sha-1000", NULL, 0, long_msg, sizeof(long_msg)},
+		{"hmac-short", (const uint8_t *)"key", 3, (const uint8_t *)"The quick brown fox jumps over the lazy dog", 43},
+		{"hmac-64", long_key, 64, long_msg, 200},
+		{"hmac-long", long_key, sizeof(long_key), long_msg, sizeof(long_msg)},
+	};
+	char hex[LINDA_HEX_CHARS + 1];
+	uint8_t mac[LINDA_SHA256_BYTES];
+	printf("{");
+	for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+		if (cases[i].key) {
+			linda_hmac_sha256(cases[i].key, cases[i].key_len, cases[i].msg, cases[i].msg_len, mac);
+		} else {
+			linda_sha256(cases[i].msg, cases[i].msg_len, mac);
+		}
+		linda_hex(mac, sizeof(mac), hex);
+		printf("%s\"%s\":\"%s\"", i ? "," : "", cases[i].name, hex);
+	}
+	char proof[LINDA_HEX_CHARS + 1];
+	if (!linda_handshake_proof("0123456789abcdef", "server", "aa", "bb", proof)) {
+		return 3;
+	}
+	printf(",\"proof\":\"%s\"", proof);
+	uint8_t rnd_a[LINDA_NONCE_BYTES];
+	uint8_t rnd_b[LINDA_NONCE_BYTES];
+	if (!linda_random_bytes(rnd_a, sizeof(rnd_a)) || !linda_random_bytes(rnd_b, sizeof(rnd_b))) {
+		return 3;
+	}
+	printf(",\"randomDiffers\":%s}\n", linda_equal_ct(rnd_a, rnd_b, sizeof(rnd_a)) ? "false" : "true");
+	fflush(stdout);
+	return 0;
+}
+
 int wmain(int argc, wchar_t **argv);
 
 int wmain(int argc, wchar_t **argv) {
@@ -711,6 +767,8 @@ int wmain(int argc, wchar_t **argv) {
 	int rc = 1;
 	if (strcmp(cmd, "hello") == 0) {
 		rc = cmd_hello();
+	} else if (strcmp(cmd, "hmac-vectors") == 0) {
+		rc = cmd_hmac_vectors();
 	} else if (strcmp(cmd, "rpc-echo") == 0 && argc >= 3) {
 		char *arg = utf8_arg(argv[2]);
 		rc = arg ? cmd_rpc_echo(arg) : 1;

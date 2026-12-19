@@ -4,6 +4,7 @@
 #include <ws2tcpip.h>
 #include <windows.h>
 
+#include "linda_hmac.h"
 #include "linda_json.h"
 #include "linda_utf.h"
 
@@ -601,7 +602,7 @@ static linda_ipc_err_t send_frame(
 	return timed_out ? LINDA_IPC_ERR_TIMEOUT : LINDA_IPC_ERR_DISCONNECTED;
 }
 
-static linda_ipc_err_t read_frame_raw(SOCKET sock, char **out_json, size_t *out_len) {
+static linda_ipc_err_t read_frame_raw(SOCKET sock, char **out_json, size_t *out_len, uint32_t max_len) {
 	uint8_t hdr[4];
 	bool clean_eof = false;
 	if (!recv_all(sock, hdr, 4, &clean_eof)) {
@@ -611,7 +612,7 @@ static linda_ipc_err_t read_frame_raw(SOCKET sock, char **out_json, size_t *out_
 		       ((uint32_t)hdr[1] << 8) |
 		       ((uint32_t)hdr[2] << 16) |
 		       ((uint32_t)hdr[3] << 24);
-	if (len == 0 || len > LINDA_IPC_MAX_FRAME_BYTES) {
+	if (len == 0 || len > max_len) {
 		return LINDA_IPC_ERR_PROTOCOL;
 	}
 	char *buf = (char *)malloc((size_t)len + 1);
@@ -930,6 +931,79 @@ static DWORD WINAPI reader_thread_proc(LPVOID param) {
 	return 0;
 }
 
+/* Reads the server's challenge to the hello, checks that the server holds the token, and sends the
+ * bridge's own proof. A server that answers with anything but a challenge holding a valid proof,
+ * such as an outright acceptance, is not LNVDA, and the bridge closes the connection. */
+static linda_ipc_err_t answer_challenge(SOCKET sock, const char *token, const char *bridge_nonce) {
+	char *json = NULL;
+	size_t json_len = 0;
+	if (read_frame_raw(sock, &json, &json_len, LINDA_IPC_MAX_HANDSHAKE_BYTES) != LINDA_IPC_OK) {
+		return LINDA_IPC_ERR_AUTH_FAILED;
+	}
+	linda_json_value_t *root = linda_json_parse(json, json_len);
+	free(json);
+	if (!root || root->type != LINDA_JSON_OBJECT) {
+		linda_json_free(root);
+		return LINDA_IPC_ERR_PROTOCOL;
+	}
+	const char *type = NULL;
+	size_t type_len = 0;
+	if (!linda_json_as_str(linda_json_obj_get(root, "type"), &type, &type_len)) {
+		linda_json_free(root);
+		return LINDA_IPC_ERR_PROTOCOL;
+	}
+	if (type_len != strlen("challenge") || strcmp(type, "challenge") != 0) {
+		/* An error response (an unsupported version, a server at capacity) or a forged acceptance. */
+		linda_json_free(root);
+		return LINDA_IPC_ERR_AUTH_FAILED;
+	}
+	uint64_t id = 0;
+	const char *server_nonce = NULL;
+	size_t server_nonce_len = 0;
+	const char *proof = NULL;
+	size_t proof_len = 0;
+	if (!linda_json_as_u64(linda_json_obj_get(root, "id"), &id) || id != 1 ||
+	    !linda_json_as_str(linda_json_obj_get(root, "nonce"), &server_nonce, &server_nonce_len) ||
+	    !linda_is_hex64(server_nonce, server_nonce_len) ||
+	    !linda_json_as_str(linda_json_obj_get(root, "proof"), &proof, &proof_len) ||
+	    !linda_is_hex64(proof, proof_len)) {
+		linda_json_free(root);
+		return LINDA_IPC_ERR_PROTOCOL;
+	}
+	char nonce_copy[LINDA_HEX_CHARS + 1];
+	memcpy(nonce_copy, server_nonce, LINDA_HEX_CHARS);
+	nonce_copy[LINDA_HEX_CHARS] = '\0';
+
+	char expected[LINDA_HEX_CHARS + 1];
+	bool computed = linda_handshake_proof(token, "server", bridge_nonce, nonce_copy, expected);
+	bool genuine = computed && linda_equal_ct(expected, proof, LINDA_HEX_CHARS);
+	linda_json_free(root);
+	SecureZeroMemory(expected, sizeof(expected));
+	if (!genuine) {
+		return LINDA_IPC_ERR_AUTH_FAILED;
+	}
+
+	char answer[LINDA_HEX_CHARS + 1];
+	if (!linda_handshake_proof(token, "bridge", nonce_copy, bridge_nonce, answer)) {
+		return LINDA_IPC_ERR_NOMEM;
+	}
+	char frame[256];
+	int n = snprintf(frame, sizeof(frame), "{\"type\":\"auth\",\"id\":1,\"proof\":\"%s\"}", answer);
+	SecureZeroMemory(answer, sizeof(answer));
+	if (n <= 0 || (size_t)n >= sizeof(frame)) {
+		return LINDA_IPC_ERR_NOMEM;
+	}
+	uint8_t hdr[4];
+	hdr[0] = (uint8_t)((uint32_t)n & 0xFFu);
+	hdr[1] = (uint8_t)(((uint32_t)n >> 8) & 0xFFu);
+	hdr[2] = (uint8_t)(((uint32_t)n >> 16) & 0xFFu);
+	hdr[3] = (uint8_t)(((uint32_t)n >> 24) & 0xFFu);
+	if (!send_all(sock, hdr, 4) || !send_all(sock, (const uint8_t *)frame, (size_t)n)) {
+		return LINDA_IPC_ERR_IO;
+	}
+	return LINDA_IPC_OK;
+}
+
 linda_ipc_err_t linda_ipc_connect(
 	const linda_ipc_endpoint_t *ep,
 	const linda_ipc_config_t *cfg,
@@ -992,12 +1066,23 @@ linda_ipc_err_t linda_ipc_connect(
 #endif
 	uint64_t wine_pid = (uint64_t)GetCurrentProcessId();
 
+	/* The token never crosses the socket: whoever listens on the descriptor's port, LNVDA or a
+	 * program that took the port after LNVDA stopped, learns nothing from the hello, and must prove
+	 * that it holds the token before the bridge says anything more. */
+	uint8_t nonce_bytes[LINDA_NONCE_BYTES];
+	char bridge_nonce[LINDA_HEX_CHARS + 1];
+	if (!linda_random_bytes(nonce_bytes, sizeof(nonce_bytes))) {
+		closesocket(sock);
+		return LINDA_IPC_ERR_IO;
+	}
+	linda_hex(nonce_bytes, sizeof(nonce_bytes), bridge_nonce);
+
 	linda_json_buf_t jb;
 	linda_json_buf_init(&jb);
 	linda_json_buf_append_cstr(&jb, "{\"type\":\"hello\",\"id\":1,\"protocolVersion\":");
 	linda_json_buf_append_u64(&jb, LINDA_IPC_PROTOCOL_VERSION);
-	linda_json_buf_append_cstr(&jb, ",\"token\":");
-	linda_json_buf_append_str(&jb, ep->token);
+	linda_json_buf_append_cstr(&jb, ",\"nonce\":");
+	linda_json_buf_append_str(&jb, bridge_nonce);
 	linda_json_buf_append_cstr(&jb, ",\"prefixId\":");
 	linda_json_buf_append_str(&jb, prefix_buf);
 	linda_json_buf_append_cstr(&jb, ",\"arch\":");
@@ -1030,9 +1115,15 @@ linda_ipc_err_t linda_ipc_connect(
 		return LINDA_IPC_ERR_IO;
 	}
 
+	linda_ipc_err_t cerr = answer_challenge(sock, ep->token, bridge_nonce);
+	if (cerr != LINDA_IPC_OK) {
+		closesocket(sock);
+		return cerr;
+	}
+
 	char *resp_json = NULL;
 	size_t resp_len = 0;
-	linda_ipc_err_t rerr = read_frame_raw(sock, &resp_json, &resp_len);
+	linda_ipc_err_t rerr = read_frame_raw(sock, &resp_json, &resp_len, LINDA_IPC_MAX_HANDSHAKE_BYTES);
 	if (rerr != LINDA_IPC_OK) {
 		closesocket(sock);
 		return LINDA_IPC_ERR_AUTH_FAILED;

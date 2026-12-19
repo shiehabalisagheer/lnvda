@@ -3163,21 +3163,14 @@ try:
 		sock.sendall(struct.pack("<I", len(data)) + data)
 
 	s = socket.create_connection(("127.0.0.1", info["port"]), timeout=3.0)
-	send_frame(s, {
-		"type": "hello",
-		"id": 1,
-		"protocolVersion": 1,
-		"token": info["token"],
+	ack = protocol.bridgeHandshake(s, info["token"], {
 		"prefixId": "p1",
 		"arch": "x86",
 		"winePid": 2222,
 		"exeName": "notepad.exe",
 		"desktopNamespace": "Default",
 	})
-	# Read helloAck
-	hdr = s.recv(4)
-	ln = struct.unpack("<I", hdr)[0]
-	s.recv(ln)
+	assert ack is not None and ack.get("ok") is True, ack
 	send_frame(s, {"type": "event", "method": "a11y.event", "params": {"kind": "bridgeReady", "bridgeWinPid": 2222, "linuxPid": 998877}})
 	send_frame(s, {"type": "event", "method": "a11y.foregroundWindow", "params": {
 		"hwnd": 777, "active": True, "winPid": 2222, "linuxPid": 998877, "exeName": "notepad.exe", "arch": "x86",
@@ -3470,19 +3463,14 @@ try:
 	# Open second session s2, close s1 -> verify Bug 3 & Bug 4 isolation while s2 stays active
 	s2 = socket.create_connection(("127.0.0.1", info["port"]), timeout=3.0)
 	try:
-		send_frame(s2, {
-			"type": "hello",
-			"id": 1,
-			"protocolVersion": 1,
-			"token": info["token"],
+		ack2 = protocol.bridgeHandshake(s2, info["token"], {
 			"prefixId": "p2",
 			"arch": "x64",
 			"winePid": 3333,
 			"exeName": "calc.exe",
 			"desktopNamespace": "Default",
 		})
-		hdr2 = s2.recv(4)
-		s2.recv(struct.unpack("<I", hdr2)[0])
+		assert ack2 is not None and ack2.get("ok") is True, ack2
 		send_frame(s2, {
 			"type": "event",
 			"method": "a11y.event",

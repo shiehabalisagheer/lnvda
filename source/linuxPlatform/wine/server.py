@@ -1,9 +1,14 @@
 """Wine bridge TCP IPC server and Linda CorePump integration.
 
-Listens on 127.0.0.1:<port> with an authenticated hello handshake and writes an
-atomic 0600 discovery descriptor at $XDG_RUNTIME_DIR/linda/wine-bridge.json
+Listens on 127.0.0.1:<port> and writes an atomic 0600 discovery descriptor at $XDG_RUNTIME_DIR/linda/wine-bridge.json
 (overridable via LINDA_WINE_BRIDGE_INFO, bind port via LINDA_WINE_BRIDGE_SOCKET,
 and disabled with LINDA_WINE_BRIDGE=off).
+
+The descriptor's token never crosses the socket. A bridge says hello with a nonce; the server answers
+with a challenge holding its own nonce and its proof (protocol.handshakeProof) that it holds the token;
+the bridge, once it has checked that proof, answers with its own, and only then is it a session. A
+program that took the port after LNVDA stopped learns nothing from a bridge's hello and is refused by
+it, and one that connects without the token is refused here.
 """
 
 from __future__ import annotations
@@ -344,10 +349,9 @@ class WineSession:
 		if isinstance(ver, bool) or not isinstance(ver, int) or ver != protocol.PROTOCOL_VERSION:
 			self._sendImmediateError(reqId, protocol.ERR_BAD_VERSION, "Unsupported protocolVersion")
 			return False
-		token = msg.get("token")
-		if not isinstance(token, str) or not _tokensMatch(token, self.server._token):
-			log.debugWarning(f"Wine bridge session {self.sessionId}: invalid authentication token")
-			self._sendImmediateError(reqId, protocol.ERR_AUTH_FAILED, "Authentication failed")
+		bridgeNonce = msg.get("nonce")
+		if not protocol.isHandshakeHex(bridgeNonce) or "token" in msg:
+			self._sendImmediateError(reqId, protocol.ERR_INVALID_PARAMS, "Invalid hello")
 			return False
 
 		arch = msg.get("arch")
@@ -365,6 +369,10 @@ class WineSession:
 			or not isinstance(desktopNs, str)
 		):
 			self._sendImmediateError(reqId, protocol.ERR_INVALID_PARAMS, "Invalid hello metadata")
+			return False
+
+		if not self._checkBridgeProof(reqId, bridgeNonce, deadline):
+			log.debugWarning(f"Wine bridge session {self.sessionId}: authentication failed")
 			return False
 
 		self.arch = arch
@@ -389,6 +397,35 @@ class WineSession:
 		try:
 			self._sock.settimeout(None)
 		except OSError:
+			return False
+		return True
+
+	def _checkBridgeProof(self, reqId: int, bridgeNonce: str, deadline: float) -> bool:
+		"""Prove the server holds the token, then take the bridge's proof that it does too."""
+		token = self.server._token
+		if not token:
+			return False
+		serverNonce = secrets.token_hex(32)
+		challenge = protocol.makeChallenge(
+			reqId,
+			serverNonce,
+			protocol.handshakeProof(token, "server", bridgeNonce, serverNonce),
+		)
+		try:
+			self._sock.sendall(protocol.encodeFrame(challenge))
+			reply = protocol.readFrame(self._sock, deadline=deadline, maxSize=MAX_HELLO_SIZE)
+		except (OSError, protocol.ProtocolError, TypeError) as e:
+			log.debugWarning(f"Wine bridge session {self.sessionId}: handshake ended: {_safeStr(e)}")
+			return False
+		if reply is None or reply.get("type") != "auth":
+			return False
+		replyId = reply.get("id")
+		if isinstance(replyId, bool) or replyId != reqId:
+			return False
+		proof = reply.get("proof")
+		expected = protocol.handshakeProof(token, "bridge", serverNonce, bridgeNonce)
+		if not protocol.isHandshakeHex(proof) or not _tokensMatch(proof, expected):
+			self._sendImmediateError(reqId, protocol.ERR_AUTH_FAILED, "Authentication failed")
 			return False
 		return True
 
