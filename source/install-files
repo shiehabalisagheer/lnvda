@@ -73,9 +73,11 @@ appModules/code.py
 appModules/csrss.py
 appModules/devenv.py
 appModules/digitaleditions.py
+appModules/ding.py
 appModules/discord.py
 appModules/dllhost.py
 appModules/doctts.py
+appModules/dolphin.py
 appModules/dosvox.py
 appModules/eclipse.py
 appModules/egui.py
@@ -396,6 +398,7 @@ linuxPlatform/resourceMonitor/system.py
 linuxPlatform/say.py
 linuxPlatform/screenBitmap.py
 linuxPlatform/screenshotPortal.py
+linuxPlatform/sddmSupervisor.py
 linuxPlatform/session.py
 linuxPlatform/sessionClient.py
 linuxPlatform/sessionLock.py
