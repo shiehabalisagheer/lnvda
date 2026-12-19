@@ -613,12 +613,16 @@ endif
 ruff = find_program('ruff', required: false)
 if ruff.found()
   # As the dev shell checks the tree, with the scripts in tools/, which have no .py suffix.
-  tools = ['tools/build-artifacts', 'tools/cargo-libraries', 'tools/install-tree']
+  tools = ['tools/build-artifacts', 'tools/cargo-libraries', 'tools/check-install-files', 'tools/install-tree']
   if fs.is_file(src / 'tests/linux/rig-build-mounts')
     tools += ['tests/linux/rig-build-mounts']
   endif
   test('ruff check', ruff, args: ['check', '--no-cache', '.', tools], workdir: src, suite: 'lint')
   test('ruff format', ruff, args: ['format', '--check', '--no-cache', '.', tools], workdir: src, suite: 'lint')
+endif
+# The package builds have only some of the tree, which this needs whole.
+if fs.is_file(src / 'tools/check-install-files') and fs.is_file(src / 'source/install-files')
+  test('install-files', python, args: [src / 'tools/check-install-files', src / 'source'], suite: 'files')
 endif
 desktop_file_validate = find_program('desktop-file-validate', required: false)
 if desktop_file_validate.found()
