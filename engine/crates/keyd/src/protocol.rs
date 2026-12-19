@@ -2048,4 +2048,86 @@ mod tests {
             assert!(ToClient::decode(broken).is_err(), "{broken:?}");
         }
     }
+
+    /// Any local user may connect and send the helper bytes, and a panic ends the helper, which
+    /// leaves the screen reader without its keys until it is back: whatever a caller sends, every
+    /// decoder answers with a message or a Malformed, never a panic. Every type byte, at every
+    /// length up to one past MAX_MESSAGE, filled with bytes from a fixed pseudo-random sequence.
+    #[test]
+    fn no_bytes_make_a_decoder_panic() {
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state as u8
+        };
+        let mut decoded = 0usize;
+        for kind in 0..=u8::MAX {
+            for len in 0..=MAX_MESSAGE + 1 {
+                for _ in 0..4 {
+                    let mut m: Vec<u8> = (0..len).map(|_| next()).collect();
+                    if let Some(first) = m.first_mut() {
+                        *first = kind;
+                    }
+                    let results = [
+                        FromClient::decode(&m).is_ok(),
+                        FromClient::decode_granted(&m, FEATURES_KNOWN).is_ok(),
+                        FromClient::decode_granted(&m, 0).is_ok(),
+                        ToClient::decode(&m).is_ok(),
+                    ];
+                    decoded += results.iter().filter(|ok| **ok).count();
+                }
+            }
+        }
+        // The bytes reached the decoders' fields, and not only their checks of length and type.
+        assert!(decoded > 0);
+    }
+
+    /// Each message the helper or a client sends, cut short at every length and grown by one byte:
+    /// a decoder refuses each, as the fields its type has are then missing or one too many.
+    #[test]
+    fn every_message_cut_or_grown_is_malformed() {
+        let helper: Vec<Vec<u8>> = every_helper_message()
+            .iter()
+            .map(ToClient::encode)
+            .collect();
+        for whole in &helper {
+            for len in 0..whole.len() {
+                // Text at the end may be cut anywhere and still decode, so this only must not panic.
+                let _ = ToClient::decode(&whole[..len]);
+            }
+        }
+        let client = [
+            FromClient::Hello {
+                version: 1,
+                features: FEATURES_KNOWN,
+            },
+            FromClient::Start,
+            FromClient::Stop,
+            FromClient::Verdict { seq: 7, keep: true },
+            FromClient::Wait { seq: 8 },
+            FromClient::Heartbeat { counter: 3 },
+        ];
+        for message in &client {
+            let whole = message.encode();
+            assert_eq!(
+                FromClient::decode(&whole).as_ref(),
+                Ok(message),
+                "{message:?}"
+            );
+            for len in 0..whole.len() {
+                assert!(
+                    FromClient::decode(&whole[..len]).is_err(),
+                    "{message:?} cut to {len}"
+                );
+            }
+            let mut grown = whole.clone();
+            grown.push(0);
+            assert!(
+                FromClient::decode(&grown).is_err(),
+                "{message:?} grown by a byte"
+            );
+        }
+    }
 }
