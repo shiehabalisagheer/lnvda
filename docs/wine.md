@@ -4,6 +4,15 @@ Linda supports running 32-bit and 64-bit Windows applications under unmodified u
 
 All Wine integration is implemented externally to Wine (zero Wine source patches) using cross-compiled Windows PE helpers (`linda_wine_bridge64.exe`, `linda_wine_helper32.exe`, `linda_hook{64,32}.dll`, `linda_browse{64,32}.dll`, `linda_ncalrpc_host{64,32}.exe`, and `nvdaControllerClient{64,32}.dll`) communicating with Linda over an authenticated loopback TCP bridge (`127.0.0.1`) discovered via `$XDG_RUNTIME_DIR/linda/wine-bridge.json`.
 
+## How the Bridge and Linda Prove Who They Are
+
+`wine-bridge.json` holds a random token, readable by its owner alone, and the token never crosses the socket.
+The bridge says hello with a nonce; Linda answers with a nonce of its own and an HMAC-SHA-256 of both under the token; the bridge checks it and answers with its own HMAC, and only then is it a session.
+So a program that takes the port after Linda stops learns nothing from a bridge's hello and is refused by it, and one that connects without the token is refused by Linda.
+This is protocol version 2.
+Bridges staged into a prefix by `linda --setup-wine` before it speak version 1, which no longer matches `wine-bridge.json`, so they do not connect: run `linda --setup-wine <prefix>` again once.
+Bridges that Linda starts itself, as under Automatic Fresh-Prefix Activation, come from its own install and need nothing.
+
 ## Supported Capabilities
 
 - **32-bit and 64-bit Accessibility (MSAA / `IAccessible` / `IAccessible2` / UIA):** Focus tracking, Win32 standard control enrichment, menus, alerts, live regions, text navigation (`TextInfo` char/word/line/paragraph and caret/selection tracking), and per-executable `AppModule` / architecture identification.
@@ -109,6 +118,7 @@ When Linda runs on the host, it mirrors `wine-bridge.json` into `drive_c/Program
 - **Verify PE assets:** Ensure `build/wine/bin/` (in a source checkout, built via `make -C wine all`) or `$LINDA_WINE_DIR/bin/` contains `linda_wine_bridge64.exe`, `linda_wine_helper32.exe`, `linda_hook{64,32}.dll`, `linda_browse{64,32}.dll`, `linda_ncalrpc_host{64,32}.exe`, and `nvdaControllerClient{64,32}.dll`.
 - **Container mount isolation:** If `nvda.log` notes `"runs in an isolated mount namespace"`, use `linda --wine-exec %command%` or `linda --setup-wine <prefix>`.
 - **Stale prefix services:** Run `linda --unsetup-wine <prefix>` and then `linda --setup-wine <prefix>` to refresh staged binaries and service entries.
+- **A prefix set up with `linda --setup-wine` goes silent after an update:** its staged bridges may speak an older protocol version, which they find in `wine-bridge.json` does not match, so they never connect; run `linda --setup-wine <prefix>` again.
 
 ## Developer Reference
 

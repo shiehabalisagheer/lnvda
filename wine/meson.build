@@ -21,6 +21,8 @@ wine_sources = files(
   'browse/stream_buf.h',
   'browse/walkers.h',
   'common/ipc_test_client.c',
+  'common/linda_hmac.c',
+  'common/linda_hmac.h',
   'common/linda_ipc.c',
   'common/linda_ipc.h',
   'common/linda_json.c',

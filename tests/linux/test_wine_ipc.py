@@ -2,7 +2,8 @@
 
 Runs inside tests/linux/rig: builds 64-bit and 32-bit PE test binaries out-of-tree via
 wine/Makefile, initializes an isolated WoW64 prefix in /tmp, and verifies
-XDG_RUNTIME_DIR discovery, authenticated hello, bad-token/version rejection, bidirectional RPC
+XDG_RUNTIME_DIR discovery, the handshake (in which neither side sends the token, and the bridge refuses a
+server that cannot prove it holds it), bad-token/version rejection, bidirectional RPC
 (including UTF-8 and large frames), async CorePump events, 1 MiB file-backed SHM, and disconnect
 wakeups.
 
@@ -11,9 +12,12 @@ wakeups.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import mmap
 import os
+import secrets
 import shutil
 import socket
 import stat
@@ -22,7 +26,7 @@ import sys
 import threading
 import time
 import types
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -228,7 +232,7 @@ def test_discoveryViaXdgRuntimeDirAndOverrides(
 		meta = json.loads(expectedInfo.read_text(encoding="utf-8"))
 		assert meta["port"] == srv.port
 		assert meta["pid"] == os.getpid()
-		assert meta["protocolVersion"] == 1
+		assert meta["protocolVersion"] == _protocol.PROTOCOL_VERSION
 		assert isinstance(meta["token"], str) and len(meta["token"]) >= 32
 
 		res = _runWine(
@@ -384,6 +388,141 @@ def test_badTokenAndBadVersionRejected(
 		assert resOk.returncode == 0, resOk.stderr
 	finally:
 		srv.stop()
+
+
+@pytest.mark.parametrize("arch", ["x64", "x86"])
+def test_bridgeDigestsMatchPython(
+	wineModules: tuple[Any, Any],
+	winePeDir: Path,
+	winePrefix: Path,
+	arch: str,
+) -> None:
+	# The handshake fails closed when the two sides' HMAC differ, so the C one must match Python's.
+	protocol, _serverMod = wineModules
+	res = _runWine(winePrefix, _exeForArch(winePeDir, arch), "hmac-vectors")
+	assert res.returncode == 0, res.stderr
+	got = json.loads(res.stdout)
+	longMsg = bytes((i * 7 + 3) & 0xFF for i in range(1000))
+	longKey = bytes(0xAA ^ i for i in range(131))
+	expected = {
+		"sha-empty": hashlib.sha256(b"").hexdigest(),
+		"sha-abc": hashlib.sha256(b"abc").hexdigest(),
+		"sha-55": hashlib.sha256(longMsg[:55]).hexdigest(),
+		"sha-56": hashlib.sha256(longMsg[:56]).hexdigest(),
+		"sha-64": hashlib.sha256(longMsg[:64]).hexdigest(),
+		"sha-1000": hashlib.sha256(longMsg).hexdigest(),
+		"hmac-short": hmac.new(b"key", b"The quick brown fox jumps over the lazy dog", "sha256").hexdigest(),
+		"hmac-64": hmac.new(longKey[:64], longMsg[:200], "sha256").hexdigest(),
+		"hmac-long": hmac.new(longKey, longMsg, "sha256").hexdigest(),
+		"proof": protocol.handshakeProof("0123456789abcdef", "server", "aa", "bb"),
+		"randomDiffers": True,
+	}
+	assert got == expected
+
+
+def _impostorServer(
+	protocol: Any, tmp_path: Path, name: str, answer: Callable[[dict[str, Any]], dict[str, Any] | None]
+) -> tuple[Path, str, threading.Thread, dict[str, Any]]:
+	"""Listen as a program that took the bridge's port: a descriptor whose token it does not hold.
+
+	It answers the bridge's hello with answer(hello), and records the hello's bytes and whatever the
+	bridge sends after its answer.
+	"""
+	listener = socket.create_server(("127.0.0.1", 0))
+	token = secrets.token_hex(32)
+	infoPath = tmp_path / f"{name}.json"
+	infoPath.write_text(
+		json.dumps(
+			{
+				"port": listener.getsockname()[1],
+				"token": token,
+				"pid": os.getpid(),
+				"protocolVersion": protocol.PROTOCOL_VERSION,
+			}
+		),
+		encoding="utf-8",
+	)
+	os.chmod(infoPath, 0o600)
+	seen: dict[str, Any] = {"hello": None, "after": []}
+
+	def serve() -> None:
+		with listener:
+			listener.settimeout(20.0)
+			conn, _addr = listener.accept()
+			with conn:
+				conn.settimeout(20.0)
+				header = conn.recv(4, socket.MSG_WAITALL)
+				length = int.from_bytes(header, "little")
+				raw = conn.recv(length, socket.MSG_WAITALL)
+				seen["raw"] = raw
+				seen["hello"] = json.loads(raw)
+				reply = answer(seen["hello"])
+				if reply is not None:
+					conn.sendall(protocol.encodeFrame(reply))
+				conn.settimeout(3.0)
+				try:
+					while (frame := protocol.readFrame(conn)) is not None:
+						seen["after"].append(frame)
+				except (OSError, protocol.ProtocolError):
+					pass
+
+	thread = threading.Thread(target=serve, daemon=True)
+	thread.start()
+	return infoPath, token, thread, seen
+
+
+@pytest.mark.parametrize("arch", ["x64", "x86"])
+def test_bridgeNeverSendsTheTokenAndRefusesAnImpostor(
+	wineModules: tuple[Any, Any],
+	winePeDir: Path,
+	winePrefix: Path,
+	tmp_path: Path,
+	arch: str,
+) -> None:
+	protocol, _serverMod = wineModules
+	someoneElsesToken = secrets.token_hex(32)
+
+	def accept(hello: dict[str, Any]) -> dict[str, Any]:
+		# As the old server did: accepts at once, without a challenge.
+		return protocol.makeHelloResponse(1, 7)
+
+	def guess(hello: dict[str, Any]) -> dict[str, Any]:
+		return protocol.makeChallenge(1, secrets.token_hex(32), secrets.token_hex(32))
+
+	def replay(hello: dict[str, Any]) -> dict[str, Any]:
+		# A proof that was genuine once, for another bridge's nonce, seen and sent again.
+		serverNonce = secrets.token_hex(32)
+		return protocol.makeChallenge(
+			1, serverNonce, protocol.handshakeProof(token, "server", secrets.token_hex(32), serverNonce)
+		)
+
+	def wrongToken(hello: dict[str, Any]) -> dict[str, Any]:
+		serverNonce = secrets.token_hex(32)
+		return protocol.makeChallenge(
+			1, serverNonce, protocol.handshakeProof(someoneElsesToken, "server", hello["nonce"], serverNonce)
+		)
+
+	for name, answer in (
+		("accept", accept),
+		("guess", guess),
+		("replay", replay),
+		("wrong-token", wrongToken),
+	):
+		infoPath, token, thread, seen = _impostorServer(protocol, tmp_path, f"{name}-{arch}", answer)
+		res = _runWine(
+			winePrefix,
+			_exeForArch(winePeDir, arch),
+			"hello",
+			env={"LINDA_WINE_BRIDGE_INFO": str(infoPath)},
+			timeout=30.0,
+		)
+		thread.join(10.0)
+		assert seen["hello"] is not None, f"{name}: the bridge never said hello\n{res.stderr}"
+		assert token.encode() not in seen["raw"], f"{name}: the hello carried the token"
+		assert "token" not in seen["hello"], name
+		assert protocol.isHandshakeHex(seen["hello"].get("nonce")), seen["hello"]
+		assert res.returncode == 2 and "auth failed" in res.stderr, f"{name}: {res.returncode} {res.stderr}"
+		assert seen["after"] == [], f"{name}: the bridge went on after refusing: {seen['after']}"
 
 
 @pytest.mark.parametrize("arch", ["x64", "x86"])

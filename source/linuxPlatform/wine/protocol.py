@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import hmac
 import json
+import re
+import secrets
 import socket
 import struct
 import time
 from typing import Any
 
-PROTOCOL_VERSION = 1
+#: 2: the hello carries a nonce, not the token, and each side proves with handshakeProof that it holds
+#: the token. A bridge staged into a prefix before this speaks 1, and LNVDA turns it away until Wine is
+#: set up again.
+PROTOCOL_VERSION = 2
 MAX_FRAME_SIZE = 16 * 1024 * 1024
 HEADER_STRUCT = struct.Struct("<I")
 
@@ -104,6 +110,60 @@ def readFrame(
 	if not isinstance(obj, dict) or not isinstance(obj.get("type"), str):
 		raise ProtocolError("Frame must be a JSON object with a string 'type'")
 	return obj
+
+
+#: A handshake nonce: 32 random bytes as 64 lowercase hexadecimal digits, as is a proof.
+HANDSHAKE_HEX = re.compile(r"[0-9a-f]{64}", re.ASCII)
+
+
+def handshakeProof(token: str, role: str, first: str, second: str) -> str:
+	"""Prove that the token's holder saw both nonces: HMAC-SHA-256(token, "linda-wine-" role LF first LF second).
+
+	The server proves itself with role "server", first the bridge's nonce; the bridge answers with role
+	"bridge", first the server's. Each proof covers a nonce its checker chose, so none can be replayed.
+	"""
+	message = f"linda-wine-{role}\n{first}\n{second}".encode("ascii")
+	return hmac.new(token.encode("utf-8"), message, "sha256").hexdigest()
+
+
+def isHandshakeHex(value: Any) -> bool:
+	return isinstance(value, str) and HANDSHAKE_HEX.fullmatch(value) is not None
+
+
+def makeChallenge(requestId: int, nonce: str, proof: str) -> dict[str, Any]:
+	return {"type": "challenge", "id": requestId, "nonce": nonce, "proof": proof}
+
+
+def bridgeHandshake(
+	sock: socket.socket,
+	token: str,
+	hello: dict[str, Any],
+	*,
+	deadline: float | None = None,
+) -> dict[str, Any] | None:
+	"""The bridge's side of the handshake, as linda_ipc.c does it, for a client written in Python.
+
+	Sends hello (its metadata, with id 1 unless given) with a fresh nonce, checks the server's proof,
+	answers with the bridge's, and returns the server's last frame: the acceptance, or an error response.
+	Raises ProtocolError when the server answers with neither a challenge nor an error, or cannot prove
+	that it holds the token.
+	"""
+	bridgeNonce = secrets.token_hex(32)
+	frame = {"id": 1, **hello, "type": "hello", "protocolVersion": PROTOCOL_VERSION, "nonce": bridgeNonce}
+	sock.sendall(encodeFrame(frame))
+	challenge = readFrame(sock, deadline=deadline)
+	if challenge is None or challenge.get("type") == "response":
+		return challenge
+	if challenge.get("type") != "challenge" or not isHandshakeHex(challenge.get("nonce")):
+		raise ProtocolError("The server answered hello with neither a challenge nor an error")
+	serverNonce = challenge["nonce"]
+	expected = handshakeProof(token, "server", bridgeNonce, serverNonce)
+	proof = challenge.get("proof")
+	if not isHandshakeHex(proof) or not hmac.compare_digest(proof, expected):
+		raise ProtocolError("The server did not prove that it holds the token")
+	answer = handshakeProof(token, "bridge", serverNonce, bridgeNonce)
+	sock.sendall(encodeFrame({"type": "auth", "id": frame["id"], "proof": answer}))
+	return readFrame(sock, deadline=deadline)
 
 
 def makeHelloResponse(requestId: int, sessionId: int) -> dict[str, Any]:

@@ -1063,22 +1063,17 @@ def test_syncSpeakSsmlDoesNotBlockSessionReaderThread(
 	srv.start()
 	try:
 		with socket.create_connection(("127.0.0.1", srv.port), timeout=2.0) as sock:
-			sock.sendall(
-				protocol.encodeFrame(
-					{
-						"type": "hello",
-						"id": 1,
-						"protocolVersion": 1,
-						"token": srv.token,
-						"prefixId": "unit",
-						"arch": "x64",
-						"winePid": 1234,
-						"exeName": "test.exe",
-						"desktopNamespace": "1.Default",
-					}
-				)
+			ack = protocol.bridgeHandshake(
+				sock,
+				srv.token,
+				{
+					"prefixId": "unit",
+					"arch": "x64",
+					"winePid": 1234,
+					"exeName": "test.exe",
+					"desktopNamespace": "1.Default",
+				},
 			)
-			ack = protocol.readFrame(sock)
 			assert ack is not None and ack.get("ok") is True
 
 			# Send blocking sync speakSsml in manual mode (utterance stays active until canceled).
