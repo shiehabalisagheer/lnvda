@@ -999,3 +999,124 @@ result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
 		"spoken": ["Overview"],
 		"passedOn": ["tip"],
 	}, value
+
+
+def test_overviewSearchKeepsTypedCharactersAndEscapeSaysTheOverviewStillOpen(tmp_path: Path):
+	"""The first result the shell selects as a character is typed follows that character, which is not
+	cut off; one selected later cuts off what is being said, as before. Escape, which clears the search
+	and leaves the overview open with nothing focused, says the overview again; an Escape that closes
+	the overview says nothing more."""
+	value = _run(
+		tmp_path,
+		r"""
+import time
+import types
+
+import core
+
+events = []
+speech.cancelSpeech = lambda: events.append("cancel")
+speech.speakObject = lambda obj, reason=None, **kw: events.append(("speak", obj.name))
+ui.message = lambda text, **kw: events.append(("message", text))
+api.setNavigatorObject = lambda obj, isFocus=False: True
+import braille
+
+
+class FakeBraille:
+	def message(self, text):
+		pass
+
+
+braille.handler = FakeBraille()
+app = FakeApp()
+app._searchStatusTimer = None
+nextHandler = lambda: None
+
+
+def chain(top, roles):
+	node = top
+	for role in roles:
+		node = makeObj(FakeObj, role, "", parent=node)
+	return node
+
+
+stage = makeObj(FakeObj, controlTypes.Role.WINDOW, "Main stage")
+controls = makeObj(FakePanel, controlTypes.Role.PANEL, "", parent=stage)
+entry = chain(controls, [controlTypes.Role.PANEL, controlTypes.Role.PANEL])
+text = makeObj(FakeObj, controlTypes.Role.EDITABLETEXT, "", states={controlTypes.State.FOCUSED}, parent=entry)
+text.appModule = app
+api.getFocusObject = lambda: text
+grid = chain(controls, [controlTypes.Role.PANEL] * 7)
+
+app.event_typedCharacter(text, nextHandler, ch="a")
+first = makeObj(FakeObj, controlTypes.Role.BUTTON, "Files", states={controlTypes.State.SELECTED}, parent=grid)
+app.event_stateChange(first, nextHandler)
+afterTyping = list(events)
+
+events.clear()
+app._typedAt = time.monotonic() - 5
+second = makeObj(FakeObj, controlTypes.Role.BUTTON, "Settings", states={controlTypes.State.SELECTED}, parent=grid)
+app.event_stateChange(second, nextHandler)
+later = list(events)
+
+# Escape: the text's node lies four levels below the overview, whose first children lead to the entry.
+from linuxPlatform.atspi.client import Node
+
+nodes = {p: Node(":1.10", p, None) for p in ("/ov", "/ov/c", "/ov/c/b", "/ov/c/b/e", "/ov/c/b/e/t")}
+parentOf = {"/ov/c": "/ov", "/ov/c/b": "/ov/c", "/ov/c/b/e": "/ov/c/b", "/ov/c/b/e/t": "/ov/c/b/e"}
+childOf = {v: k for k, v in parentOf.items()}
+showing = {"/ov": True}
+
+
+class Client:
+	def parent(self, n):
+		p = parentOf.get(n.path)
+		return nodes[p] if p else None
+
+	def childAt(self, n, index):
+		c = childOf.get(n.path) if index == 0 else None
+		return nodes[c] if c else None
+
+	def role(self, n):
+		return "text" if n.path.endswith("/t") else "panel"
+
+	def name(self, n):
+		return "Overview" if n.path == "/ov" else ""
+
+	def states(self, n):
+		found = {"focusable"} if n.path.endswith("/e") else set()
+		if showing.get(n.path):
+			found.add("showing")
+		return frozenset(found)
+
+
+gnome_shell.atspiHandler.client = lambda: Client()
+text.node = nodes["/ov/c/b/e/t"]
+sent = []
+later_calls = []
+core.callLater = lambda ms, fn, *args: later_calls.append((fn, args))
+gesture = types.SimpleNamespace(send=lambda: sent.append("escape"))
+events.clear()
+app.script_escape(gesture)
+for fn, args in later_calls:
+	fn(*args)
+cleared = list(events)
+
+events.clear()
+later_calls.clear()
+showing["/ov"] = False
+app.script_escape(gesture)
+for fn, args in later_calls:
+	fn(*args)
+closed = list(events)
+
+result = {"afterTyping": afterTyping, "later": later, "sent": sent, "cleared": cleared, "closed": closed}
+""",
+	)
+	assert value == {
+		"afterTyping": [["speak", "Files"]],
+		"later": ["cancel", ["speak", "Settings"]],
+		"sent": ["escape", "escape"],
+		"cleared": [["message", "Overview"]],
+		"closed": [],
+	}, value
