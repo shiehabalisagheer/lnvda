@@ -4,6 +4,10 @@ Caja shows a folder it opens in the view that showed the folder before, and move
 items are replaced, the window is renamed after the folder, and an item may be selected. Windows
 Explorer moves the focus into the new folder's list, which NVDA speaks; here the new folder's name is
 spoken, and an item Caja selects in it, such as the folder just left, becomes the focus.
+
+When the focus goes back to a folder's window after a menu, Caja focuses the icon view, not its file
+under the cursor. Windows Explorer's list gives its focused item the focus, which NVDA alone says; so
+here the file under the cursor becomes the focus, and the window and the view are not said again.
 """
 
 import api
@@ -11,7 +15,10 @@ import appModuleHandler
 import controlTypes
 import eventHandler
 import ui
-from NVDAObjects.AtSpi import AtSpi, IconItem
+from linuxPlatform.atspi import handler
+from linuxPlatform.atspi.client import NodeGone
+from linuxPlatform.menuReturn import ReturnFromMenus
+from NVDAObjects.AtSpi import AtSpi, IconItem, _client
 
 
 def _isIconOfFocusedView(obj) -> bool:
@@ -33,7 +40,26 @@ def _isIconOfFocusedView(obj) -> bool:
 	return focus.atspiParentNode == obj.atspiParentNode and focus != obj
 
 
-class AppModule(appModuleHandler.AppModule):
+def _iconUnderCursor(view):
+	"""The file of view, Caja's icon view, that has Caja's cursor, or None."""
+	if not isinstance(view, AtSpi) or view.atspiRole != "layered pane":
+		return None
+	try:
+		found = _client().matchesWithState(view.node, "focused", 1)
+	except NodeGone:
+		return None
+	icon = handler.getObject(found[0]) if found and found[0] != view.node else None
+	return icon if isinstance(icon, IconItem) else None
+
+
+class AppModule(ReturnFromMenus, appModuleHandler.AppModule):
+	def event_gainFocus(self, obj, nextHandler):
+		icon = _iconUnderCursor(obj)
+		if icon is not None:
+			eventHandler.queueEvent("gainFocus", icon)
+			return
+		super().event_gainFocus(obj, nextHandler)
+
 	def event_nameChange(self, obj, nextHandler):
 		if obj == api.getForegroundObject() and obj.role == controlTypes.Role.FRAME and obj.name:
 			ui.message(obj.name)

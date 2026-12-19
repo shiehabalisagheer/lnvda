@@ -19,16 +19,13 @@ from config.configFlags import OutputMode
 from controlTypes import OutputReason, Role, State, TextPosition
 from linuxPlatform.atspi import handler
 from linuxPlatform.atspi.client import Node, NodeGone
+from linuxPlatform.menuReturn import ReturnFromMenus
 from NVDAObjects import NVDAObject
 from NVDAObjects.AtSpi import AtSpi, _client
 from NVDAObjects.behaviors import EditableTextBase
 from scriptHandler import isScriptWaiting, script
 from speech import sayAll
 
-#: Seconds within which the focus coming back to LibreOffice is taken for the same visit, not a new one.
-BACK_FROM_ELSEWHERE_SECONDS = 1.0
-#: Roles of the items of LibreOffice's menus, which GTK draws in windows of their own.
-_MENU_ITEM_ROLES = frozenset({Role.MENUITEM, Role.CHECKMENUITEM, Role.RADIOMENUITEM, Role.MENU})
 #: How long ``script_changeTextFormatting`` waits for LibreOffice to update attributes after a shortcut.
 _FORMAT_POLL_TIMEOUT = 0.15
 _FORMAT_POLL_INTERVAL = 0.02
@@ -520,7 +517,7 @@ def _statusBarItemText(item: NVDAObject) -> str:
 	return text.replace("\ufffc", "").strip()
 
 
-class AppModule(appModuleHandler.AppModule):
+class AppModule(ReturnFromMenus, appModuleHandler.AppModule):
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList) -> None:
 		if not isinstance(obj, AtSpi):
 			return
@@ -547,90 +544,9 @@ class AppModule(appModuleHandler.AppModule):
 	#: focusEntered event, before the next focus, reads.
 	_focusWasInCellEdit = False
 
-	#: The document window the focus was last in, by its key, and the keys of the focus's ancestors there.
-	_frameKey: tuple[str, str] | None = None
-	_frameAncestorKeys: frozenset[tuple[str, str]] = frozenset()
-	#: Whether the focus has just come to LibreOffice from another program, which is said as usual.
-	_justEntered = False
-	#: Whether the focus is going back to the document window it left for a menu or a dialog of
-	#: LibreOffice's own, so that neither the window nor the ancestors it had there are said again.
-	_returning = False
-
-	#: When the focus last left LibreOffice.
-	_leftAt = 0.0
-	#: The control the focus was last said on, by its key, and when.
-	_lastFocusKey: tuple[str, str] | None = None
-	_lastFocusAt = 0.0
-
-	def event_appModule_loseFocus(self) -> None:
-		self._leftAt = time.monotonic()
-
-	def event_appModule_gainFocus(self) -> None:
-		# A dialog closing can give the desktop the focus for a moment before the document has it.
-		self._justEntered = time.monotonic() - self._leftAt > BACK_FROM_ELSEWHERE_SECONDS
-
-	def event_foreground(self, obj: NVDAObject, nextHandler) -> None:
-		# GTK draws LibreOffice's menus and dialogs in windows of their own, so the focus going back to the
-		# document after one comes as the document window being the foreground again. NVDA on Windows,
-		# where they are not windows of their own, says only the control that has the focus.
-		node = getattr(obj, "node", None)
-		if not self._justEntered and obj.role == Role.FRAME and node is not None:
-			if node.key == self._frameKey:
-				self._returning = True
-				return
-			focus = api.getFocusObject()
-			if focus is not None and focus.role in _MENU_ITEM_ROLES:
-				# The window a menu is drawn in, titled after the document's.
-				return
-		nextHandler()
-
-	def event_focusEntered(self, obj: NVDAObject, nextHandler) -> None:
-		node = getattr(obj, "node", None)
-		if self._returning and node is not None and node.key in self._frameAncestorKeys:
-			return
-		focus = api.getFocusObject()
-		if obj.role == Role.FRAME and focus is not None and focus.role in _MENU_ITEM_ROLES:
-			# The window a menu is drawn in, titled after the document's.
-			return
-		nextHandler()
-
 	def event_gainFocus(self, obj: NVDAObject, nextHandler) -> None:
 		self._focusWasInCellEdit = isinstance(obj.parent, CalcCellEditPanel)
-		self._justEntered = False
-		node = getattr(obj, "node", None)
-		if obj.role == Role.ROOTPANE and api.getForegroundObject() is not None:
-			foregroundNode = getattr(api.getForegroundObject(), "node", None)
-			if foregroundNode is not None and foregroundNode.key == self._frameKey:
-				# The document window's root pane, named after the window, takes the focus for a moment
-				# before the document gets it back, after a menu or a dialog and at times after that.
-				self._returning = True
-				return
-		if (
-			self._returning
-			and node is not None
-			and node.key == self._lastFocusKey
-			and time.monotonic() - self._lastFocusAt < BACK_FROM_ELSEWHERE_SECONDS
-		):
-			# The same control again, after the root pane had the focus between.
-			self._returning = False
-			return
-		self._returning = False
-		if node is not None:
-			self._lastFocusKey = node.key
-			self._lastFocusAt = time.monotonic()
-		nextHandler()
-		foreground = api.getForegroundObject()
-		node = getattr(foreground, "node", None)
-		if (
-			foreground is not None
-			and foreground.role == Role.FRAME
-			and node is not None
-			and obj.role not in _MENU_ITEM_ROLES
-		):
-			self._frameKey = node.key
-			self._frameAncestorKeys = frozenset(
-				a.node.key for a in api.getFocusAncestors() if getattr(a, "node", None) is not None
-			)
+		super().event_gainFocus(obj, nextHandler)
 
 	def searchStatusBar(self, obj: NVDAObject, max_depth: int = 5) -> NVDAObject | None:
 		"""Searches for and returns the status bar object among *obj*'s descendants."""
