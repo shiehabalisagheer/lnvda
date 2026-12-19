@@ -5,7 +5,8 @@ nix develop . -c tests/linux/rig python3 -m pytest -q tests/linux/test_plasmaLau
 As the launcher opens, a search of its window for what has the focus finds the box of its grid of
 favorites, marked focused, but not the item chosen in that grid, which is marked focused too: the
 item is taken from the box. The desktop's window is titled with its screen's rectangle as Qt prints it
-for debugging, and is said by its name alone.
+for debugging, and is said by its name alone. The grid's box, which Kirigami describes as "Grid with
+4 rows, 4 columns", is not said as an ancestor, nor is any other unnamed box of the shell's.
 """
 
 from pathlib import Path
@@ -73,7 +74,16 @@ CODE = """
 	fromBox = handler._searchFocusIn(popup)
 	states[kate.key] = {"showing"}
 	nothingChosen = handler._searchFocusIn(popup)
+	import types
+
+	import controlTypes
+
+	chosen = []
+	plasmashell.AppModule.__new__(plasmashell.AppModule).chooseNVDAObjectOverlayClasses(
+		types.SimpleNamespace(role=controlTypes.Role.PANEL, name="", atspiParentRole="frame"), chosen
+	)
 	result = {
+		"unnamedBox": chosen == [plasmashell.UnnamedBox] and not plasmashell.UnnamedBox.isPresentableFocusAncestor,
 		"fromBox": fromBox == kate,
 		"nothingChosen": nothingChosen == box,
 		"desktop": plasmashell._SCREEN_RECTANGLE.sub("", "Desktop @ QRect(0,0 1280x1024)"),
@@ -85,6 +95,10 @@ CODE = """
 def test_theLauncherIsHeardFromItsChosenItemAndTheDesktopByItsName(tmp_path: Path) -> None:
 	done = harness.runChild(tmp_path, CODE, prepare="config", timeout=120)
 	done.assertClean()
-	assert done.value == {"fromBox": True, "nothingChosen": True, "desktop": "Desktop", "plain": "Desktop"}, (
-		done.value
-	)
+	assert done.value == {
+		"unnamedBox": True,
+		"fromBox": True,
+		"nothingChosen": True,
+		"desktop": "Desktop",
+		"plain": "Desktop",
+	}, done.value
