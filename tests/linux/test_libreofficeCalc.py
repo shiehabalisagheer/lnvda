@@ -135,3 +135,68 @@ result = {"typing": typing, "enter": enter}
 	assert not any("Cell A1" in s for s in v["typing"]), v
 	assert not any("Sheet1" in s for s in v["enter"]), v
 	assert any("A2" in s for s in v["enter"]), v
+
+
+def test_calcCellKeysGoToCalcUntilTheCellIsEdited(tmp_path: Path):
+	"""On a cell that is not being edited, the keys NVDA reads text with go to Calc as they are, so that
+	Delete clears the cell and Backspace starts an edit, and NVDA reads no text over them. Once the cell
+	is edited, Backspace and Delete say the character they remove, as in any edit field."""
+	code = (
+		PREAMBLE
+		+ "import core\n"
+		+ SHEET
+		+ """
+node = fake.nodes[a1]
+node.text = "Alpha"
+node.states.update({"editable", "multi-line"})
+cell = focus(a1)
+KEYS = ("backspace", "delete", "control+backspace", "control+delete", "alt+downArrow", "alt+upArrow", "control+b")
+
+
+def press(name, then=lambda: None):
+	spoken.clear()
+	sent = []
+	gesture = keyboardHandler.KeyboardInputGesture.fromName(name)
+
+	def send():
+		sent.append(name)
+		then()
+
+	gesture.send = send
+	script = cell.getScript(gesture)
+	assert script is not None, name
+	script(gesture)
+	return {"sent": sent, "spoken": list(spoken)}
+
+
+notEditing = {name: press(name) for name in KEYS}
+
+
+def removeBefore():
+	node.text = node.text[: node.caretOffset - 1] + node.text[node.caretOffset :]
+	node.caretOffset -= 1
+
+
+def removeAt():
+	node.text = node.text[: node.caretOffset] + node.text[node.caretOffset + 1 :]
+
+
+# F2, or a key typed into the cell, starts the edit: Calc makes the cell active and gives it a caret.
+node.states.add("active")
+node.caretOffset = 2
+cell.event_caret()
+editing = {"backspace": press("backspace", removeBefore), "delete": press("delete", removeAt)}
+result = {"notEditing": notEditing, "editing": editing, "text": node.text}
+"""
+	)
+	done = harness.runChild(tmp_path, code, timeout=30)
+	done.assertClean()
+	v = done.value
+	for name, pressed in v["notEditing"].items():
+		assert pressed == {"sent": [name], "spoken": []}, (name, pressed)
+	# "Alpha" with the caret after "Al": Backspace removes the l, and Delete then the p after the caret.
+	assert v["text"] == "Aha", v
+	assert v["editing"]["backspace"]["sent"] == ["backspace"], v
+	assert v["editing"]["backspace"]["spoken"] == ["l"], v
+	assert v["editing"]["delete"]["sent"] == ["delete"], v
+	assert v["editing"]["delete"]["spoken"] == ["h"], v

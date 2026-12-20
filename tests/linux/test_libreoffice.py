@@ -463,11 +463,9 @@ result = {
 		assert all(banned not in s.lower() for s in v["p2Speech"]), v["p2Speech"]
 
 
-def test_writerFormattingShortcuts(tmp_path: Path):
-	"""#148: Formatting and alignment shortcuts announce formatting changes."""
-	code = (
-		PREAMBLE
-		+ """
+#: A Writer paragraph with the focus, "Sample text" with the caret at its start, and pressFmt, which
+#: runs NVDA's script for a formatting shortcut with what LibreOffice does in place of sending the key.
+WRITER_PARAGRAPH = """
 app = fake.add(ROOT_PATH, FakeInfo(role="application", name="soffice.bin"))
 frame = fake.add(
 	"/lo/frame",
@@ -533,6 +531,15 @@ def toPara():
 	fake.nodes[p].role = "paragraph"
 	fake.nodes[p].attributes.pop("level", None)
 
+"""
+
+
+def test_writerFormattingShortcuts(tmp_path: Path):
+	"""#148: Formatting and alignment shortcuts announce formatting changes."""
+	code = (
+		PREAMBLE
+		+ WRITER_PARAGRAPH
+		+ """
 result = {
 	"boldOn": pressFmt("control+b", lambda: setAttr(weight="700")),
 	"boldOff": pressFmt("control+b", lambda: setAttr(weight="400")),
@@ -566,6 +573,62 @@ result = {
 		"level 1" in s.lower() for s in v["heading1"]
 	), v["heading1"]
 	assert any("paragraph" in s.lower() for s in v["para0"]), v["para0"]
+
+
+def test_writerFormattingShortcutsSpeakTheirChangeWhenLibreOfficeReportsNone(tmp_path: Path):
+	"""A formatting shortcut whose change LibreOffice does not report in time, such as Ctrl+B with no
+	selection, which sets bold for the text typed next, still says what it changed. The attributes
+	LibreOffice reports then are taken as already changed, and the shortcut as what changed them."""
+	code = (
+		PREAMBLE
+		+ WRITER_PARAGRAPH
+		+ """
+def unchanged():
+	pass
+
+
+def at(**attributes):
+	# The caret is in text with these attributes, as LibreOffice last reported with a caret event.
+	setAttr(**attributes)
+	obj.event_caret()
+
+
+def pressWith(name, **attributes):
+	at(**attributes)
+	return pressFmt(name, unchanged)
+
+
+result = {
+	"boldNow": pressWith("control+b", weight="700"),
+	"boldGone": pressWith("control+b", weight="400"),
+	"italicGone": pressWith("control+i", style="normal"),
+	"underlineNow": pressWith("control+u", underline="single"),
+	"doubleUnderlineGone": pressWith("control+d", underline="none"),
+	"alignCenter": pressWith("control+e", **{"text-align": "center"}),
+	"superscriptNow": pressWith("control+shift+p", **{"text-position": "super"}),
+	"subscriptGone": pressWith("control+shift+b", **{"text-position": "baseline"}),
+}
+toHeading("2")
+obj.event_caret()
+result["headingNow"] = pressFmt("control+2", unchanged)
+toPara()
+obj.event_caret()
+result["paragraphNow"] = pressFmt("control+0", unchanged)
+"""
+	)
+	done = harness.runChild(tmp_path, code, timeout=30)
+	done.assertClean()
+	v = done.value
+	assert "bold" in v["boldNow"], v["boldNow"]
+	assert "no bold" in v["boldGone"], v["boldGone"]
+	assert "no italic" in v["italicGone"], v["italicGone"]
+	assert "underlined" in v["underlineNow"], v["underlineNow"]
+	assert "not underlined" in v["doubleUnderlineGone"], v["doubleUnderlineGone"]
+	assert "align center" in v["alignCenter"], v["alignCenter"]
+	assert "superscript" in v["superscriptNow"], v["superscriptNow"]
+	assert "baseline" in v["subscriptGone"], v["subscriptGone"]
+	assert any("level 2" in s.lower() for s in v["headingNow"]), v["headingNow"]
+	assert any("paragraph" in s.lower() for s in v["paragraphNow"]), v["paragraphNow"]
 
 
 def test_calcEditingCellActsAsEditableField(tmp_path: Path):
