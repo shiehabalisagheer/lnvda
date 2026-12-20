@@ -24,6 +24,7 @@ When clients disconnect or lose connection, the server automatically removes the
 notifies other connected clients of the departure.
 """
 
+import errno
 import os
 import shutil
 import socket
@@ -329,11 +330,21 @@ class LocalRelayServer:
 			socket.SOCK_STREAM,
 			bindAddress=(bindHost, self.port),
 		)
-		self.serverSocket6 = self.createServerSocket(
-			socket.AF_INET6,
-			socket.SOCK_STREAM,
-			bindAddress=(bindHost6, self.port),
-		)
+		# Linux can run with IPv6 switched off (ipv6.disable=1), where no IPv6 socket can be made at all;
+		# Windows always has IPv6. There the server listens on IPv4 alone rather than failing to start.
+		self.serverSocket6: ssl.SSLSocket | None
+		try:
+			self.serverSocket6 = self.createServerSocket(
+				socket.AF_INET6,
+				socket.SOCK_STREAM,
+				bindAddress=(bindHost6, self.port),
+			)
+		except OSError as error:
+			if error.errno != errno.EAFNOSUPPORT:
+				self.serverSocket.close()
+				raise
+			log.info("IPv6 is not available, so the relay server listens on IPv4 alone")
+			self.serverSocket6 = None
 
 	def createServerSocket(self, family: int, type: int, bindAddress: tuple[str, int]) -> ssl.SSLSocket:
 		"""Creates an SSL wrapped socket using the certificate.
@@ -354,6 +365,10 @@ class LocalRelayServer:
 		serverSocket.listen(5)  # Set the maximum number of queued connections
 		return serverSocket
 
+	def _serverSockets(self) -> list[ssl.SSLSocket]:
+		"""The sockets the server listens on: IPv4's, and IPv6's where IPv6 is available."""
+		return [sock for sock in (self.serverSocket, self.serverSocket6) if sock is not None]
+
 	def run(self) -> None:
 		"""Main server loop that handles client connections and message routing.
 
@@ -367,7 +382,7 @@ class LocalRelayServer:
 		self.lastPingTime = time.time()
 		while self._running:
 			read, write, error = select(  # noqa: RUF059
-				self.clientSockets + [self.serverSocket, self.serverSocket6],
+				self.clientSockets + self._serverSockets(),
 				[],
 				self.clientSockets,
 				self.SELECT_TIMEOUT_SECONDS,
@@ -423,8 +438,8 @@ class LocalRelayServer:
 		"""Shut down the server and close all connections."""
 		log.info("Shutting down NVDA Remote relay server")
 		self._running = False
-		self.serverSocket.close()
-		self.serverSocket6.close()
+		for serverSocket in self._serverSockets():
+			serverSocket.close()
 		log.info("Server shutdown complete")
 
 
