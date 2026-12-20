@@ -498,9 +498,10 @@ for path in ({direct!r}, {registered!r}, {sharedName!r}):
 
 
 def test_bundledWindowsAppModulesStayUnused(tmp_path: Path):
-	# Each of these names a Linux program as well as a bundled app module written for Windows: code
-	# and notepad fail to import, and audacity, eclipse, spotify and thunderbird fail on every object.
-	names = ["code", "notepad", "audacity", "eclipse", "spotify", "thunderbird"]
+	# Each of these names a Linux program as well as a bundled app module written for Windows: notepad
+	# fails to import, and audacity, eclipse, spotify and thunderbird fail on every object. code, VS
+	# Code's, is no longer one of them: LNVDA's own module for VS Code replaces the Windows one.
+	names = ["notepad", "audacity", "eclipse", "spotify", "thunderbird"]
 	paths = [copyAs(tmp_path, name) for name in names]
 	done = harness.runChild(
 		tmp_path,
@@ -525,14 +526,14 @@ for path in {paths!r}:
 	result[name] = [type(obj.appModule).__module__, obj.appModule.appName, f"appModules.{{name}}" in sys.modules]
 	stop(process)
 result["spoken"] = spoken
-result["exists"] = {{name: appModuleHandler.doesAppModuleExist(name) for name in ("code", "audacity", "nvda")}}
+result["exists"] = {{name: appModuleHandler.doesAppModuleExist(name) for name in ("notepad", "audacity", "nvda")}}
 """,
 	)
 	done.assertClean()
 	assert done.value == {
 		**{name: ["appModuleHandler", name, False] for name in names},
 		"spoken": [],
-		"exists": {"code": False, "audacity": False, "nvda": True},
+		"exists": {"notepad": False, "audacity": False, "nvda": True},
 	}
 
 

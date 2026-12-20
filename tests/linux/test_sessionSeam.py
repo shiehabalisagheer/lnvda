@@ -24,6 +24,14 @@ PERMANENT = {
 	"linuxPlatform/sessionLock.py": "it reads other processes' environments, not its own",
 	"linuxPlatform/singleInstance.py": "it names its locks after the variables' raw values",
 	"linuxPlatform/keys/kernel.py": "the X mode's own check that it has a display to follow",
+	"linuxPlatform/resourceMonitor/system.py": "the resource monitor names the session as the environment "
+	"it is handed names it, desktop and display server together",
+	"linuxPlatform/sddmSupervisor.py": "it reads the SDDM greeter's environment, not its own, and hands "
+	"the greeter's display to the reader it starts",
+	"linuxPlatform/wine/arbitrator.py": "it opens the X display of a gamescope or sway session that has "
+	"Xwayland beside it, which the kind does not name",
+	"linuxPlatform/wine/discovery.py": "it passes the display on to the Wine processes it starts",
+	"linuxPlatform/wine/setup.py": "it passes the display on to the Wine processes it starts",
 }
 
 
