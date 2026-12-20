@@ -649,6 +649,9 @@ LINDA_AUDIO_SINK=pipewire meson devenv -C build linda
 meson test -C build --suite linux-unit --suite linux-rig --suite linux-audio
 ```
 
+The `linux-desktop` suite holds the desktop tests that GitHub runs with every change, a few minutes'
+worth chosen from `tests/linux`.
+
 The build puts the runnable application and its generated data under `build/dev`. The rig runs
 tests in a sandbox with its own display, session bus, accessibility bus and sound server. To run
 pytest directly with the same build paths, run the following command from the checkout.

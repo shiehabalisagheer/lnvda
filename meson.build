@@ -581,6 +581,27 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
         env: build_env, depends: docs_targets + native_targets + catalogues + cldr_targets,
         workdir: src, suite: 'linux-rig', is_parallel: false, timeout: 300,
       )
+      # Run on GitHub with every change: everyday desktop behaviour, chosen for running in a few minutes
+      # and needing no window manager, sound, Wine or second session.
+      test('Desktop tests', rig,
+        args: [python.full_path(), '-m', 'pytest', '-q', '-p', 'no:cacheprovider', files(
+          'tests/linux/test_atspiFocus.py',
+          'tests/linux/test_atspiText.py',
+          'tests/linux/test_clipboard.py',
+          'tests/linux/test_desktopIcons.py',
+          'tests/linux/test_gdmSupervisor.py',
+          'tests/linux/test_gnomeShell.py',
+          'tests/linux/test_gtk4GridPosition.py',
+          'tests/linux/test_libreoffice.py',
+          'tests/linux/test_libreofficeCalc.py',
+          'tests/linux/test_libreofficeReturn.py',
+          'tests/linux/test_libreofficeSelection.py',
+          'tests/linux/test_libreofficeStatusBar.py',
+          'tests/linux/test_typedEchoOrder.py',
+        )],
+        env: build_env, depends: docs_targets + native_targets + catalogues + cldr_targets,
+        workdir: src, suite: 'linux-desktop', is_parallel: false, timeout: 1200,
+      )
       if prebuilt == ''
         test('PipeWire playback', rig,
           args: [python.full_path(), '-m', 'pytest', '-q', 'tests/linux/test_pipewireSink.py::test_everyFormatIsHeardAtItsLevel'],

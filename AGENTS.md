@@ -83,7 +83,7 @@ nix develop . -c meson test -C build --suite lint
   of its package set is in the binary cache, so build it first at low parallelism
   (`nix build .#devShells.x86_64-linux.python315 --max-jobs 2 --cores 2`). It has no PyQt6, so the tests
   of the Qt fixture and of the Qt Wayland clients fail in it.
-- Meson also registers suites of its own: `nix develop . -c meson test -C build --suite lint --suite linux-unit --suite linux-rig`.
+- Meson also registers suites of its own: `nix develop . -c meson test -C build --suite lint --suite linux-unit --suite linux-rig`. The `linux-desktop` suite is the set of desktop tests GitHub runs with every change; a file added to it in `meson.build` has to pass in the rig without `LINDA_RIG_WM`.
 - Run heavy browser and desktop rig suites **sequentially** rather than concurrently to avoid CPU contention on timing assertions (such as large-page load bounds).
 
 ### Common Targeted Suites

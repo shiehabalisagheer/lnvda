@@ -1,5 +1,6 @@
 # Builds the package with Nix and runs the checks that need no desktop session of their own: lint,
-# the desktop entry and metainfo, the Rust engine and the Python unit tests under the rig.
+# the desktop entry and metainfo, the Rust engine and the Python unit tests under the rig. Then a
+# set of desktop tests runs in the rig's own display, the linux-desktop suite.
 name: tests
 
 on:
@@ -50,6 +51,8 @@ jobs:
         run: |
           nix develop . -c meson test -C build --print-errorlogs \
             --suite lint --suite files --suite engine --suite linux-unit
+      - name: Run the desktop tests
+        run: nix develop . -c meson test -C build --print-errorlogs --suite linux-desktop
       - name: Keep the test log
         if: failure()
         uses: actions/upload-artifact@v4
