@@ -8,6 +8,7 @@ speaking the protocol, as NVDA on Windows does. Run under the rig:
 	nix develop . -c tests/linux/rig python3 -m pytest tests/linux/test_remoteAccess.py
 """
 
+import errno
 import signal
 import subprocess
 import time
@@ -690,3 +691,74 @@ def test_outboundRemoteConnectionKeepsAliveAsOnWindows(tmp_path: Path):
 	done.assertClean()
 	# Windows' SIO_KEEPALIVE_VALS (1, 60000, 2000), with the 10 probes Windows always sends.
 	assert done.value == {"keepAlive": 1, "idle": 60, "interval": 2, "count": 10}
+
+
+def test_relayServerListensOnIPv4AloneWhereIPv6IsSwitchedOff(tmp_path: Path):
+	"""On a system started with ipv6.disable=1 no IPv6 socket can be made, which Windows never meets. The
+	relay server NVDA hosts then listens on IPv4 alone rather than failing to start, and any other
+	failure of its IPv6 socket still stops it, with its IPv4 socket closed."""
+	done = harness.runChild(
+		tmp_path,
+		"""
+import errno
+import socket
+
+from _remoteClient import server
+
+realSocket = socket.socket
+refusal = {"errno": errno.EAFNOSUPPORT}
+listening = []
+
+
+def withoutIPv6(family=socket.AF_INET, *args, **kwargs):
+	if family == socket.AF_INET6:
+		raise OSError(refusal["errno"], "IPv6 refused by the test")
+	return realSocket(family, *args, **kwargs)
+
+
+makeServerSocket = server.LocalRelayServer.createServerSocket
+
+
+def recorded(self, *args, **kwargs):
+	sock = makeServerSocket(self, *args, **kwargs)
+	listening.append(sock)
+	return sock
+
+
+server.socket.socket = withoutIPv6
+server.LocalRelayServer.createServerSocket = recorded
+relay = server.LocalRelayServer(0, "channel")
+port = relay.serverSocket.getsockname()[1]
+families = [sock.family.name for sock in relay._serverSockets()]
+client = realSocket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(("127.0.0.1", port))
+client.close()
+relay.close()
+closedAfterClose = relay.serverSocket.fileno() == -1
+
+refusal["errno"] = errno.EADDRINUSE
+listening.clear()
+try:
+	server.LocalRelayServer(0, "channel")
+	otherFailure = None
+except OSError as error:
+	otherFailure = error.errno
+result = {
+	"ipv6": relay.serverSocket6 is None,
+	"listening": families,
+	"closedAfterClose": closedAfterClose,
+	"otherFailure": otherFailure,
+	"made": len(listening),
+	"ipv4LeftOpen": [sock.fileno() for sock in listening if sock.fileno() != -1],
+}
+""",
+	)
+	done.assertClean()
+	assert done.value == {
+		"ipv6": True,
+		"listening": ["AF_INET"],
+		"closedAfterClose": True,
+		"otherFailure": errno.EADDRINUSE,
+		"made": 1,
+		"ipv4LeftOpen": [],
+	}
