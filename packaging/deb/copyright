@@ -1,0 +1,45 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: LNVDA
+Upstream-Contact: https://github.com/shiehabalisagheer/lnvda/issues
+Source: https://github.com/shiehabalisagheer/lnvda
+Comment:
+ LNVDA is built on NVDA by NV Access Limited and its contributors, and on
+ the Linda project that ported it to Linux. It is not endorsed by NV Access.
+ NVDA is a registered trademark of NV Access Limited. The contributors are
+ listed in contributors.txt in this directory.
+ .
+ The package also carries code that others wrote, under their own licences,
+ all of which allow it to be distributed with LNVDA:
+ .
+  - Python 3.12, copied from Ubuntu 24.04: /usr/lib/lnvda/lib/python3.12/LICENSE.txt
+    and, as Ubuntu describes it, third-party/python3.12-minimal.copyright and
+    third-party/libpython3.12-stdlib.copyright in this directory.
+  - The Python modules in /usr/lib/lnvda/python: each module's licence files
+    are in its *.dist-info directory there. pyserial's release carries none,
+    so its licence is third-party/pyserial-3.5-LICENSE.txt in this directory.
+  - The liblouis and BrlAPI bindings, copied from Ubuntu 24.04:
+    third-party/python3-louis.copyright and third-party/python3-brlapi.copyright.
+  - The Rust crates built into /usr/lib/x86_64-linux-gnu/linda and
+    /usr/libexec/linda/linda-keyd: third-party/rust-crates.txt, with each
+    crate's licence and the licence texts it carries.
+  - MathCAT's speech and braille rules: the LICENSE file beside them in
+    /usr/share/linda/mathcatAssets.
+
+Files: *
+Copyright: NV Access Limited and the NVDA contributors
+           The Linda contributors
+           The LNVDA contributors
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT
+ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ more details.
+ .
+ On Debian and Ubuntu systems, the full text of the GNU General Public
+ License version 2 is in /usr/share/common-licenses/GPL-2, and LNVDA's own
+ copy of its licence is /usr/share/licenses/linda/copying.txt.

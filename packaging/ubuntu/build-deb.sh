@@ -194,6 +194,24 @@ find "$stage$PRIVATE" -name '*.pyi' -delete
 find "$stage/usr/lib" "$stage/usr/libexec" -type f \( -name '*.so*' -o -perm -u+x \) \
 	-exec sh -c 'file -b "$1" | grep -q ELF && strip --strip-unneeded "$1"' _ {} \;
 
+echo "== The licences"
+# Debian's place for them, /usr/share/doc/lnvda, which packaging/deb/copyright describes: LNVDA's own,
+# and the licence texts of what the package carries from others where it brings none of its own.
+docs="$stage/usr/share/doc/lnvda"
+mkdir -p "$docs/third-party"
+install -m644 "$root/packaging/deb/copyright" "$root/contributors.txt" "$docs/"
+# pyserial's wheel carries no licence file, so its text is kept beside the copyright file.
+[ -d "$stage$PRIVATE/pyserial-3.5.dist-info" ] || {
+	echo "pyserial is no longer 3.5: replace packaging/deb/third-party/pyserial-3.5-LICENSE.txt" >&2
+	exit 1
+}
+install -m644 "$root/packaging/deb/third-party/"* "$docs/third-party/"
+for package in python3.12-minimal libpython3.12-stdlib python3-louis python3-brlapi; do
+	install -m644 "/usr/share/doc/$package/copyright" "$docs/third-party/$package.copyright"
+done
+"$venv/python" -I "$root/tools/cargo-libraries" --notices --vendor-dir "$work/vendor" \
+	"$(command -v cargo)" "$work/build/cargo-target" "$docs/third-party"
+
 echo "== The package"
 arch=$(dpkg --print-architecture)
 version="$(sed -n 's/^version_year = //p; s/^version_major = //p; s/^version_minor = //p' \

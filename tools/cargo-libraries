@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Builds the engine's libraries and the key capture helper for the Meson build and copies them where
 Meson expects them; with --rules copies MathCAT's speech and braille rules from its crate to
-OUT_DIR/mathcatAssets/Rules; or with --test runs the tests of the crates that need no D-Bus and no
-PipeWire.
+OUT_DIR/mathcatAssets/Rules; with --notices writes OUT_DIR/rust-crates.txt, the licence of every
+crate built into them, with the licence texts the crate carries; or with --test runs the tests of
+the crates that need no D-Bus and no PipeWire.
 
-cargo-libraries [--test | --pwmon | --rules] [--vendor-dir DIR] CARGO TARGET_DIR [OUT_DIR]
+cargo-libraries [--test | --pwmon | --rules | --notices] [--vendor-dir DIR] CARGO TARGET_DIR [OUT_DIR]
 
 Cargo builds from an existing cache or from --vendor-dir, as cargo vendor writes it. Run from the
 build directory, so that engine/.cargo, whose runner puts the engine's tests in the test rig, is not
@@ -32,6 +33,8 @@ BUILT = {
 #: and watchdog against its mocked devices, and MathCAT's C interface; the other crates' tests speak
 #: D-Bus or PipeWire and run only in the rig.
 TESTED = ("linda-pwsink-core", "linda-keyd", "linda-mathcat")
+#: The start of the names, in any case, of the files in a crate that hold its licence or notices.
+LICENCE_FILE_PREFIXES = ("license", "licence", "copying", "notice", "unlicense", "copyright")
 #: MathCAT's own test language, which is not to be offered.
 MATHCAT_TEST_LANGUAGE = Path("Languages") / "zz"
 
@@ -77,6 +80,79 @@ def copyMathcatRules(command: list[str], environment: dict[str, str], outDir: Pa
 	temp.replace(assets)
 
 
+def _hostTriple(cargo: str, environment: dict[str, str]) -> str:
+	result = subprocess.run(
+		[cargo, "--version", "--verbose"], check=True, env=environment, capture_output=True, text=True
+	)
+	return next(line.split()[1] for line in result.stdout.splitlines() if line.startswith("host:"))
+
+
+def _shipped(metadata: dict) -> list[dict]:
+	"""The crates from outside the workspace whose code is in what BUILT names: the normal dependencies
+	of those packages, followed on, without the procedural macros, which run only while building."""
+	packages = {package["id"]: package for package in metadata["packages"]}
+	nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
+	pending = [identifier for identifier, package in packages.items() if package["name"] in BUILT]
+	seen: set[str] = set()
+	while pending:
+		identifier = pending.pop()
+		if identifier in seen:
+			continue
+		seen.add(identifier)
+		for dependency in nodes[identifier]["deps"]:
+			if any(kind["kind"] is None for kind in dependency["dep_kinds"]):
+				pending.append(dependency["pkg"])
+	shipped = []
+	for identifier in seen:
+		package = packages[identifier]
+		if package["source"] is None:
+			continue
+		if all("proc-macro" in target["kind"] for target in package["targets"]):
+			continue
+		shipped.append(package)
+	return sorted(shipped, key=lambda package: (package["name"], package["version"]))
+
+
+def writeNotices(command: list[str], environment: dict[str, str], outDir: Path) -> None:
+	"""Write outDir/rust-crates.txt: each crate built into the engine's libraries and the key capture
+	helper, its licence, and the licence and notice files it carries, which go with copies of its code."""
+	command = [*command, "--format-version", "1", "--filter-platform", _hostTriple(command[0], environment)]
+	result = subprocess.run(command, check=False, env=environment, capture_output=True, text=True)
+	if result.returncode != 0:
+		sys.stderr.write(result.stderr)
+		sys.exit(f"cargo-libraries: error: cargo metadata exited with status {result.returncode}")
+	crates = _shipped(json.loads(result.stdout))
+	heading = (
+		"The Rust crates built into LNVDA's libraries and its key capture helper, each with its licence "
+		"and the licence and notice files it carries.\n"
+	)
+	parts = [heading]
+	withoutText = []
+	for package in crates:
+		directory = Path(package["manifest_path"]).parent
+		files = sorted(
+			path
+			for path in directory.iterdir()
+			if path.is_file() and path.name.lower().startswith(LICENCE_FILE_PREFIXES)
+		)
+		licence = package.get("license") or "see its licence file"
+		parts.append(f"\n{'=' * 78}\n{package['name']} {package['version']}: {licence}\n")
+		if package.get("repository"):
+			parts.append(f"{package['repository']}\n")
+		if not files:
+			withoutText.append(package["name"])
+			parts.append("The crate carries no licence file; its licence is the one named above.\n")
+		for path in files:
+			parts.append(
+				f"\n--- {path.name}\n\n{path.read_text(encoding='utf-8', errors='replace').rstrip()}\n"
+			)
+	outDir.mkdir(parents=True, exist_ok=True)
+	(outDir / "rust-crates.txt").write_text("".join(parts), encoding="utf-8")
+	print(
+		f"cargo-libraries: {len(crates)} crates, {len(withoutText)} without a licence file: {' '.join(withoutText)}"
+	)
+
+
 def main() -> None:
 	parser = argparse.ArgumentParser()
 	mode = parser.add_mutually_exclusive_group()
@@ -85,6 +161,9 @@ def main() -> None:
 		"--pwmon", action="store_true", help="build and copy only Linda's PipeWire test recorder"
 	)
 	mode.add_argument("--rules", action="store_true", help="copy only MathCAT's rules, from its crate")
+	mode.add_argument(
+		"--notices", action="store_true", help="write only the licences of the crates built into the files"
+	)
 	parser.add_argument("--vendor-dir")
 	parser.add_argument("cargo")
 	parser.add_argument("targetDir")
@@ -98,6 +177,9 @@ def main() -> None:
 		environment.setdefault("CARGO_HOME", str(Path(args.targetDir).parent / "cargo-home"))
 	if args.rules:
 		copyMathcatRules([args.cargo, "metadata", *common], environment, Path(args.outDir))
+		return
+	if args.notices:
+		writeNotices([args.cargo, "metadata", *common], environment, Path(args.outDir))
 		return
 	command = [args.cargo, "test" if args.test else "build", "--release", *common]
 	command += ["--target-dir", args.targetDir]
