@@ -54,6 +54,7 @@ session's kind; on an X display everything here does what it did before.
 import atexit
 import ctypes
 import gc
+import os
 import time
 import weakref
 from collections.abc import Callable
@@ -870,12 +871,16 @@ _logTarget: _NvdaLogTarget | None = None
 
 
 def _hasMathCAT() -> bool:
-	"""Whether libmathcat_py finds MathCAT's library, as mathPres imports it."""
-	try:
-		import libmathcat_py  # noqa: F401
-	except ImportError:
-		return False
-	return True
+	"""Whether MathCAT's library is where libmathcat_py looks for it, as mathPres imports it.
+
+	The file is looked for rather than libmathcat_py imported, which loads the library: gui asks this as
+	it is imported, at every start, long before anything is read as math.
+	"""
+	from .installSettings import privateLibraryPath
+
+	# libmathcat_py's LIBRARY and LIB_VARIABLE, which importing it would load the library to read.
+	path = privateLibraryPath("liblinda_mathcat.so", "LINDA_MATHCAT_LIB")
+	return bool(path) and os.path.isfile(path)
 
 
 def _quietAutoSettingsAtExit() -> None:
