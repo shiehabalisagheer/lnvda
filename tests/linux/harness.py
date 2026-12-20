@@ -123,11 +123,12 @@ ALLOWED_STANDARD_ERROR = (
 	),
 	# libatspi, which NVDA's objects are read through, warns when a program in a container, Steam's or
 	# Flatpak's, offers a server of its own in a runtime directory that is not there outside, and then
-	# reads that program over the bus, as the engine does (atspi-misc.c in at-spi2-core).
+	# reads that program over the bus, as the engine does (atspi-misc.c in at-spi2-core). The socket is
+	# at-spi2-*/socket in older at-spi2-core and at-spi2-socket-<pid> in 2.62.
 	re.compile(
 		r"\n?\([^()\n:]+:\d+\): atspi-WARNING \*\*: [\d:.]+: AT-SPI: Unable to open bus connection for "
-		r"application with pid \d+: Failed to connect to socket [^\n]*/at-spi2-\w+/socket: No such file or "
-		r"directory\n",
+		r"application with pid \d+: Failed to connect to socket [^\n]*/at-spi2-(?:\w+/socket|socket-\d+): "
+		r"No such file or directory\n",
 	),
 )
 
