@@ -1,6 +1,7 @@
 # linda-keyd's packages for Debian and Ubuntu, Fedora and Arch Linux: built with Nix, installed and
-# removed in a container of each distribution, and published from main as the assets of the release
-# tagged linda-keyd, whose addresses stay the same from one build to the next.
+# removed in a container of each distribution, and, when the workflow is run by hand on main,
+# published as the assets of the release tagged linda-keyd, whose addresses stay the same from one
+# build to the next.
 name: linda-keyd packages
 
 on:
@@ -185,9 +186,11 @@ jobs:
             fi
           done
 
+  # Published only when someone runs the workflow by hand on main: a push builds and checks the
+  # packages and publishes nothing.
   publish:
     needs: [build, install]
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
