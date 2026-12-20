@@ -82,6 +82,25 @@ def test_theInterfaceIsMathCATForPythons(tmp_path: Path):
 	assert done.value.get("mathmlError")
 
 
+def test_startingTheGuiLeavesTheLibraryUnloaded(tmp_path: Path):
+	"""Importing gui, as every start does, finds MathCAT's library without loading it: only reading math
+	loads it."""
+	done = harness.runChild(
+		tmp_path,
+		"""
+		import sys
+
+		import gui
+		from linuxPlatform import ownGui
+
+		result = {"hasMathCAT": ownGui._hasMathCAT(), "imported": "libmathcat_py" in sys.modules}
+		""",
+	)
+	done.assertClean()
+	assert done.value == {"hasMathCAT": True, "imported": False}
+	assert not [reach for reach in done.reached if "mathcat" in reach], done.reached
+
+
 def test_withoutTheLibraryImportingFailsAndMathIsLeftOut(tmp_path: Path):
 	"""Without MathCAT's library, importing libmathcat_py fails as for a binding not installed, and the
 	settings dialog leaves out the Math panel it cannot make."""
