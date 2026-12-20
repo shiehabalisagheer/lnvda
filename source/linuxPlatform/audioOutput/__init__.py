@@ -345,7 +345,13 @@ def _pipewireOrPulse() -> Sink:
 
 
 def _selectSink() -> Sink:
-	kind = installSettings.get(SINK_VARIABLE) or ""
+	# Only an installed copy takes the sink its installation fixed: a checkout run under meson devenv
+	# has the build's installPaths too, but plays nothing unless LINDA_AUDIO_SINK asks, as the readme has
+	# it, so that its tests and probes open no sound server.
+	if SINK_VARIABLE in os.environ:
+		kind = os.environ[SINK_VARIABLE]
+	else:
+		kind = installSettings.getInstalled(SINK_VARIABLE) or ""
 	captureDir = os.environ.get(CAPTURE_DIR_VARIABLE, "")
 	if kind == "":
 		kind = "capture" if captureDir else "null"

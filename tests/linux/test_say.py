@@ -451,7 +451,7 @@ def test_nullSinkWithoutCheckIsRefused(home: Home):
 			{"LINDA_AUDIO_SINK": "bogus"},
 			(
 				"the audio output could not be set up, [Errno 22] LINDA_AUDIO_SINK must be null, capture, "
-				"pipewire or pulse, not 'bogus'"
+				"pipewire, pulse or alsa, not 'bogus'"
 			),
 		),
 	],
