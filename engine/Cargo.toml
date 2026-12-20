@@ -17,7 +17,7 @@ zruntime = { version = "=0.2.3", default-features = false, features = ["runtime"
 rustix = { version = "=1.1.6", default-features = false, features = ["std", "net", "system"] }
 libc = "=0.2.191"
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 mirror = { path = "crates/mirror", package = "linda-mirror" }
 
 [profile.release]
