@@ -985,12 +985,12 @@ impl Walk {
                 }
                 // Firefox names a link from what it holds, so a link without a name holds nothing worth
                 // reading: an image with empty alt text, which Firefox leaves out, or empty containers.
-                // fillVBuf reads such a link by its address. Also pipeline LinkUri for early links so
-                // same-page checks need no main-thread D-Bus calls during progressive load.
+                // fillVBuf reads such a link by its address. Every other link's address is asked for
+                // too, in the same pipeline, so that the link's type (same page, visited) needs no
+                // main-thread D-Bus call of its own, as the elements list makes for each link.
                 if rn == "link"
                     && (o.name.is_empty()
-                        || (self.objs.len() <= 256
-                            && o.known(Field::Interfaces)
+                        || (o.known(Field::Interfaces)
                             && (o.partial_interfaces || o.interfaces & iface_bit(IFACE_HYPERLINK) != 0)))
                 {
                     push(Field::LinkUri);
