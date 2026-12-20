@@ -345,11 +345,6 @@ def _atspiActiveOwner() -> tuple[bool, int, Any]:
 		return False, 0, None
 
 
-def _atspiActiveOwnerPid() -> tuple[bool, int]:
-	hasWin, pid, _win = _atspiActiveOwner()
-	return hasWin, pid
-
-
 def _isOwnGuiAtspiObject(obj: Any) -> tuple[bool, bool]:
 	"""Return (is_own_gui_atspi, is_live)."""
 	if obj is None:

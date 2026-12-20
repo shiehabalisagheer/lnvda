@@ -693,14 +693,6 @@ def deliveringKey() -> KeyEvent | None:
 	return getattr(_delivering, "event", None)
 
 
-def isDeliveringToApplication() -> bool:
-	"""Whether the key being delivered on this thread also reached the application.
-
-	A gesture made from it then has nothing to send on: the application already has the key."""
-	event = deliveringKey()
-	return event is not None and event.reachedApplication
-
-
 def lastKeyDown() -> KeyEvent | None:
 	"""The last key pressed, as the key source delivered it."""
 	return _lastKeyDown

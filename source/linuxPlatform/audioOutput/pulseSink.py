@@ -332,17 +332,6 @@ class PulseStream(SinkStream):
 			raise StreamLost("PulseAudio stream terminated or failed")
 		return self.handle
 
-	def _checkLive(self) -> ctypes.c_void_p:
-		if self._closed or not self.handle:
-			raise OSError(errno.EBADF, "the stream is closed")
-		if not self._sink.mainloop:
-			raise StreamLost("PulseAudio mainloop is not running")
-		self._lib.pa_threaded_mainloop_lock(self._sink.mainloop)
-		try:
-			return self._checkLiveLocked()
-		finally:
-			self._lib.pa_threaded_mainloop_unlock(self._sink.mainloop)
-
 	def _updatePlayedLocked(self, handle: ctypes.c_void_p) -> int:
 		if not self._isStarted:
 			return self._playedHigh

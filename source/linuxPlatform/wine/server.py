@@ -913,10 +913,6 @@ class WineBridgeServer:
 		with self._sessionsLock:
 			return list(self._sessions.values())
 
-	def getSession(self, sessionId: int) -> WineSession | None:
-		with self._sessionsLock:
-			return self._sessions.get(sessionId)
-
 	def registerRequestHandler(self, method: str, handler: RequestHandler) -> None:
 		with self._handlersLock:
 			self._requestHandlers[method] = handler
