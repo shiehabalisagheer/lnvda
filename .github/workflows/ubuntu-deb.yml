@@ -1,7 +1,7 @@
 # Builds lnvda_VERSION_amd64.deb on Ubuntu 24.04 LTS, with its own Python 3.12 and Python modules,
 # then installs it with apt on Ubuntu 24.04 and on Ubuntu 26.04, whose Python is 3.14, and checks it
 # on each: every module of LNVDA imports, and LNVDA speaks, in English and in Arabic. The package is
-# kept as the run's artifact.
+# kept as the run's artifact. release.yml runs it to build the package it publishes.
 name: ubuntu-deb
 
 on:
@@ -9,12 +9,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
+# A push does not cancel the build of a release made from the same branch.
 concurrency:
-  group: ubuntu-deb-${{ github.ref }}
+  group: ubuntu-deb-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

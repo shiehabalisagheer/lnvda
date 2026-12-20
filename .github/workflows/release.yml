@@ -1,0 +1,103 @@
+# Publishes an LNVDA release: builds the package from main and checks it on Ubuntu 24.04 and 26.04,
+# as ubuntu-deb does, then creates the tag and the release with the package as its asset. It runs
+# only when someone starts it by hand, from the Actions page or with
+#   gh workflow run release.yml -f tag=v2026.3.1-beta3 -f title="LNVDA 2026.3.1 Beta 3" -f notes=PATH
+# A test release is marked as a pre-release, which LNVDA's update check passes over.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to create, such as v2026.3.1-beta3"
+        required: true
+      title:
+        description: "The release's title, such as LNVDA 2026.3.1 Beta 3; the package is named after it"
+        required: true
+      notes:
+        description: "The release notes: a Markdown file in the repository. Empty: GitHub writes them from the merged pull requests"
+        required: false
+        default: ""
+      prerelease:
+        description: "A test release (Beta), which the update check does not offer"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: The release is made from main, with a new tag and notes that exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "A release is made from main, not from $GITHUB_REF." >&2
+            exit 1
+          fi
+          case "$TAG" in
+            v[0-9]*) ;;
+            *)
+              echo "The tag $TAG does not start with v and a number." >&2
+              exit 1
+              ;;
+          esac
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "The tag $TAG already exists." >&2
+            exit 1
+          fi
+          if [ -n "$NOTES" ] && [ ! -f "$NOTES" ]; then
+            echo "The notes file $NOTES is not in the repository." >&2
+            exit 1
+          fi
+
+  package:
+    needs: check
+    uses: ./.github/workflows/ubuntu-deb.yml
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: lnvda-deb
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          # "LNVDA 2026.3.1 Beta 3" gives lnvda_2026.3.1.Beta.3.deb, as the earlier releases' packages.
+          name="${TITLE#LNVDA }"
+          asset="dist/lnvda_${name// /.}.deb"
+          mv dist/lnvda_*_amd64.deb "$asset"
+          flags=(--target "$GITHUB_SHA" --title "$TITLE")
+          if [ -n "$NOTES" ]; then
+            flags+=(--notes-file "$NOTES")
+          else
+            flags+=(--generate-notes)
+          fi
+          if [ "$PRERELEASE" = true ]; then
+            flags+=(--prerelease --latest=false)
+          else
+            flags+=(--latest)
+          fi
+          gh release create "$TAG" "$asset" "${flags[@]}"
+          sha256sum "$asset"
