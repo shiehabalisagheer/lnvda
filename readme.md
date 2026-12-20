@@ -312,6 +312,7 @@ Nix cannot install a system service outside NixOS, so there linda-keyd comes as 
 The commands below name the Intel and AMD packages. On an ARM machine, use `linda-keyd_arm64.deb`, `linda-keyd.aarch64.rpm` or `linda-keyd-aarch64.pkg.tar.zst` instead.
 The helper in it is linked statically, so it needs none of your distribution's libraries, and the service it installs is the one the NixOS module runs.
 Each package but the ARM one for Arch Linux, for which Arch Linux publishes no image, is installed and removed in a container of its distribution whenever it is built, but none has yet been tried on a real machine, so please say how it went.
+The packages are published in the release tagged linda-keyd when a maintainer runs the linda-keyd packages workflow, not with every change.
 
 On Debian and Ubuntu, this downloads the package into the folder you are in, since apt cannot install from a web address.
 
