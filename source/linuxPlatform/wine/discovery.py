@@ -332,12 +332,6 @@ def _liveLocksForPids(
 	return byDevIno, byIno
 
 
-def _liveLockInodesByPid(wineserverPids: set[int]) -> dict[tuple[int, int, int], int]:
-	"""Return ``{(major, minor, ino): pid}`` from ``/proc/locks`` for live wineserver PIDs."""
-	byDevIno, _ = _liveLocksForPids(wineserverPids)
-	return byDevIno
-
-
 def _liveWineServerSocketStats(
 	wineserverPids: list[int],
 ) -> tuple[set[tuple[int, int]], dict[int, tuple[int, int]]]:

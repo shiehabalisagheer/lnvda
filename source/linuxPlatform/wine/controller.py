@@ -50,12 +50,6 @@ _pendingAbortedIndexSets: list[set[int]] = []
 _postSyncCallbacks: list[Callable[[], None]] = []
 
 
-def hasActiveSyncSsml() -> bool:
-	"""Return True while at least one synchronous ``controller.speakSsml`` call is active."""
-	with _lock:
-		return bool(_activeSyncCalls)
-
-
 def runAfterSyncSsml(callback: Callable[[], None]) -> bool:
 	"""Defer *callback* until active synchronous ``speakSsml`` calls finish.
 

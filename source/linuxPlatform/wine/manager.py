@@ -72,14 +72,12 @@ class WineProcessRecord:
 class BridgeSessionState:
 	sessionId: int
 	session: WineSession
-	bridgeLinuxPid: int | None = None
 	focusedSnapshot: dict[str, Any] | None = None
 	foregroundSnapshot: dict[str, Any] | None = None
 	foregroundHwnd: int = 0
 	foregroundWinPid: int = 0
 	foregroundActive: bool = False
 	initialFocusDelivered: bool = False
-	consecutiveTimeouts: int = 0
 	hungUntil: float = 0.0
 
 
@@ -461,7 +459,6 @@ def _callSession(
 		with _lock:
 			st = _sessions.get(sessionId)
 			if st is not None:
-				st.consecutiveTimeouts += 1
 				st.hungUntil = time.monotonic() + HUNG_COOLDOWN_SECONDS
 		log.debugWarning(f"Wine RPC {method} timed out on session {sessionId}")
 		return None
@@ -472,7 +469,6 @@ def _callSession(
 	with _lock:
 		st = _sessions.get(sessionId)
 		if st is not None:
-			st.consecutiveTimeouts = 0
 			st.hungUntil = 0.0
 	return res
 
@@ -844,9 +840,6 @@ def _onA11yEvent(session: WineSession, method: str, params: dict[str, Any]) -> N
 		winPid = params.get("bridgeWinPid", session.winePid)
 		if isinstance(linuxPid, int) and not isinstance(linuxPid, bool) and linuxPid > 0:
 			registerWineLinuxPid(linuxPid, sessionId=session.sessionId)
-			with _lock:
-				if session.sessionId in _sessions:
-					_sessions[session.sessionId].bridgeLinuxPid = linuxPid
 			if isinstance(winPid, int) and not isinstance(winPid, bool) and winPid > 0:
 				registerWineProcess(session.sessionId, winPid, linuxPid, session.exeName, session.arch)
 		return
