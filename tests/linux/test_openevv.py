@@ -198,8 +198,11 @@ def test_installAddsTheDriverDirectoryOnceAtTheEnd(tmp_path: Path):
 		f"""
 		import os
 		import synthDrivers
-		from linuxPlatform import synthDriverPaths
+		from linuxPlatform import installSettings, synthDriverPaths
 		variable = synthDriverPaths.openevvDriverDirVariable
+		# No installation's value behind an unset variable, as in a checkout with no build: under meson
+		# devenv the build's installPaths would name its openevv.
+		installSettings._installed = {{}}
 		before = list(synthDrivers.__path__)
 		os.environ.pop(variable, None)
 		unset = synthDriverPaths.install()
