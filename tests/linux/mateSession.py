@@ -234,6 +234,9 @@ class MateSession:
 			f'ln -s {shlex.quote(str(self.stateHome / "linda" / "nvda-old.log"))} "$run/nvda-old.log"\n'
 			f"export LINDA_TEST_HOOKS_DIR={shlex.quote(str(self._hooks))}\n"
 			'export LINDA_TRANSCRIPT_FILE="$run/transcript.jsonl" LINDA_TRANSCRIPT_MODE=immediate\n'
+			# Empty, as harness.launch has it: the checkout's sink, which plays nothing with no capture
+			# directory. Unset, LNVDA would open the sound server the Meson build chose.
+			"export LINDA_AUDIO_SINK=\n"
 			'exec >"$run/stdout.txt" 2>"$run/stderr.txt"\n'
 			f'exec {command} "$@"\n',
 			encoding="utf-8",
