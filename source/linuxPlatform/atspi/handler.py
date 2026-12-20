@@ -2358,7 +2358,10 @@ def _geckoMenuStart(menu: Node) -> Node | None:
 	last = getattr(eventHandler.lastQueuedFocusObject, "role", None)
 	if last in (Role.POPUPMENU, Role.MENU, Role.MENUITEM, Role.CHECKMENUITEM, Role.RADIOMENUITEM):
 		return None
-	return menu
+	# A page's menu that moves the focus to its first item as it opens, as ARIA's menu pattern has it,
+	# says so in the same batch, before the start, which would otherwise win as the newer event and
+	# leave the focus on the menu, where Escape goes to browse mode rather than to the page.
+	return _focusedItemIn(menu) or menu
 
 
 def _processFocus(event, mayRetry: bool = True) -> bool:

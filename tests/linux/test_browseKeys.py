@@ -593,9 +593,9 @@ def test_popupsStayOpenThroughNVDAKeys(desktop: DesktopSession, tmp_path: Path):
 		desktop.press(chord, gap=SETTLE)
 	assert page.popupLog() == ["suggestions-open"]
 
-	# The menu takes the focus as it opens, which closes the list.
+	# The menu takes the focus as it opens, which closes the list; its first item has it, not the menu.
 	step(desktop, "b", "Actions" + PREFIX_MARK)
-	desktop.press("Return", gap=SETTLE)
+	step(desktop, "Return", "bullet  Open 1 of 2")
 	page.waitForPopupLog(["suggestions-open", "suggestions-closed", "menu-open"])
 	time.sleep(SETTLE)
 	for chord in READING_CHORDS:
