@@ -145,12 +145,12 @@ jobs:
           name: ${{ matrix.packages }}
       - name: Install
         run: ${{ matrix.install }}
+      # Meson installs the helper in libexecdir, /usr/libexec on every distribution here, whatever the
+      # library directory is.
       - name: Check the files, the user, the unit and the helper
-        env:
-          LIBDIR: ${{ matrix.libdir }}
         run: |
           set -eu
-          test -x "$LIBDIR/linda/linda-keyd"
+          test -x /usr/libexec/linda/linda-keyd
           for file in \
             /usr/lib/systemd/system/linda-keyd.service \
             /usr/lib/sysusers.d/linda-keyd.conf \
@@ -160,19 +160,17 @@ jobs:
           do
             test -f "$file"
           done
-          grep -qx "ExecStart=$LIBDIR/linda/linda-keyd" /usr/lib/systemd/system/linda-keyd.service
+          grep -qx "ExecStart=/usr/libexec/linda/linda-keyd" /usr/lib/systemd/system/linda-keyd.service
           getent passwd linda-keyd
           systemd-analyze verify /usr/lib/systemd/system/linda-keyd.service
-          "$LIBDIR/linda/linda-keyd" --version
+          /usr/libexec/linda/linda-keyd --version
       - name: Remove
         run: ${{ matrix.remove }}
       - name: Check that nothing is left
-        env:
-          LIBDIR: ${{ matrix.libdir }}
         run: |
           set -eu
           for file in \
-            "$LIBDIR/linda/linda-keyd" \
+            /usr/libexec/linda/linda-keyd \
             /usr/lib/systemd/system/linda-keyd.service \
             /usr/lib/sysusers.d/linda-keyd.conf \
             /usr/lib/modules-load.d/linda-keyd.conf \
