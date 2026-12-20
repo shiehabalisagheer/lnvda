@@ -1876,6 +1876,8 @@ def test_theInstalledPipeWireSinkYieldsToPulseWhenSilent(tmp_path: Path):
 			("environment silent", 0, "pipewire", True, 1, "plays"),
 		):
 			standIns(delivers, usable, wakesAt, alsaMode)
+			# An installed copy, which has no build configuration directory of a checkout.
+			installSettings._configDir = None
 			installSettings._installed = {"LINDA_AUDIO_SINK": "pipewire"}
 			if envName is None:
 				os.environ.pop("LINDA_AUDIO_SINK", None)
