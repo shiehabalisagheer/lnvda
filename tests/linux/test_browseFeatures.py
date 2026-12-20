@@ -469,5 +469,6 @@ class TestSemantics:
 		step(semantics, "alt+y", "Filter by: edit Alt plus Y blank")
 		desktop.typeText("two")
 		time.sleep(SETTLE)
-		stepSaying(semantics, "Shift+Tab", "Page two 1 of 1 level 1")
-		stepSaying(semantics, "Return", "Page two link")
+		# The link goes to #two, on this page, which NVDA names as the link's type.
+		stepSaying(semantics, "Shift+Tab", "Page two; same page 1 of 1 level 1")
+		stepSaying(semantics, "Return", "Page two same page link")
