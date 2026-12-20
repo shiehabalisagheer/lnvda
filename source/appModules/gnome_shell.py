@@ -115,6 +115,9 @@ TYPED_ECHO_SECONDS = 0.5
 #: Milliseconds after Escape before the overview is looked at: the shell clears the search, or closes
 #: the overview, as it handles the key.
 ESCAPE_SETTLE_MS = 300
+#: Seconds within which the overview is not said again as it shows: GNOME 51 can give it a second
+#: show event as Super opens it, which would cut its words off after "Overview".
+OVERVIEW_REPEAT_SECONDS = 1.0
 #: Milliseconds the search's status label must keep its text before it is spoken: each keystroke
 #: renames it "Searching" and then, once the search has nothing, "No results".
 SEARCH_STATUS_SETTLE_MS = 300
@@ -563,6 +566,8 @@ class AppModule(appModuleHandler.AppModule):
 	_searchStatusTimer = None
 	#: When a character was last typed into the shell.
 	_typedAt = 0.0
+	#: When the overview was last said as it showed.
+	_overviewSaidAt = 0.0
 
 	def event_typedCharacter(self, obj, nextHandler, **kwargs):
 		self._typedAt = time.monotonic()
@@ -715,7 +720,7 @@ class AppModule(appModuleHandler.AppModule):
 
 	def event_show(self, obj, nextHandler):
 		"""The handler gives the shell's named panels a show event as they show: the overview is said by
-		its name, with a word that typing searches, and no other panel."""
+		its name, with a word that typing searches, once as it opens, and no other panel."""
 		node = getattr(obj, "node", None)
 		if obj.role != controlTypes.Role.PANEL or node is None:
 			nextHandler()
@@ -727,6 +732,10 @@ class AppModule(appModuleHandler.AppModule):
 		except NodeGone:
 			return
 		if name:
+			now = time.monotonic()
+			if now - self._overviewSaidAt < OVERVIEW_REPEAT_SECONDS:
+				return
+			self._overviewSaidAt = now
 			self._cancelSearchStatus()
 			_sayOverview(name)
 

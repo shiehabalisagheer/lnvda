@@ -989,6 +989,8 @@ app = FakeApp()
 app._searchStatusTimer = None
 passedOn = []
 app.event_show(makeObj(FakeObj, controlTypes.Role.PANEL, "Overview", node=overview), lambda: passedOn.append("ov"))
+# GNOME 51 can show the overview twice as Super opens it; the second would cut the first off.
+app.event_show(makeObj(FakeObj, controlTypes.Role.PANEL, "Overview", node=overview), lambda: passedOn.append("ov"))
 app.event_show(makeObj(FakeObj, controlTypes.Role.PANEL, "Dash", node=dash), lambda: passedOn.append("dash"))
 app.event_show(makeObj(FakeObj, controlTypes.Role.TOOLTIP, "Tip", node=text), lambda: passedOn.append("tip"))
 result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
