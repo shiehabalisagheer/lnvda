@@ -146,6 +146,21 @@ def _connect() -> bool:
 	return True
 
 
+def _setOtherChannelGains(gains: tuple[float, float] | None) -> bool:
+	"""Gives other programs' left and right channels these gains, for sound split, through the same
+	connection to the sound server as ducking, so that the two apply together; None ends the split.
+
+	:return: Whether the sound server could be reached.
+	"""
+	with _duckingRefCountLock:
+		if gains is None and _ducker is None:
+			return True
+		if not _connect():
+			return False
+		_ducker.setChannelGains(gains)
+	return True
+
+
 def initialize():
 	"""Takes up the configured mode.
 	Nothing connects to the sound server until a mode that ducks is chosen, and ducking is not
