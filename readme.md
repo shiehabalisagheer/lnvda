@@ -39,7 +39,7 @@ What works today in an X11 session:
 
 What does not work yet:
 
-* The parts of NVDA built on Windows services: touch, the installer, portable copies and the update check.
+* The parts of NVDA built on Windows services: touch, portable copies and the update check.
 * A Chromium or Electron program that was started before LNVDA had ever run stays silent until you restart it, and LNVDA tells you which one a few seconds after it starts. From its first run on, LNVDA leaves accessibility on and writes `~/.config/environment.d/60-lnvda-accessibility.conf`, so that programs started while it is not running, in this session and those after it, can be read once it starts. Remove that file to stop this.
 * Steam's gamescope session, which has not been tested.
 * Screen lockers other than MATE's, such as those of Xfce and Cinnamon, light-locker and xscreensaver, which have not been tested.
@@ -71,6 +71,8 @@ sudo apt install ./lnvda_*.deb
 ```
 
 It also recommends PipeWire's audio, BRLTTY for braille, and Tesseract with Arabic for OCR, which apt installs too unless told not to, and suggests Wine, for Windows speech engines, which stays off until you turn it on in Select Synthesizer.
+A copy that the package did not install, such as one run with Nix, offers the same in its Tools menu: Install LNVDA downloads the newest release's package from GitHub, installs it with apt, asking for the administrator password, and starts the installed copy in its place.
+
 Start it with the command `lnvda`; in a Wayland session, sign out and in again once first, so that linda-keyd, which the package installs and starts, gives it the keyboard.
 
 To build the package yourself, on Ubuntu 24.04, the oldest release it installs on, with Rust 1.89 or newer from rustup:
