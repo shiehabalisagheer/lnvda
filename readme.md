@@ -10,7 +10,7 @@ The commands, the settings, browse mode for web pages and the add-on interface a
 Underneath, LNVDA reads programs through AT-SPI and speaks through PipeWire.
 It takes its keys from the X server in an X11 session, and in a Wayland session through linda-keyd, a small system service of its own that holds the keyboards in the kernel.
 
-LNVDA is based on NVDA 2026.3.1 by NV Access and the NVDA contributors.
+LNVDA is based on NVDA 2026.3.3 by NV Access and the NVDA contributors.
 It is an independent project and is not affiliated with or endorsed by NV Access.
 Please report problems with LNVDA [here](https://github.com/shiehabalisagheer/lnvda/issues), never to NV Access.
 
