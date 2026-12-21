@@ -39,7 +39,7 @@ What works today in an X11 session:
 
 What does not work yet:
 
-* The parts of NVDA built on Windows services: touch, portable copies and the update check.
+* The parts of NVDA built on Windows services: touch and the update check.
 * A Chromium or Electron program that was started before LNVDA had ever run stays silent until you restart it, and LNVDA tells you which one a few seconds after it starts. From its first run on, LNVDA leaves accessibility on and writes `~/.config/environment.d/60-lnvda-accessibility.conf`, so that programs started while it is not running, in this session and those after it, can be read once it starts. Remove that file to stop this.
 * Steam's gamescope session, which has not been tested.
 * Screen lockers other than MATE's, such as those of Xfce and Cinnamon, light-locker and xscreensaver, which have not been tested.
@@ -74,6 +74,12 @@ It also recommends PipeWire's audio, BRLTTY for braille, and Tesseract with Arab
 A copy that the package did not install, such as one run with Nix, offers the same in its Tools menu: Install LNVDA downloads the newest release's package from GitHub, installs it with apt, asking for the administrator password, and starts the installed copy in its place.
 
 Start it with the command `lnvda`; in a Wayland session, sign out and in again once first, so that linda-keyd, which the package installs and starts, gives it the keyboard.
+
+A portable copy runs from any folder, such as a USB stick, without being installed, and keeps its settings in its `userConfig` folder.
+Each release has one, `lnvda_VERSION.portable.tar.gz`: unpack it anywhere and start it with the `lnvda` command inside.
+The installed LNVDA, or a portable copy, makes another with Tools > Create portable copy.
+It uses the computer's own GTK, AT-SPI, PipeWire, eSpeak NG and liblouis, which every Ubuntu desktop has.
+In a Wayland session it has no keys unless linda-keyd is installed, since that is a system service, and it does not run at the login screen.
 
 To build the package yourself, on Ubuntu 24.04, the oldest release it installs on, with Rust 1.89 or newer from rustup:
 

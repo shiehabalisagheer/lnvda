@@ -389,6 +389,7 @@ linuxPlatform/nvdaAddonStore.py
 linuxPlatform/ownGui.py
 linuxPlatform/packageInstall.py
 linuxPlatform/pointer.py
+linuxPlatform/portableCopy.py
 linuxPlatform/posixLocale.py
 linuxPlatform/power.py
 linuxPlatform/processes.py
