@@ -258,6 +258,15 @@ def _greeterArguments(option: str = GDM_GREETER_OPTION):
 
 
 def main() -> NoReturn:
+	from linuxPlatform import portableCopy
+
+	if (portable := portableCopy.portableDir()) is not None:
+		# A portable copy keeps its settings in its own folder, as NVDA's does.
+		sys.argv[1:] = portableCopy.withPortableConfig(
+			sys.argv[1:],
+			portable,
+			(*DESKTOP_OPTIONS, SESSION_REPORT_OPTION, TAKE_KEYBOARD_OPTION),
+		)
 	# Handle this first so it cannot be combined with any other entry point.
 	greeter = _greeterOption(sys.argv[1:])
 	if greeter:

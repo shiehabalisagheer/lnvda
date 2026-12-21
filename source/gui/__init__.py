@@ -417,6 +417,26 @@ class MainFrame(wx.Frame):
 		else:
 			brailleViewer.createBrailleViewerTool()
 
+	@blockAction.when(
+		blockAction.Context.SECURE_MODE,
+		blockAction.Context.MODAL_DIALOG_OPEN,
+	)
+	def onInstallCommand(self, evt):
+		from linuxPlatform import packageInstall
+
+		packageInstall.showInstallGui()
+
+	@blockAction.when(
+		blockAction.Context.SECURE_MODE,
+		blockAction.Context.MODAL_DIALOG_OPEN,
+	)
+	def onCreatePortableCopyCommand(self, evt):
+		self.prePopup()
+		from linuxPlatform import portableCopy
+
+		portableCopy.showCreateGui(self)
+		self.postPopup()
+
 	@blockAction.when(blockAction.Context.SECURE_MODE)
 	def onPythonConsoleCommand(self, evt):
 		import pythonConsole
@@ -550,6 +570,20 @@ class SysTrayIcon(wx.adv.TaskBarIcon):
 			# Translators: The label for the menu item to open NVDA Python Console.
 			item = menu_tools.Append(wx.ID_ANY, _("&Python console"))
 			self.Bind(wx.EVT_MENU, frame.onPythonConsoleCommand, item)
+
+		from linuxPlatform import packageInstall
+
+		if packageInstall.isOffered():
+			# Translators: The label for the menu item to install NVDA on the computer.
+			item = menu_tools.Append(wx.ID_ANY, _("&Install NVDA..."))
+			self.Bind(wx.EVT_MENU, frame.onInstallCommand, item)
+
+		from linuxPlatform import portableCopy
+
+		if not globalVars.appArgs.secure and portableCopy.runningSources() is not None:
+			# Translators: The label for the menu item to create a portable copy of NVDA from an installed or another portable version.
+			item = menu_tools.Append(wx.ID_ANY, _("&Create portable copy..."))
+			self.Bind(wx.EVT_MENU, frame.onCreatePortableCopyCommand, item)
 
 		# Translators: The label for the menu item to reload plugins.
 		item = menu_tools.Append(wx.ID_ANY, _("Reload plugins"))

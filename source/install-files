@@ -153,6 +153,8 @@ appModules/zoom.py
 applicationResources.py
 argsParsing.py
 aria.py
+audio/__init__.py
+audio/soundSplit.py
 audioDucking.py
 autoSettingsUtils/__init__.py
 autoSettingsUtils/autoSettings.py
@@ -385,7 +387,9 @@ linuxPlatform/messageSounds.py
 linuxPlatform/modalDialogs.py
 linuxPlatform/nvdaAddonStore.py
 linuxPlatform/ownGui.py
+linuxPlatform/packageInstall.py
 linuxPlatform/pointer.py
+linuxPlatform/portableCopy.py
 linuxPlatform/posixLocale.py
 linuxPlatform/power.py
 linuxPlatform/processes.py
