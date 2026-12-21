@@ -1,14 +1,14 @@
 # AGENTS.md
 
-Guidance for AI coding agents working on **Linda** (NVDA ported to Linux).
+Guidance for AI coding agents working on **LNVDA**, a fork of Linda (NVDA ported to Linux).
 
 ## Core Rules
 
 1. **Never log user keystrokes.**
-   - Linda's own code must never log keys pressed, key names, key codes, or typed characters at any log level (including debug). NVDA's own speech debug logging is the only exception and is left as upstream has it.
+   - LNVDA's own code must never log keys pressed, key names, key codes, or typed characters at any log level (including debug). NVDA's own speech debug logging is the only exception and is left as upstream has it.
 
 2. **Formatting and linting.**
-   - Follow Linda's Python style: tabs for indentation, `ruff format` and `ruff check` clean (verified by Meson's `lint` suite, line length 110 per `pyproject.toml`).
+   - Follow LNVDA's Python style: tabs for indentation, `ruff format` and `ruff check` clean (verified by Meson's `lint` suite, line length 110 per `pyproject.toml`).
 
 3. **Verify changes with tests.**
    - Add regression tests under `tests/linux/` (or Rust unit tests in `engine/crates/vbufengine/` and `engine/crates/vbufstore/`) whenever possible.
@@ -36,7 +36,7 @@ Guidance for AI coding agents working on **Linda** (NVDA ported to Linux).
 
 All tests run inside a sandboxed rig (`tests/linux/rig`) so they do not disturb the host desktop or screen reader.
 
-Tests run against a Meson build directory, through `meson devenv`, which gives Linda the build's
+Tests run against a Meson build directory, through `meson devenv`, which gives LNVDA the build's
 translations, CLDR dictionaries, braille tables, documentation and native libraries. Configure it once
 inside the dev shell (the options name what the dev shell provides), and recompile after changing
 native code:
