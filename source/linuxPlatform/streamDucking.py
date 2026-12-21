@@ -2,7 +2,8 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-"""Lowering the volume of other programs' sound, for audio ducking on Linux.
+"""Lowering the volume of other programs' sound, for audio ducking on Linux, and moving it to one
+side, for sound split.
 
 Windows lowers other programs itself when NVDA asks it to. On Linux the sound server does no such
 thing, so this module does what Windows does: it lowers the volume of every playback stream that is
@@ -18,7 +19,12 @@ while it is lowered is left as they set it and not put back. The volumes to put 
 in a file in the runtime directory, so that if LNVDA stops without putting them back, the next
 start does.
 
-All the work happens on a thread of its own, so setDucked() never waits on the sound server.
+For sound split, the same streams are given a volume for each channel: setChannelGains() keeps
+other programs to the left or the right by silencing their channels on the other side. Ducking and
+the split apply together, to the volume each stream had before either did.
+
+All the work happens on a thread of its own, so setDucked() and setChannelGains() never wait on the
+sound server.
 """
 
 import ctypes
@@ -42,6 +48,10 @@ _DUCKED_FACTOR = DUCKED_LEVEL ** (1 / 3)
 STATE_FILE = "lnvda-ducked-streams.json"
 
 PA_CHANNELS_MAX = 32
+#: The channel positions on the left and on the right; any other, such as mono or the centre, is
+#: heard from both sides and keeps its volume in a split.
+LEFT_POSITIONS = frozenset({1, 5, 8, 10, 45, 48})
+RIGHT_POSITIONS = frozenset({2, 6, 9, 11, 46, 49})
 PA_SUBSCRIPTION_MASK_SINK_INPUT = 0x0004
 PA_SUBSCRIPTION_EVENT_FACILITY_MASK = 0x000F
 PA_SUBSCRIPTION_EVENT_SINK_INPUT = 0x0002
@@ -147,6 +157,20 @@ def duckedVolume(volume: tuple[int, ...]) -> tuple[int, ...]:
 	return tuple(round(v * _DUCKED_FACTOR) for v in volume)
 
 
+def splitVolume(
+	volume: tuple[int, ...],
+	positions: tuple[int, ...],
+	gains: tuple[float, float],
+) -> tuple[int, ...]:
+	"""The volume with each left channel scaled by gains[0] and each right channel by gains[1], as
+	amplitudes."""
+	left, right = (g ** (1 / 3) for g in gains)
+	return tuple(
+		round(v * left) if p in LEFT_POSITIONS else round(v * right) if p in RIGHT_POSITIONS else v
+		for v, p in zip(volume, positions)
+	)
+
+
 #: How far apart two volumes may be and still count as the same: PipeWire stores volumes as floating
 #: point numbers, so a volume set may read back a step or two off.
 _SAME_VOLUME = 0x10000 // 100
@@ -164,17 +188,26 @@ def _stateFile() -> Path | None:
 
 
 class _Stream:
-	__slots__ = ("index", "pid", "volume", "writable")
+	__slots__ = ("index", "pid", "positions", "volume", "writable")
 
-	def __init__(self, index: int, pid: int | None, volume: tuple[int, ...], writable: bool) -> None:
+	def __init__(
+		self,
+		index: int,
+		pid: int | None,
+		volume: tuple[int, ...],
+		writable: bool,
+		positions: tuple[int, ...] = (),
+	) -> None:
 		self.index = index
 		self.pid = pid
 		self.volume = volume
+		self.positions = positions
 		self.writable = writable
 
 
 class StreamDucker:
-	"""Lowers other programs' playback streams on the sound server while ducked.
+	"""Lowers other programs' playback streams on the sound server while ducked, and keeps them to
+	one side while split.
 
 	@raise OSError: if libpulse cannot be loaded or no sound server answers.
 	"""
@@ -188,6 +221,9 @@ class StreamDucker:
 		self._lowered: dict[int, tuple[int | None, tuple[int, ...], tuple[int, ...]]] = {}
 		self._wanted = False
 		self._ducked = False
+		#: The gains of other programs' left and right channels, or None for no split.
+		self._wantedGains: tuple[float, float] | None = None
+		self._gains: tuple[float, float] | None = None
 		self._changed = False
 		self._closing = False
 		self._condition = threading.Condition()
@@ -292,7 +328,7 @@ class StreamDucker:
 		if event & PA_SUBSCRIPTION_EVENT_FACILITY_MASK != PA_SUBSCRIPTION_EVENT_SINK_INPUT:
 			return
 		with self._condition:
-			if self._ducked or self._lowered:
+			if self._ducked or self._gains is not None or self._lowered:
 				self._changed = True
 				self._condition.notify()
 
@@ -313,6 +349,7 @@ class StreamDucker:
 				pid,
 				tuple(i.volume.values[:channels]),
 				bool(i.has_volume and i.volume_writable and channels),
+				tuple(i.channel_map.map[: min(i.channel_map.channels, channels)]),
 			),
 		)
 
@@ -352,17 +389,44 @@ class StreamDucker:
 
 	# Lowering and putting back.
 
-	def _lower(self, streams: dict[int, _Stream]) -> None:
+	@staticmethod
+	def _target(
+		volume: tuple[int, ...],
+		positions: tuple[int, ...],
+		ducked: bool,
+		gains: tuple[float, float] | None,
+	) -> tuple[int, ...]:
+		"""The volume to give a stream whose own volume is volume."""
+		if ducked:
+			volume = duckedVolume(volume)
+		if gains is not None and len(positions) == len(volume):
+			volume = splitVolume(volume, positions, gains)
+		return volume
+
+	def _lower(
+		self,
+		streams: dict[int, _Stream],
+		ducked: bool = True,
+		gains: tuple[float, float] | None = None,
+	) -> None:
 		# Forget streams that ended, and those whose volume someone else changed while lowered.
-		for index, (pid, _original, lowered) in list(self._lowered.items()):
+		for index, (pid, original, lowered) in list(self._lowered.items()):
 			stream = streams.get(index)
 			if stream is None or stream.pid != pid or not sameVolume(stream.volume, lowered):
 				del self._lowered[index]
+				continue
+			# Ducking or the split changed since this stream was lowered.
+			target = self._target(original, stream.positions, ducked, gains)
+			if not sameVolume(target, lowered):
+				self._lowered[index] = (pid, original, target)
+				self._setVolume(index, target)
 		ownPid = os.getpid()
 		for index, stream in streams.items():
 			if index in self._lowered or not stream.writable or isOwnProcess(stream.pid, ownPid):
 				continue
-			lowered = duckedVolume(stream.volume)
+			lowered = self._target(stream.volume, stream.positions, ducked, gains)
+			if sameVolume(lowered, stream.volume):
+				continue
 			self._lowered[index] = (stream.pid, stream.volume, lowered)
 			self._setVolume(index, lowered)
 
@@ -419,7 +483,9 @@ class StreamDucker:
 					self._condition.wait()
 				closing = self._closing
 				self._changed = False
-				wanted = self._wanted and not closing
+				ducked = self._wanted and not closing
+				gains = None if closing else self._wantedGains
+			wanted = ducked or gains is not None
 			try:
 				if (wanted or self._lowered) and not self._live():
 					# The sound server restarted: its streams, and their numbers, are new.
@@ -429,15 +495,16 @@ class StreamDucker:
 				if wanted or self._lowered:
 					streams = self._streams()
 					if wanted:
-						self._lower(streams)
+						self._lower(streams, ducked, gains)
 					else:
 						self._putBack(streams)
 					self._saveState()
 			except OSError:
 				log.debugWarning("Audio ducking could not reach the sound server", exc_info=True)
 			with self._condition:
-				self._ducked = wanted
-				if self._wanted == wanted or closing:
+				self._ducked = ducked
+				self._gains = gains
+				if (self._wanted == ducked and self._wantedGains == gains) or closing:
 					self._applied.set()
 			if closing:
 				return
@@ -454,8 +521,19 @@ class StreamDucker:
 			self._applied.clear()
 			self._condition.notify()
 
+	def setChannelGains(self, gains: tuple[float, float] | None) -> None:
+		"""Asks for other programs' left and right channels to be given these gains, as amplitudes from
+		0 to 1, or for no split with None, without waiting for it."""
+		with self._condition:
+			if self._closing:
+				return
+			self._wantedGains = None if gains is None else (float(gains[0]), float(gains[1]))
+			self._changed = True
+			self._applied.clear()
+			self._condition.notify()
+
 	def waitApplied(self, timeout: float) -> bool:
-		"""Waits until the sound server has what setDucked last asked for."""
+		"""Waits until the sound server has what setDucked and setChannelGains last asked for."""
 		return self._applied.wait(timeout)
 
 	def close(self) -> None:

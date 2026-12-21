@@ -101,3 +101,14 @@ def applyGain(fmt: StreamFormat, data: bytes, volumes: Sequence[float]) -> bytes
 			for i, sample in enumerate(samples)
 		]
 	return _toBytes(fmt, scaled)
+
+
+def monoToStereo(fmt: StreamFormat, data: bytes | memoryview) -> bytes:
+	"""data, mono audio in fmt, as stereo, with each sample on both channels."""
+	width = fmt.bitsPerSample // 8
+	data = bytes(data)
+	stereo = bytearray(len(data) * 2)
+	for byte in range(width):
+		stereo[byte :: 2 * width] = data[byte::width]
+		stereo[width + byte :: 2 * width] = data[byte::width]
+	return bytes(stereo)

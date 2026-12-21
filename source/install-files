@@ -153,6 +153,8 @@ appModules/zoom.py
 applicationResources.py
 argsParsing.py
 aria.py
+audio/__init__.py
+audio/soundSplit.py
 audioDucking.py
 autoSettingsUtils/__init__.py
 autoSettingsUtils/autoSettings.py
