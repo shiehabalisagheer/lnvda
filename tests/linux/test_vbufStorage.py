@@ -1971,3 +1971,27 @@ def test_aBufferGoesWithoutWatchingOrSpeakingAfterItsDocument(tmp_path: Path):
 		"unbuilt": ["unwatched", "done False", "killed", "said"],
 		"heldTerminated": ["hold stopped", "progress stopped", "terminated"],
 	}, done.value
+
+
+def test_aCaughtPanicReachesTheLog(tmp_path: Path, library: Path):
+	"""Each entry point returns its fallback after a panic, so the panic's message has to be taken
+	from the library and logged, or the log would hold nothing about it."""
+	done = harness.runChild(
+		tmp_path,
+		"""
+		from logHandler import log
+		from linuxPlatform import vbufEngine, vbufLib
+
+		vbufLib.create()
+		before = vbufLib.takePanics()
+		vbufLib.takePanics = lambda: "thread 'main' panicked at src/tree.rs:1:2:\\nprobe panic"
+		vbufEngine.logCaughtPanics(log)
+		result = {"before": before}
+		""",
+		env={"LINDA_VBUF_LIB": str(library)},
+	)
+	done.assertClean(ignoring=("logErrors",))
+	assert done.value["before"] is None
+	assert len(done.logErrors) == 1, done.logErrors
+	assert "The virtual buffer library caught a panic and went on" in done.logErrors[0]
+	assert "probe panic" in done.logErrors[0]

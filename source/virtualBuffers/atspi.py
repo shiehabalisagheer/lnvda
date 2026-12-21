@@ -665,6 +665,8 @@ class AtSpiBuffer(VirtualBuffer):
 			log.exception("The engine could not render the document")
 			self._loadFailed(handle)
 			return
+		finally:
+			vbufEngine.logCaughtPanics(log)
 		log.info(
 			f"Buffer rendered by the engine in {renderedAt - start:.3f} s, built in "
 			f"{time.perf_counter() - renderedAt:.4f} s, {vbufLib.lib().VBuf_getTextLength(handle)} "

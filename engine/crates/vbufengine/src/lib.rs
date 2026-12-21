@@ -13,6 +13,7 @@ mod tables;
 mod chromium;
 mod engine;
 mod named;
+mod panics;
 mod render;
 mod walk;
 
@@ -58,6 +59,7 @@ fn wait_timeout_recover<'a, T>(
 }
 
 fn ffi_guard<T>(fallback: impl FnOnce() -> T, f: impl FnOnce() -> T) -> T {
+    panics::keep_messages();
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(val) => val,
         Err(_) => fallback(),
@@ -808,6 +810,18 @@ pub unsafe extern "C" fn bre_vbuf_free_str(s: *mut c_char) {
             }
         },
     );
+}
+
+/// The messages of the panics in this library since the last call, freed with bre_vbuf_free_str,
+/// or null when there was none. Each entry point catches its panic and returns its fallback, so
+/// this is how the log learns what went wrong.
+#[unsafe(no_mangle)]
+pub extern "C" fn bre_vbuf_take_panics() -> *mut c_char {
+    ffi_guard(std::ptr::null_mut, || {
+        panics::take()
+            .and_then(|text| CString::new(text.replace('\0', "")).ok())
+            .map_or(std::ptr::null_mut(), CString::into_raw)
+    })
 }
 
 /// The ID the buffer gives the object at path, whose last part is not a number, as a render
