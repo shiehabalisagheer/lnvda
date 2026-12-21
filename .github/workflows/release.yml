@@ -33,8 +33,26 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+      - name: The package's version, from the title
+        id: version
+        env:
+          TITLE: ${{ inputs.title }}
+        run: |
+          # "LNVDA 2026.3.3" gives 2026.3.3, and "LNVDA 2026.3.3 Beta 5" gives 2026.3.3~beta5, which dpkg
+          # orders before 2026.3.3, so that the update check can compare a release with what is installed.
+          name="${TITLE#LNVDA }"
+          if [[ "$name" =~ ^([0-9]+(\.[0-9]+)*)( Beta ([0-9]+))?$ ]]; then
+            version="${BASH_REMATCH[1]}${BASH_REMATCH[4]:+~beta${BASH_REMATCH[4]}}"
+          else
+            echo "The title $TITLE is not LNVDA, a version and maybe Beta and a number." >&2
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "The package's version: $version"
       - name: The release is made from main, with a new tag and notes that exist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,6 +82,8 @@ jobs:
   package:
     needs: check
     uses: ./.github/workflows/ubuntu-deb.yml
+    with:
+      package-version: ${{ needs.check.outputs.version }}
 
   publish:
     needs: package

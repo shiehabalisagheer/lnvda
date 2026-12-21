@@ -223,6 +223,34 @@ def test_aNewerPackageForThisMachineIsOffered(tmp_path: Path, github: GitHub):
 	assert github.requests == [("/releases/latest", "LNVDA update check")]
 
 
+@pytest.mark.parametrize(
+	("installed", "fileName", "offered"),
+	[
+		(INSTALLED, "lnvda_2026.3.3.deb", "2026.3.3"),
+		("2026.3.3~beta5", "lnvda_2026.3.3.deb", "2026.3.3"),
+		(INSTALLED, "lnvda_2026.3.3.Beta.5.deb", "2026.3.3~beta5"),
+		("2026.3.3", "lnvda_2026.3.3.deb", None),
+		("2026.3.3", "lnvda_2026.3.3.Beta.5.deb", None),
+	],
+)
+def test_aReleasesPackageIsReadByTheNameTheReleaseGivesIt(
+	tmp_path: Path, github: GitHub, installed: str, fileName: str, offered: str | None
+):
+	"""The release workflow names its package after the release, and builds it with the version that
+	the name says."""
+	github.publish(NEWER)
+	github.release["assets"] = [
+		{**asset, "name": fileName, "browser_download_url": f"{github.url}/download/{fileName}"}
+		for asset in github.release["assets"]
+		if asset["name"].endswith("_amd64.deb")
+	]
+	done = run(tmp_path, ownDatabase(version=installed) + CHECK, SERVER=github.url)
+	done.assertClean()
+	assert (done.value and done.value["version"]) == offered
+	if offered:
+		assert done.value["fileName"] == fileName
+
+
 @pytest.mark.parametrize("version", [INSTALLED, "2026.3.1+git20261130.ccccccc"])
 def test_theSameOrAnOlderReleaseIsNoUpdate(tmp_path: Path, github: GitHub, version: str):
 	github.publish(version)

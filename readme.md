@@ -39,7 +39,7 @@ What works today in an X11 session:
 
 What does not work yet:
 
-* The parts of NVDA built on Windows services: touch and the update check.
+* The parts of NVDA built on Windows services: touch.
 * A Chromium or Electron program that was started before LNVDA had ever run stays silent until you restart it, and LNVDA tells you which one a few seconds after it starts. From its first run on, LNVDA leaves accessibility on and writes `~/.config/environment.d/60-lnvda-accessibility.conf`, so that programs started while it is not running, in this session and those after it, can be read once it starts. Remove that file to stop this.
 * Steam's gamescope session, which has not been tested.
 * Screen lockers other than MATE's, such as those of Xfce and Cinnamon, light-locker and xscreensaver, which have not been tested.
@@ -80,6 +80,8 @@ Each release has one, `lnvda_VERSION.portable.tar.gz`: unpack it anywhere and st
 The installed LNVDA, or a portable copy, makes another with Tools > Create portable copy.
 It uses the computer's own GTK, AT-SPI, PipeWire, eSpeak NG and liblouis, which every Ubuntu desktop has.
 In a Wayland session it has no keys unless linda-keyd is installed, since that is a system service, and it does not run at the login screen.
+
+Once installed, LNVDA checks GitHub once a day for a newer stable release, as NVDA checks for its own, and offers to download and install it; Help > Check for update asks at once. A beta is never offered as an update.
 
 To build the package yourself, on Ubuntu 24.04, the oldest release it installs on, with Rust 1.89 or newer from rustup:
 
