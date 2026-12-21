@@ -238,3 +238,109 @@ audioDucking.terminate()
 	assertCleanThroughPulse(done)
 	# Nothing connects until a mode that ducks is chosen, and then the sound server is not there.
 	assert done.value == [True, False, 0]
+
+
+def test_splitVolumesAndMonoAsStereo(tmp_path: Path):
+	done = harness.runChild(
+		tmp_path,
+		"""
+from linuxPlatform import streamDucking
+from linuxPlatform.audioOutput import WAVE_FORMAT_PCM, StreamFormat, pcm
+
+FULL = 0x10000
+# Front left, front right, front centre and mono.
+positions = (1, 2, 3, 0)
+volume = (FULL, FULL, FULL, FULL)
+mono16 = StreamFormat(formatTag=WAVE_FORMAT_PCM, channels=1, samplesPerSec=22050, bitsPerSample=16)
+mono8 = StreamFormat(formatTag=WAVE_FORMAT_PCM, channels=1, samplesPerSec=22050, bitsPerSample=8)
+result = [
+	streamDucking.splitVolume(volume, positions, (0.0, 1.0)) == (0, FULL, FULL, FULL),
+	streamDucking.splitVolume(volume, positions, (1.0, 0.0)) == (FULL, 0, FULL, FULL),
+	streamDucking.splitVolume(volume, positions, (1.0, 1.0)) == volume,
+	pcm.monoToStereo(mono16, bytes([1, 2, 3, 4])) == bytes([1, 2, 1, 2, 3, 4, 3, 4]),
+	pcm.monoToStereo(mono8, bytes([7, 9])) == bytes([7, 7, 9, 9]),
+]
+""",
+	)
+	done.assertClean()
+	assert done.value == [True, True, True, True, True]
+
+
+def test_soundSplitPutsEachSideApart(pulse: PulseFixture, other: subprocess.Popen, tmp_path: Path):
+	"""Sound split keeps other programs on one side through the sound server and LNVDA on the other
+	through its own player, applies with ducking, and puts everything back when it is off."""
+	code = """
+import audio
+import wasapi
+from audio import SoundSplitState
+
+
+def silentLeft(volume):
+	return volume[0] < 0x100 and full(volume[1:])
+
+
+def ownGains():
+	return [list(p._streamVolumes()) for p in wasapi._players.values()]
+
+
+def ownStreams():
+	listed = subprocess.run([PACTL, "-f", "json", "list", "sink-inputs"], capture_output=True, check=True, text=True)
+	return [
+		[channel["value"] for channel in entry["volume"].values()]
+		for entry in json.loads(listed.stdout)
+		if int(entry["properties"].get("application.process.id", 0)) == os.getpid()
+	]
+
+
+def waitForOwn(check, what, timeout=5):
+	end = time.monotonic() + timeout
+	while not check(now := ownStreams()):
+		if time.monotonic() > end:
+			raise AssertionError(f"{what}: {now}")
+		time.sleep(0.02)
+	return now
+
+
+waitFor(OTHER, full, "the other program plays")
+audioDucking.initialize()
+player = nvwave.WavePlayer(1, 22050, 16, purpose=nvwave.AudioPurpose.SPEECH)
+player.feed(bytes(22050 * 2))
+result = {"monoBefore": ownGains()}
+audio._setSoundSplitState(SoundSplitState.NVDA_LEFT_APPS_RIGHT)
+result["other"] = waitFor(OTHER, silentLeft, "the other program on the right")
+# The player changes to stereo at its next feed once what it was playing has been heard.
+result["ownWhilePlaying"] = ownGains()
+player.idle()
+player.feed(bytes(22050 * 2))
+result["own"] = ownGains()
+result["ownOnServer"] = waitForOwn(lambda streams: streams == [[0x10000, 0x10000]], "LNVDA's one stream, in stereo")
+
+audioDucking.setAudioDuckingMode(AudioDuckingMode.ALWAYS)
+result["ducked"] = waitFor(
+	OTHER, lambda v: v[0] < 0x100 and 0x100 < v[1] < 0.7 * 0x10000, "ducked and on the right"
+)
+audioDucking.setAudioDuckingMode(AudioDuckingMode.NONE)
+result["undocked"] = waitFor(OTHER, silentLeft, "on the right again once ducking is off")
+
+audio._setSoundSplitState(SoundSplitState.NVDA_RIGHT_APPS_LEFT)
+result["swapped"] = waitFor(OTHER, lambda v: full(v[:1]) and v[1] < 0x100, "the other program on the left")
+result["ownSwapped"] = ownGains()
+
+audio._setSoundSplitState(SoundSplitState.OFF)
+result["off"] = waitFor(OTHER, full, "the other program on both sides again")
+player.idle()
+player.feed(bytes(22050 * 2))
+result["ownOff"] = ownGains()
+player.close()
+audioDucking.terminate()
+"""
+	result = _run(tmp_path, pulse, other, code).value
+	assert result["monoBefore"] == [[1.0]]
+	assert result["ownWhilePlaying"] == [[1.0]]
+	assert result["own"] == [[1.0, 0.0]]
+	# LNVDA's own side is chosen in its player, not on the sound server.
+	assert result["ownOnServer"] == [[FULL, FULL]]
+	assert result["ownSwapped"] == [[0.0, 1.0]]
+	# Back to mono once the split is off.
+	assert result["ownOff"] == [[1.0]]
+	assert not (tmp_path / "runtime" / "lnvda-ducked-streams.json").exists()

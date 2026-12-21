@@ -307,14 +307,11 @@ def resetConfiguration(factoryDefaults=False):
 	import bdDetect
 	import hwIo
 	import tones
-	import screenCurtain
 	import mathPres
 	import textUtils._wordSeg
 
 	log.debug("Terminating vision")
 	vision.terminate()
-	log.debug("Terminating Screen Curtain")
-	screenCurtain.terminate()
 	log.debug("Terminating math presentation")
 	mathPres.terminate()
 	log.debug("Terminating braille")
@@ -329,6 +326,10 @@ def resetConfiguration(factoryDefaults=False):
 	characterProcessing.terminate()
 	log.debug("terminating tones")
 	tones.terminate()
+	import audio
+
+	log.debug("Terminating sound split")
+	audio.soundSplit.terminate()
 	log.debug("Terminating background braille display detection")
 	bdDetect.terminate()
 	log.debug("Terminating background i/o")
@@ -359,6 +360,8 @@ def resetConfiguration(factoryDefaults=False):
 	bdDetect.initialize()
 	# Tones
 	tones.initialize()
+	log.debug("Initializing sound split")
+	audio.soundSplit.initialize()
 	# Character processing
 	log.debug("initializing character processing")
 	characterProcessing.initialize()
@@ -380,8 +383,6 @@ def resetConfiguration(factoryDefaults=False):
 	# Vision
 	log.debug("initializing vision")
 	vision.initialize()
-	log.debug("initializing Screen Curtain")
-	screenCurtain.initialize()
 	log.debug("Reloading user and locale input gesture maps")
 	inputCore.manager.loadUserGestureMap()
 	inputCore.manager.loadLocaleGestureMap()
@@ -706,6 +707,10 @@ def main():
 
 	log.debug("initializing audio ducking")
 	audioDucking.initialize()
+	import audio
+
+	log.debug("initializing sound split")
+	audio.soundSplit.initialize()
 	if not globalVars.appArgs.minimal and config.conf["general"]["playStartAndExitSounds"]:
 		try:
 			nvwave.playWaveFile(applicationResources.dataPath("waves", "start.wav"))
@@ -1053,8 +1058,10 @@ def main():
 		except:  # noqa: E722, S110
 			pass
 	# We cannot terminate nvwave until after we perform nvwave.playWaveFile
+	import audio
 	import audioDucking
 
+	_terminate(audio.soundSplit, name="sound split")
 	_terminate(audioDucking, name="audio ducking")
 	_terminate(nvwave)
 	_terminate(NVDAHelper)
