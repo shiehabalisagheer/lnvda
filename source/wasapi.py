@@ -17,7 +17,11 @@ linuxPlatform.audioOutput sink instead of a WASAPI endpoint:
 - leading silence is trimmed as SilenceDetect does it, with one silent frame put back;
 - a stream the sink reports lost is replaced, and no callback is stranded with it;
 - at interpreter exit every stream is closed and no other is opened, so that no thread is left
-  inside a sink as the interpreter is torn down.
+  inside a sink as the interpreter is torn down;
+- while sound split puts it on one side, mono audio plays as stereo: setChannelGains gives every
+  player's left and right channels a gain over the volumes nvwave sets, as Windows gives NVDA's
+  audio session channel volumes of its own. A mono player changes to stereo, or back, at its first
+  feed once all it was given has been heard, so that nothing is cut or loses its callback.
 
 Failures are raised as the WindowsError the HRESULT would have become under ctypes, since nvwave
 reads winerror.
@@ -26,6 +30,7 @@ reads winerror.
 import atexit
 import contextlib
 import ctypes
+import dataclasses
 import errno
 import functools
 import itertools
@@ -148,6 +153,8 @@ class _Player:
 		self._nextFeedId = 0
 		self._isTrimmingLeadingSilence = False
 		self._volumes = [1.0] * fmt.channels
+		# What the stream plays: mono goes out as stereo while sound split needs its two sides.
+		self._streamFormat = self._wantedStreamFormat()
 		# Set when _volumes changed while another thread held _lock, which then gives them to the stream.
 		self._areVolumesPending = False
 		# What the stream was last given, when it is known to hold it.
@@ -182,21 +189,52 @@ class _Player:
 			finally:
 				self._lock.release()
 
+	def _wantedStreamFormat(self) -> StreamFormat:
+		if self.format.channels == 1 and _channelGains != (1.0, 1.0):
+			return dataclasses.replace(self.format, channels=2)
+		return self.format
+
+	def _changeStreamFormatIfStopped(self) -> None:
+		"""Open the next stream as mono or stereo, as sound split now needs, once nothing is playing."""
+		wanted = self._wantedStreamFormat()
+		if wanted == self._streamFormat:
+			return
+		if self._stream is not None:
+			if self._feedEnds or self._isStopRequested or self._isLost():
+				return
+			if self._state is not _PlayState.stopped and self._playPos() < self._sentFrames:
+				# Audio is still to be heard.
+				return
+			stream = self._takeStream()
+			self._sentFrames = 0
+			if stream is not None:
+				with contextlib.suppress(OSError):
+					stream.close()
+		self._streamFormat = wanted
+
+	def _streamVolumes(self) -> list[float]:
+		"""The volume of each of the stream's channels: nvwave's, under the sound split's gains."""
+		levels = list(self._volumes) * (self._streamFormat.channels // self.format.channels)
+		if len(levels) >= 2:
+			levels[0] *= _channelGains[0]
+			levels[1] *= _channelGains[1]
+		return levels
+
 	def _applyVolumes(self) -> None:
 		self._areVolumesPending = False
 		stream = self._stream
 		if stream is None or self._isLost():
 			# A stream is given every volume as it opens.
 			return
-		levels = list(self._volumes)
+		given = list(self._volumes)
 		self._givenVolumes = None
 		try:
-			for channel, level in enumerate(levels):
+			for channel, level in enumerate(self._streamVolumes()):
 				stream.setChannelVolume(channel, level)
 		except StreamLost:
 			self._noteLost(stream)
 			return
-		self._givenVolumes = levels
+		self._givenVolumes = given
 
 	def _wake(self) -> None:
 		with self._wakeCondition:
@@ -210,11 +248,11 @@ class _Player:
 			raise WindowsError(
 				errno.EINVAL, f"unsupported format {self.format}", None, _AUDCLNT_E_UNSUPPORTED_FORMAT
 			)
-		stream = audioOutput.getSink().openStream(self.deviceId, self.format, self._wake)
+		stream = audioOutput.getSink().openStream(self.deviceId, self._streamFormat, self._wake)
 		isLost = False
 		levels = list(self._volumes)
 		try:
-			for channel, level in enumerate(levels):
+			for channel, level in enumerate(self._streamVolumes()):
 				stream.setChannelVolume(channel, level)
 			self._givenVolumes = levels
 		except StreamLost:
@@ -371,6 +409,7 @@ class _Player:
 
 	def feed(self, data: bytes | None, size: int, idOut: Any) -> None:
 		with self._locked():
+			self._changeStreamFormatIfStopped()
 			self._open()
 			if self._stream is None:
 				# The interpreter is exiting, and nothing more is played.
@@ -434,6 +473,8 @@ class _Player:
 				else:
 					# No data means silence.
 					chunk = pcm.silence(fmt, sendFrames)
+				if self._streamFormat is not fmt:
+					chunk = pcm.monoToStereo(fmt, chunk)
 				try:
 					self._stream.write(chunk)
 					if not self._startUnlessStopping():
@@ -597,6 +638,8 @@ def _storeFeedId(idOut: Any, feedId: int) -> None:
 # runs, including inside wasPlay_create on the same thread, and a lock taken there could be held by
 # the thread itself. Each access is a single dict operation, which the GIL makes atomic.
 _players: dict[int, _Player] = {}
+# The sound split's gains of every player's left and right channels.
+_channelGains: tuple[float, float] = (1.0, 1.0)
 # Starting at 1: nvwave keys its players by the handle, and a handle of 0 would become None in the
 # callback's c_void_p argument.
 _handles = itertools.count(1)
@@ -605,6 +648,16 @@ _silenceDeviceId: str | None = None
 
 def _player(handle: Any) -> _Player:
 	return _players[_value(handle)]
+
+
+def setChannelGains(left: float, right: float) -> None:
+	"""Give the left and right channels of every player, and of those made later, these gains over
+	the volumes nvwave sets, from 0 to 1, as sound split gives NVDA's audio session on Windows."""
+	global _channelGains
+	_channelGains = (left, right)
+	for player in list(_players.values()):
+		player._areVolumesPending = True
+		player._applyVolumesWhenFree(raising=False)
 
 
 @_entryPoint

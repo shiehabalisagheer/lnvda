@@ -33,12 +33,13 @@ What works today in an X11 session:
 * Braille displays, through BRLTTY.
 * OCR (`LNVDA+r`) with Tesseract, in place of Windows OCR, to read text in images and inaccessible programs, Arabic among its languages. It needs Tesseract installed, as under "What you need". In GNOME's Wayland session it reads the screen through GNOME's screenshot portal and needs the GNOME Shell extension; other Wayland sessions let no program read the screen.
 * Remote Access: controlling one computer from another through a relay server, with NVDA on Windows at the other end too.
+* Sound split (`LNVDA+Alt+S`), which puts LNVDA on one side and other programs on the other, through PipeWire or PulseAudio.
 * The magnifier, in GNOME: NVDA's magnifier commands drive GNOME's own zoom (`NVDA+Shift+W`, `NVDA+Shift+=`, `NVDA+Shift+-`, `NVDA+Shift+I`).
 * MATE's screen locker: LNVDA says that the screen is locked, reads only the unlock prompt, and speaks none of the password.
 
 What does not work yet:
 
-* The parts of NVDA built on Windows services: sound split, touch, the installer, portable copies and the update check.
+* The parts of NVDA built on Windows services: touch, the installer, portable copies and the update check.
 * A Chromium or Electron program that was started before LNVDA had ever run stays silent until you restart it, and LNVDA tells you which one a few seconds after it starts. From its first run on, LNVDA leaves accessibility on and writes `~/.config/environment.d/60-lnvda-accessibility.conf`, so that programs started while it is not running, in this session and those after it, can be read once it starts. Remove that file to stop this.
 * Steam's gamescope session, which has not been tested.
 * Screen lockers other than MATE's, such as those of Xfce and Cinnamon, light-locker and xscreensaver, which have not been tested.
