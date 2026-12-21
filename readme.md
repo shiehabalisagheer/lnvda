@@ -642,6 +642,8 @@ When you report a problem, say which distribution and desktop you use and attach
 
 ## Building and working on it
 
+[How LNVDA is put together](docs/architecture.md) shows its parts, the path from a program to the speakers, and the SDDM login screen, in diagrams with the same facts in words.
+
 `nix build` builds the package. `nix develop` provides the development dependencies. You can also
 use your distribution's development tools and Python 3.12 or newer. Activate a virtual environment
 before `meson setup` so Meson selects its interpreter, or name one with `-Dpython=PATH`; the installed
