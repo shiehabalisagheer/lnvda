@@ -141,11 +141,13 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 	"""Every file outside the Python tree, by name, and the Python tree with what the build made."""
 	expected = {
 		f"{PREFIX}/bin/linda",
+		f"{PREFIX}/bin/lnvda",
 		f"{PREFIX}/share/licenses/linda/copying.txt",
 		f"{PREFIX}/share/applications/linda.desktop",
 		f"{PREFIX}/share/mime/packages/linda-mime.xml",
 		f"{PREFIX}/share/metainfo/io.github.mudb0y.linda.metainfo.xml",
 		f"{PREFIX}/share/man/man1/linda.1",
+		f"{PREFIX}/share/man/man1/lnvda.1",
 		f"{PREFIX}/share/man/man1/linda-say.1",
 		*(f"{installed.libDir}/linda/{name}" for name in LIBRARIES),
 		f"{PREFIX}/libexec/linda/linda-keyd",
@@ -178,6 +180,10 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 	for language in ("pl", "sq"):
 		assert installed.path(f"{PREFIX}/share/locale/{language}/LC_MESSAGES/linda.mo").is_file()
 	assert os.access(installed.path(f"{PREFIX}/bin/linda"), os.X_OK)
+	lnvda = installed.path(f"{PREFIX}/bin/lnvda")
+	assert lnvda.is_symlink() and os.readlink(lnvda) == "linda"
+	manual = installed.path(f"{PREFIX}/share/man/man1/lnvda.1")
+	assert manual.is_symlink() and os.readlink(manual) == "linda.1"
 	for name, built in builtFiles().items():
 		directory = f"{PREFIX}/libexec" if name in HELPERS else installed.libDir
 		path = installed.path(f"{directory}/linda/{name}")

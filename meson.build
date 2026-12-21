@@ -620,6 +620,7 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
   install_data('linux/linda-mime.xml', install_dir: get_option('datadir') / 'mime' / 'packages')
   install_data('linux/io.github.mudb0y.linda.metainfo.xml', install_dir: get_option('datadir') / 'metainfo')
   install_man('linux/linda.1', 'linux/linda-say.1')
+  install_symlink('lnvda.1', pointing_to: 'linda.1', install_dir: get_option('mandir') / 'man1')
 
   configure_file(
     input: 'linux/launcher.in',
@@ -629,6 +630,8 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
     install_dir: get_option('bindir'),
     install_mode: 'rwxr-xr-x',
   )
+  # The program's own name, beside the command it was forked with, which keeps working.
+  install_symlink('lnvda', pointing_to: 'linda', install_dir: get_option('bindir'))
 endif
 
 ruff = find_program('ruff', required: false)
