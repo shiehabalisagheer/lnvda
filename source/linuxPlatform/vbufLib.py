@@ -94,6 +94,25 @@ def _bind(dll: ctypes.CDLL) -> None:
 		function = getattr(dll, name)
 		function.restype = restype
 		function.argtypes = argtypes
+	if hasattr(dll, "VBufLinux_takePanics"):
+		dll.VBufLinux_takePanics.restype = c_void_p
+		dll.VBufLinux_takePanics.argtypes = ()
+
+
+def takePanics() -> str | None:
+	"""The messages of the library's panics since the last take, or None when there was none or the
+	library is not loaded. Each entry point returns its fallback after a panic, so this is how the
+	log learns of one."""
+	dll = _lib
+	if dll is None or not hasattr(dll, "VBufLinux_takePanics"):
+		return None
+	pointer = dll.VBufLinux_takePanics()
+	if not pointer:
+		return None
+	try:
+		return ctypes.string_at(pointer).decode(errors="replace")
+	finally:
+		dll.VBufLinux_free(pointer)
 
 
 def _units(text: str) -> tuple[ctypes.Array, int]:

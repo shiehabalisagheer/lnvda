@@ -234,6 +234,7 @@ def _run(nextBatch, stop: threading.Event) -> None:
 		except Exception:
 			log.exception("The engine's updates stopped")
 			return
+		vbufEngine.logCaughtPanics(log)
 		if batch is None:
 			continue
 		if stop.is_set():

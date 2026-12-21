@@ -7,6 +7,7 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod find;
+mod panics;
 mod stream;
 mod text;
 mod tree;
@@ -37,6 +38,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn guarded<R>(fallback: R, f: impl FnOnce() -> Option<R>) -> R {
+    panics::keep_messages();
     catch_unwind(AssertUnwindSafe(f))
         .ok()
         .flatten()
@@ -206,9 +208,22 @@ pub extern "C" fn VBufLinux_adopt(
     })
 }
 
+/// The messages of the panics in this library since the last call, as a NUL-terminated string
+/// freed with VBufLinux_free, or null when there was none. Each entry point catches its panic and
+/// returns its fallback, so this is how the log learns what went wrong.
+#[unsafe(no_mangle)]
+pub extern "C" fn VBufLinux_takePanics() -> *mut c_void {
+    guarded(std::ptr::null_mut(), || {
+        let text = panics::take()?;
+        let text = std::ffi::CString::new(text.replace('\0', "")).ok()?;
+        // SAFETY: text is NUL-terminated; the copy is malloc'd, for VBufLinux_free.
+        Some(unsafe { libc::strdup(text.as_ptr()) }.cast())
+    })
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn VBufLinux_free(p: *mut c_void) {
-    // SAFETY: p is null or came from VBuf_getTextInRange's malloc.
+    // SAFETY: p is null or came from VBuf_getTextInRange's or VBufLinux_takePanics's malloc.
     unsafe { libc::free(p) }
 }
 

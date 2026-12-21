@@ -82,6 +82,9 @@ def _load() -> ctypes.CDLL:
 			lib.bre_vbuf_named_id.argtypes = (ctypes.c_char_p,)
 			lib.bre_vbuf_named_path.restype = ctypes.c_void_p
 			lib.bre_vbuf_named_path.argtypes = (ctypes.c_int32,)
+			if hasattr(lib, "bre_vbuf_take_panics"):
+				lib.bre_vbuf_take_panics.restype = ctypes.c_void_p
+				lib.bre_vbuf_take_panics.argtypes = ()
 			_lib = lib
 	return _lib
 
@@ -174,6 +177,39 @@ def render(
 	if not ok or not pointer.value:
 		raise RuntimeError(f"the engine could not render {busName} {docPath}: {details.get('error')}")
 	return Rendered(Stream(pointer.value, length.value), details)
+
+
+def takePanics() -> str | None:
+	"""The messages of the engine's panics since the last take, or None when there was none or the
+	engine is not loaded. Each entry point returns its fallback after a panic, so this is how the log
+	learns of one."""
+	lib = _lib
+	if lib is None or not hasattr(lib, "bre_vbuf_take_panics"):
+		return None
+	pointer = lib.bre_vbuf_take_panics()
+	if not pointer:
+		return None
+	try:
+		return ctypes.string_at(pointer).decode(errors="replace")
+	finally:
+		lib.bre_vbuf_free_str(pointer)
+
+
+def logCaughtPanics(log) -> None:
+	"""Log as an error each panic that the engine or the virtual buffer library caught since the
+	last call. Without this a panic's message reaches only standard error, which the desktop keeps
+	in its journal and not beside NVDA's log."""
+	# Imported here, so that this module loads without the other library.
+	from linuxPlatform import vbufLib
+
+	for name, take in (("browse engine", takePanics), ("virtual buffer library", vbufLib.takePanics)):
+		try:
+			text = take()
+		except Exception:
+			log.exception(f"Could not read the {name}'s panics")
+			continue
+		if text:
+			log.error(f"The {name} caught a panic and went on:\n{text}")
 
 
 def logTransport(log, busName: str, info: dict) -> None:
