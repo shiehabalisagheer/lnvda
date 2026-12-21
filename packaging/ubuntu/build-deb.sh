@@ -216,7 +216,10 @@ echo "== The package"
 arch=$(dpkg --print-architecture)
 version="$(sed -n 's/^version_year = //p; s/^version_major = //p; s/^version_minor = //p' \
 	"$root/source/buildVersion.py" | paste -sd.)"
-if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+if [ -n "${LNVDA_PACKAGE_VERSION:-}" ]; then
+	# A release names its version, which the update check compares with the installed package's.
+	version="$LNVDA_PACKAGE_VERSION"
+elif git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
 	version="$version+git$(git -C "$root" log -1 --format=%cd --date=format:%Y%m%d).$(git -C "$root" rev-parse --short HEAD)"
 fi
 mkdir -p "$stage/DEBIAN"

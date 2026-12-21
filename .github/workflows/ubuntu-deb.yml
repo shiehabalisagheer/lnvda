@@ -10,6 +10,11 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      package-version:
+        description: "The package's version, for a release; empty: the source's version and commit"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -35,6 +40,8 @@ jobs:
           key: lnvda-wheels-noble-${{ hashFiles('packaging/ubuntu/build-deb.sh') }}
           restore-keys: lnvda-wheels-noble-
       - name: Build the package
+        env:
+          LNVDA_PACKAGE_VERSION: ${{ inputs.package-version }}
         run: LNVDA_WHEELS=$HOME/lnvda-wheels bash packaging/ubuntu/build-deb.sh --install-build-deps --out dist
       - name: Save the wheels
         if: always() && steps.wheels.outputs.cache-hit != 'true'

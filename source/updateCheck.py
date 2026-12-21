@@ -157,6 +157,19 @@ class UpdateInfo:
 
 
 _PACKAGE_FILE = re.compile(r"^lnvda_(?P<version>[^_/]+)_(?P<arch>[^_/]+)\.deb$")
+#: A release's package, as the release workflow names it after the release: lnvda_2026.3.3.deb, or
+#: lnvda_2026.3.3.Beta.5.deb for a beta, whose package version is 2026.3.3~beta5. Only amd64 has one.
+_RELEASE_FILE = re.compile(r"^lnvda_(?P<base>\d+(?:\.\d+)*)(?:\.Beta\.(?P<beta>\d+))?\.deb$")
+_RELEASE_ARCH = "amd64"
+
+
+def packageVersion(fileName: str) -> str | None:
+	"""The package version that a release's package file name says, for this machine, or None."""
+	if match := _PACKAGE_FILE.match(fileName):
+		return match["version"] if match["arch"] == packageArchitecture() else None
+	if (match := _RELEASE_FILE.match(fileName)) and packageArchitecture() == _RELEASE_ARCH:
+		return match["base"] + (f"~beta{match['beta']}" if match["beta"] else "")
+	return None
 
 
 def _releasesUrl() -> str:
@@ -180,16 +193,15 @@ def checkForUpdate(auto: bool = False) -> UpdateInfo | None:
 	)
 	response.raise_for_status()
 	release = response.json()
-	arch = packageArchitecture()
 	for asset in release.get("assets", ()):
-		match = _PACKAGE_FILE.match(asset.get("name", ""))
-		if not match or match["arch"] != arch:
+		version = packageVersion(asset.get("name", ""))
+		if version is None:
 			continue
-		if compareVersions(match["version"], current) <= 0:
+		if compareVersions(version, current) <= 0:
 			return None
 		digest = asset.get("digest") or ""
 		return UpdateInfo(
-			version=match["version"],
+			version=version,
 			pageUrl=release.get("html_url", ""),
 			fileName=asset["name"],
 			downloadUrl=asset["browser_download_url"],
