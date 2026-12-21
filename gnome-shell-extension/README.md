@@ -1,13 +1,13 @@
-# Linda's GNOME Shell extension
+# LNVDA's GNOME Shell extension
 
 In a Wayland session no program but GNOME Shell knows where the windows are on the screen or where the
 mouse pointer is, and AT-SPI gives each object's place in its own window only. This extension answers
-both for Linda on the session bus, so that on GNOME Linda can move the mouse to the navigator object
+both for LNVDA on the session bus, so that on GNOME LNVDA can move the mouse to the navigator object
 (NVDA+numpad slash, or NVDA+Shift+M on the laptop layout) and the navigator object to the mouse
 (NVDA+numpad star, or NVDA+Shift+N), follow the mouse as it moves (mouse tracking), and sound audio
 coordinates with the brightness under the pointer.
 
-It only answers questions: it does not move the pointer, which Linda does through linda-keyd, and does not
+It only answers questions: it does not move the pointer, which LNVDA does through linda-keyd, and does not
 read what is typed. It runs in the user's session only, not on the lock screen.
 
 ## Install
@@ -38,7 +38,7 @@ On the bus name `org.gnome.Shell`, object `/org/gnome/Shell/Extensions/Linda`, i
   pixel under it. Only that pixel, so that no program can read the screen through the extension.
 * `Ready()`: a signal sent to all as the extension is enabled, from version 3. GNOME Shell disables
   its extensions while the screen is locked and enables them anew as it is unlocked, and the extension
-  then knows of no watcher: Linda asks for the moves again as it hears it, and every few seconds anyway.
+  then knows of no watcher: LNVDA asks for the moves again as it hears it, and every few seconds anyway.
 * `Version` (`u`): the interface's version, now 3.
 
-Linda's side is `source/linuxPlatform/shellWindows.py`.
+LNVDA's side is `source/linuxPlatform/shellWindows.py`.

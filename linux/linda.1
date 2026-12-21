@@ -1,6 +1,6 @@
-.TH LINDA 1 2026-11-22 Linda "User Commands"
+.TH LINDA 1 2026-11-22 LNVDA "User Commands"
 .SH NAME
-linda \- a screen reader for the Linux desktop, based on NVDA
+linda, lnvda \- a screen reader for the Linux desktop, based on NVDA
 .SH SYNOPSIS
 .B linda
 .RI [ options ]
@@ -8,7 +8,11 @@ linda \- a screen reader for the Linux desktop, based on NVDA
 .B linda say
 .RI [ options ] " text"
 .SH DESCRIPTION
-Linda Is Non-visual Desktop Access: NVDA, the screen reader most blind people use on Windows,
+.B lnvda
+is another name for
+.BR linda ,
+and takes the same options.
+LNVDA, Linux Non-visual Desktop Access, is NVDA, the screen reader most blind people use on Windows,
 brought to Linux.
 It reads programs through AT-SPI and speaks through PipeWire.
 It takes its keys through
@@ -16,15 +20,15 @@ It takes its keys through
 a system service that holds the keyboards in the kernel, wherever that service runs, and otherwise
 from the X server in an X11 session, or always from the X server there when the Advanced settings
 say so.
-Without the service, Linda in a Wayland session reads the screen but has no keys, and says so.
+Without the service, LNVDA in a Wayland session reads the screen but has no keys, and says so.
 Started without options, it starts the screen reader, or, when a copy is already running for this
 display, stops that copy and takes its place.
 .PP
 .B linda say
-speaks one text through Linda's speech and audio and exits; see
+speaks one text through LNVDA's speech and audio and exits; see
 .BR linda-say (1).
 .PP
-Linda is based on NVDA by NV Access and the NVDA contributors.
+LNVDA is based on NVDA by NV Access and the NVDA contributors.
 It is an independent project and is not affiliated with or endorsed by NV Access.
 .SH OPTIONS
 These are NVDA's options, as
@@ -35,14 +39,14 @@ lists them.
 Show the help message and exit.
 .TP
 .BR \-q ", " \-\-quit
-Quit the copy of Linda that is already running.
+Quit the copy of LNVDA that is already running.
 .TP
 .BR \-k ", " \-\-check\-running
-Report whether Linda is running through the exit status: 0 if it is running, 1 if it is not.
+Report whether LNVDA is running through the exit status: 0 if it is running, 1 if it is not.
 .TP
 .BR \-f ", " \-\-log\-file " \fILOGFILENAME\fR"
 The file log messages are written to.
-By default it is nvda.log in Linda's directory under the XDG state directory,
+By default it is nvda.log in LNVDA's directory under the XDG state directory,
 normally \fI~/.local/state/linda\fR.
 Logging is always off in secure mode.
 .TP
@@ -53,7 +57,7 @@ The default is 20, or the level set in the configuration.
 Logging is always off in secure mode.
 .TP
 .BR \-c ", " \-\-config\-path " \fICONFIGPATH\fR"
-The directory where all of Linda's settings are kept, normally \fI~/.config/linda\fR.
+The directory where all of LNVDA's settings are kept, normally \fI~/.config/linda\fR.
 Secure mode always uses the default.
 .TP
 .BR \-n ", " \-\-lang " \fILANGUAGE\fR"
@@ -78,7 +82,7 @@ Turn logging off for this run; a log level or debug logging given as well wins o
 Do not change the system's screen reader flag.
 .TP
 .B \-\-register\-desktop
-Make Linda the screen reader the MATE desktop starts at sign-in and from its accessibility
+Make LNVDA the screen reader the MATE desktop starts at sign-in and from its accessibility
 settings, say what was changed, and exit without starting the screen reader.
 GNOME always starts Orca, so there is nothing to register there.
 .TP
@@ -87,19 +91,19 @@ Put MATE's choice of screen reader back to its defaults, Orca and off, say what 
 exit.
 .TP
 .BR \-\-install\-addon " \fIPATH\fR"
-Install the NVDA add-on package (.nvda-addon) at PATH into Linda.
-If Linda is already running, the installation request is sent to the running copy without replacing it.
+Install the NVDA add-on package (.nvda-addon) at PATH into LNVDA.
+If LNVDA is already running, the installation request is sent to the running copy without replacing it.
 Positional arguments naming .nvda-addon files are accepted as well.
 .TP
 .BR \-\-setup\-wine " [\fIPATH\fR]"
-Configure a Wine or Steam Proton prefix for Linda accessibility and NVDA Controller Client support,
+Configure a Wine or Steam Proton prefix for LNVDA accessibility and NVDA Controller Client support,
 and exit without starting the screen reader.
-Initializes the prefix if needed, stages Linda's bridge binaries and 32/64-bit
+Initializes the prefix if needed, stages LNVDA's bridge binaries and 32/64-bit
 nvdaControllerClient DLL shims, and registers auto-start services.
 The prefix may be given positionally, via \-\-wine\-prefix, or via STEAM_COMPAT_DATA_PATH/WINEPREFIX.
 .TP
 .BR \-\-unsetup\-wine " [\fIPATH\fR]"
-Remove Linda's auto-start services, staged bridge binaries, and Linda-owned controller shims from
+Remove LNVDA's auto-start services, staged bridge binaries, and LNVDA-owned controller shims from
 a Wine or Proton prefix, and exit without starting the screen reader.
 .TP
 .BR \-\-wine\-prefix " \fIPATH\fR"
@@ -109,31 +113,31 @@ Target Wine prefix directory for \-\-setup\-wine, \-\-unsetup\-wine, or \-\-wine
 Wine or Proton executable to use with \-\-setup\-wine, \-\-unsetup\-wine, or \-\-wine\-exec.
 .TP
 .BR \-\-wine\-exec " \fICOMMAND\fR [\fIARG\fR ...]"
-Export Linda's Wine bridge environment (including PRESSURE_VESSEL_FILESYSTEMS_RO,
+Export LNVDA's Wine bridge environment (including PRESSURE_VESSEL_FILESYSTEMS_RO,
 WINE_HOST_XDG_RUNTIME_DIR, and WINEPATH) and execute COMMAND (such as Steam's %command%).
 .PP
 The options \-\-install, \-\-install\-silent, \-\-create\-portable, \-\-create\-portable\-silent,
 \-\-portable\-path, \-\-launcher, \-\-enable\-start\-on\-logon, \-\-copy\-portable\-config and
 \-\-ease\-of\-access are NVDA's for Windows, where they install it, make portable copies of it and
-start it at sign-in. Linda accepts them because NVDA does.
+start it at sign-in. LNVDA accepts them because NVDA does.
 .PP
-Two more are Linda's own, each given alone, and
+Two more are LNVDA's own, each given alone, and
 .B linda \-\-help
 does not list them.
 .TP
 .B \-\-session\-report
-Print what decides how Linda runs in this session, and exit without starting the screen reader:
+Print what decides how LNVDA runs in this session, and exit without starting the screen reader:
 the variables the session's kind is decided from, the kind and the rule that decided it, the
 desktop, and whether the socket of
 .B linda-keyd
 is there.
 .TP
 .B \-\-take\-keyboard
-Ask the copy of Linda running in this Wayland session to take the keyboard back through
+Ask the copy of LNVDA running in this Wayland session to take the keyboard back through
 .BR linda-keyd ,
 as after the emergency chord of Backspace, Escape and Enter held together, print how it went, and
 exit: 0 if the running copy took the keyboard back, 1 otherwise.
-A copy in an X11 session cannot be asked this way; there Linda+Shift+F12 does it.
+A copy in an X11 session cannot be asked this way; there LNVDA+Shift+F12 does it.
 .SH FILES
 .TP
 .I ~/.config/linda
@@ -148,7 +152,7 @@ LINDA_ESPEAK_DATA_DIR, LINDA_ICU_LIB_DIR, LINDA_ICU_VERSION_MAJOR, LINDA_OPENEVV
 LINDA_AUDIO_SINK, when set, name others instead; they are for development and testing.
 .PP
 For Windows applications under Wine or Proton, LINDA_WINE_DIR and LINDA_WINE_BIN_DIR locate
-Linda's cross-compiled PE binaries; LINDA_WINE_BRIDGE=off disables the Wine bridge server;
+LNVDA's cross-compiled PE binaries; LINDA_WINE_BRIDGE=off disables the Wine bridge server;
 LINDA_WINE_BRIDGE_INFO overrides the bridge discovery file path; LINDA_WINE_DISABLE_DISCOVERY=1
 disables automatic host-side prefix attachment; and WINE_HOST_XDG_RUNTIME_DIR forwards the host
 runtime directory into containerized runners such as Steam pressure-vessel.
