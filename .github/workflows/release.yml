@@ -88,6 +88,11 @@ jobs:
           name="${TITLE#LNVDA }"
           asset="dist/lnvda_${name// /.}.deb"
           mv dist/lnvda_*_amd64.deb "$asset"
+          # The portable copy, made from the package's own files, as Tools > Create portable copy makes one.
+          portable="lnvda_${name// /.}.portable"
+          dpkg-deb -x "$asset" unpacked
+          python3 -I source/linuxPlatform/portableCopy.py unpacked "dist/$portable/lnvda"
+          tar -C "dist/$portable" -czf "dist/$portable.tar.gz" lnvda
           flags=(--target "$GITHUB_SHA" --title "$TITLE")
           if [ -n "$NOTES" ]; then
             flags+=(--notes-file "$NOTES")
@@ -99,5 +104,5 @@ jobs:
           else
             flags+=(--latest)
           fi
-          gh release create "$TAG" "$asset" "${flags[@]}"
-          sha256sum "$asset"
+          gh release create "$TAG" "$asset" "dist/$portable.tar.gz" "${flags[@]}"
+          sha256sum "$asset" "dist/$portable.tar.gz"
