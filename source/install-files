@@ -348,6 +348,7 @@ linuxPlatform/desktop.py
 linuxPlatform/desktopRegistration.py
 linuxPlatform/displayDrivers.py
 linuxPlatform/displayServer.py
+linuxPlatform/editCommands.py
 linuxPlatform/espeakFiles.py
 linuxPlatform/exitGuard.py
 linuxPlatform/files.py
