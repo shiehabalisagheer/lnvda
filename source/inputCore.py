@@ -520,6 +520,15 @@ Handlers are called with one argument:
 """
 
 
+def _reportEditCommand(gesture: InputGesture) -> None:
+	from linuxPlatform import editCommands
+
+	try:
+		editCommands.report(gesture)
+	except Exception:
+		log.exception("Cannot say the editing command")
+
+
 class InputManager(baseObject.AutoPropertyObject):
 	"""Manages functionality related to input from the user.
 	Input includes key presses on the keyboard, as well as key presses on Braille displays, etc.
@@ -643,6 +652,10 @@ class InputManager(baseObject.AutoPropertyObject):
 			)
 
 		gesture.reportExtra()
+
+		if not script:
+			# A key NVDA lets through: the editing commands among them are named as they go.
+			_reportEditCommand(gesture)
 
 		# #2953: if an intercepted command Script (script that sends a gesture) is queued
 		# then queue all following gestures (that don't have a script) with a fake script so that they remain in order.
