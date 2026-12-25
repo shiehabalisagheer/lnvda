@@ -58,6 +58,9 @@ jobs:
           du -h dist/lnvda_*.deb
       - name: Every module is installed and imports
         run: cd /tmp && /usr/lib/lnvda/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py" --source "$GITHUB_WORKSPACE/source"
+      - name: The login screen modes find their modules
+        # They run Python with -S on the path launch.py names alone, as GDM, LightDM and SDDM start them.
+        run: cd /tmp && /usr/bin/python3 -ISB /usr/lib/linda-gdm/launch.py --check-imports
       - name: LNVDA speaks
         run: |
           export XDG_RUNTIME_DIR=$(mktemp -d)
@@ -92,6 +95,9 @@ jobs:
           du -sh /usr/lib/lnvda /usr/share/linda
       - name: Every module is installed and imports
         run: cd /tmp && /usr/lib/lnvda/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py" --source "$GITHUB_WORKSPACE/source"
+      - name: The login screen modes find their modules
+        # They run Python with -S on the path launch.py names alone, as GDM, LightDM and SDDM start them.
+        run: cd /tmp && /usr/bin/python3 -ISB /usr/lib/linda-gdm/launch.py --check-imports
       - name: LNVDA speaks
         run: |
           export XDG_RUNTIME_DIR=$(mktemp -d)

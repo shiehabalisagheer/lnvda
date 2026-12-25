@@ -405,11 +405,12 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
     # without processing site customization or .pth files in GDM.
     path_probe = 'import json, sys; print(json.dumps(sys.argv[1:] or sys.path))'
     path_literal = 'import json, sys; print(json.dumps(sys.argv[1]))'
-    imports = run_command(python, '-I', '-c', path_probe, check: true).stdout().strip()
+    # The private modules, where a package keeps PyGObject, wxPython and the rest, are imported from,
+    # so they join the interpreter's own path: the login screen runs Python with -S and that path alone.
+    import_probe = 'import json, sys; print(json.dumps(sys.path + sys.argv[1:]))'
+    import_extra = private_modules != '' ? [private_modules] : []
+    imports = run_command(python, '-I', '-c', import_probe, import_extra, check: true).stdout().strip()
     resources = [pkglibdir, espeak_data, tables]
-    if private_modules != ''
-      resources += private_modules
-    endif
     if espeak_library.startswith('/')
       resources += espeak_library
     endif
