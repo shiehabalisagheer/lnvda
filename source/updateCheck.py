@@ -176,6 +176,40 @@ def _releasesUrl() -> str:
 	return config.conf["update"]["serverURL"] or RELEASES_URL
 
 
+#: How many of the newest releases a beta's check reads, which holds the newest beta and stable release.
+RELEASES_LISTED = 20
+
+
+def _get(url: str):
+	import requests
+
+	return requests.get(
+		url,
+		headers={"Accept": "application/vnd.github+json", "User-Agent": "LNVDA update check"},
+		timeout=TIMEOUT,
+	)
+
+
+def _releases(current: str) -> list[dict]:
+	"""The releases that may hold an update for the installed version.
+	GitHub's newest release leaves out pre-releases, so a beta's user would never hear of the next beta:
+	a beta reads the newest releases, pre-releases included, and a stable release reads the newest
+	stable one only.
+	"""
+	url = _releasesUrl()
+	if "~beta" in current and url.endswith("/latest"):
+		response = _get(f"{url.removesuffix('/latest')}?per_page={RELEASES_LISTED}")
+		response.raise_for_status()
+		return [release for release in response.json() if not release.get("draft")]
+	response = _get(url)
+	if response.status_code == 404:
+		# GitHub has no newest release while every release is a pre-release: nothing to offer yet, which
+		# is no update rather than an error.
+		return []
+	response.raise_for_status()
+	return [response.json()]
+
+
 def checkForUpdate(auto: bool = False) -> UpdateInfo | None:
 	"""Asks GitHub whether its newest release holds a newer package for this machine.
 	@raise RuntimeError: if this copy is not the one the package installed.
@@ -184,31 +218,27 @@ def checkForUpdate(auto: bool = False) -> UpdateInfo | None:
 	current = installedVersion()
 	if current is None:
 		raise RuntimeError("this copy of LNVDA was not installed by its package")
-	import requests
-
-	response = requests.get(
-		_releasesUrl(),
-		headers={"Accept": "application/vnd.github+json", "User-Agent": "LNVDA update check"},
-		timeout=TIMEOUT,
-	)
-	response.raise_for_status()
-	release = response.json()
-	for asset in release.get("assets", ()):
-		version = packageVersion(asset.get("name", ""))
-		if version is None:
-			continue
-		if compareVersions(version, current) <= 0:
-			return None
-		digest = asset.get("digest") or ""
-		return UpdateInfo(
-			version=version,
-			pageUrl=release.get("html_url", ""),
-			fileName=asset["name"],
-			downloadUrl=asset["browser_download_url"],
-			size=int(asset.get("size") or 0),
-			sha256=digest.removeprefix("sha256:") if digest.startswith("sha256:") else None,
-		)
-	return None
+	best: UpdateInfo | None = None
+	for release in _releases(current):
+		for asset in release.get("assets", ()):
+			version = packageVersion(asset.get("name", ""))
+			if version is None:
+				continue
+			if compareVersions(version, current) <= 0 or (
+				best and compareVersions(version, best.version) <= 0
+			):
+				break
+			digest = asset.get("digest") or ""
+			best = UpdateInfo(
+				version=version,
+				pageUrl=release.get("html_url", ""),
+				fileName=asset["name"],
+				downloadUrl=asset["browser_download_url"],
+				size=int(asset.get("size") or 0),
+				sha256=digest.removeprefix("sha256:") if digest.startswith("sha256:") else None,
+			)
+			break
+	return best
 
 
 # The state kept between runs: when the last check was, and the version not to remind of again.
