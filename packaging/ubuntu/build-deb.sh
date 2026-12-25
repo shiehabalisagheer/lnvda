@@ -228,11 +228,14 @@ for script in postinst prerm postrm; do
 done
 # The modules are compiled where they are installed, as Debian compiles its Python packages, so
 # that LNVDA does not compile them at every start in directories it cannot write, and the package
-# need not carry them. Checked against the source's hash, which an upgrade changes.
+# need not carry them. Checked against the source's hash, which an upgrade changes. The bytecode is
+# then closed to other users, whatever the umask or a default ACL on /usr/share gave it, as on
+# GitHub's runners: the login screen's launcher refuses a tree another user could change.
 cat >>"$stage/DEBIAN/postinst" <<POSTINST
 
 if [ "\$1" = configure ]; then
-	$PYTHON -I -m compileall -q -j0 --invalidation-mode checked-hash ${COMPILED[*]} >/dev/null || true
+	(umask 022 && $PYTHON -I -m compileall -q -j0 --invalidation-mode checked-hash ${COMPILED[*]} >/dev/null) || true
+	find ${COMPILED[*]} -name __pycache__ -type d -prune -exec chmod -R go-w {} + || true
 fi
 POSTINST
 cat >>"$stage/DEBIAN/prerm" <<PRERM

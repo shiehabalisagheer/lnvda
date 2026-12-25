@@ -395,6 +395,32 @@ def test_configureChecksTheWxPythonInThePrivateModules(tmp_path: Path):
 	assert "has wxPython 4.3.0, whose lists cannot be read" in done.stdout, done.stdout[-3000:]
 
 
+def test_theLoginScreenImportsFromThePrivateModules(tmp_path: Path):
+	"""The login screen modes run Python with -S on the path launch.py names alone, so the private
+	modules, where the Ubuntu package keeps PyGObject and wxPython, are on it: without them the GDM
+	supervisor stopped at its first import, of gi, and the login screen stayed silent."""
+	private = tmp_path / "private"
+	(private / "wx").mkdir(parents=True)
+	(private / "wx" / "__init__.py").write_text('__version__ = "4.3.2"\n', encoding="utf-8")
+	done = meson(
+		"setup",
+		str(tmp_path / "build"),
+		str(ROOT),
+		f"--prefix={PREFIX}",
+		*options(tmp_path),
+		f"-Dprivate_modules={private}",
+		timeout=300,
+	)
+	assert done.returncode == 0, done.stdout[-6000:] + done.stderr[-6000:]
+	namespace: dict = {}
+	text = (tmp_path / "build" / "launch.py").read_text(encoding="utf-8")
+	# The values meson wrote, not the code after them.
+	exec(compile(text.split("\ndef ", 1)[0], "launch.py", "exec"), namespace)  # noqa: S102
+	# After the interpreter's own path, which still holds the standard library.
+	assert namespace["IMPORTS"][-1] == str(private)
+	assert any(path.endswith("lib-dynload") for path in namespace["IMPORTS"])
+
+
 def test_configureGoesOnWithoutWhatDistributionsLack(tmp_path: Path):
 	"""Modules not every distribution packages, and louis bindings older than liblouis 3.35.0, as Debian
 	13 and Fedora ship, which have no getTableInfo, are warnings that say what is lost."""
