@@ -362,3 +362,74 @@ def test_outsideGnomeTheMouseCommandsSayTheSessionLacksThem(tmp_path: Path):
 	assert value["spoken"] == [UNAVAILABLE, UNAVAILABLE]
 	# GNOME Shell is not asked outside GNOME.
 	assert value["asked"] == 0
+
+
+def test_theInstalledExtensionIsEnabledOnceWhereGnomeShellKnowsIt(tmp_path: Path):
+	"""The package puts the extension with the system's, which GNOME Shell enables for nobody: LNVDA enables
+	it once a run when it does not answer, unless GNOME Shell does not know it yet (installed during the
+	session), the user turned extensions off, or it is enabled already."""
+	value = run(
+		tmp_path,
+		"""
+		from linuxPlatform import session
+
+		session.isGreeter = lambda: False
+
+
+		class Shell:
+			def __init__(self, info, userExtensions=True):
+				self.info = info
+				self.userExtensions = userExtensions
+				self.calls = []
+
+			def __call__(self, method, replyType, args=None, interface=shellWindows.EXTENSIONS_INTERFACE):
+				self.calls.append(method if method != "Get" else args.unpack()[1])
+				if method == "GetExtensionInfo":
+					assert args.unpack() == (shellWindows.UUID,)
+					return (self.info,)
+				if method == "Get":
+					return (self.userExtensions,)
+				if method == "EnableExtension":
+					return (True,)
+				raise AssertionError(method)
+
+
+		def enable(shell):
+			shellWindows._enableTried = False
+			shellWindows._shellCall = shell
+			return shellWindows.enableInstalled(), shell.calls
+
+
+		result = {
+			"disabled": enable(Shell({"enabled": False, "state": 2})),
+			"unknown": enable(Shell({})),
+			"extensions off": enable(Shell({"enabled": False, "state": 2}, userExtensions=False)),
+			"enabled": enable(Shell({"enabled": True, "state": 3})),
+		}
+		shell = Shell({"enabled": False, "state": 2})
+		shellWindows._shellCall = shell
+		result["again"] = (shellWindows.enableInstalled(), shell.calls)
+		session.isGreeter = lambda: True
+		result["login screen"] = enable(Shell({"enabled": False}))
+		session.isGreeter = lambda: False
+
+		# isAvailable asks again once it has enabled it.
+		answers = [absent]
+		extension = Extension([])
+		shellWindows._call = lambda *args, **kwargs: (answers.pop(0) if answers else extension)(*args, **kwargs)
+		shellWindows._available = None
+		shellWindows._enableTried = False
+		shellWindows._shellCall = Shell({"enabled": False, "state": 2})
+		result["available"] = shellWindows.isAvailable()
+		""",
+		GNOME_WAYLAND,
+	)
+	assert value == {
+		"disabled": [True, ["GetExtensionInfo", "UserExtensionsEnabled", "EnableExtension"]],
+		"unknown": [False, ["GetExtensionInfo"]],
+		"extensions off": [False, ["GetExtensionInfo", "UserExtensionsEnabled"]],
+		"enabled": [False, ["GetExtensionInfo"]],
+		"again": [False, []],
+		"login screen": [False, []],
+		"available": True,
+	}

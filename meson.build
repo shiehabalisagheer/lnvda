@@ -619,6 +619,12 @@ print("ok" if hasattr(louis, "getTableInfo") and hasattr(louis.liblouis, "lou_fr
   install_data('linux/linda.desktop', install_dir: get_option('datadir') / 'applications')
   install_data('linux/linda-mime.xml', install_dir: get_option('datadir') / 'mime' / 'packages')
   install_data('linux/io.github.mudb0y.linda.metainfo.xml', install_dir: get_option('datadir') / 'metainfo')
+  # Where GNOME Shell finds the extensions every user may enable, which LNVDA enables for mouse tracking
+  # and moving the pointer to objects in a GNOME Wayland session (linuxPlatform/shellWindows.py).
+  install_subdir('gnome-shell-extension/linda@getlinda.github.io',
+    install_dir: get_option('datadir') / 'gnome-shell' / 'extensions',
+    install_tag: 'runtime',
+  )
   install_man('linux/linda.1', 'linux/linda-say.1')
   install_symlink('lnvda.1', pointing_to: 'linda.1', install_dir: get_option('mandir') / 'man1')
 

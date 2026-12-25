@@ -64,6 +64,11 @@ WATCH_STOP_SECONDS = 2.0
 #: The message bus, whose NameOwnerChanged says when GNOME Shell's name changes hands.
 DBUS_NAME = "org.freedesktop.DBus"
 DBUS_PATH = "/org/freedesktop/DBus"
+#: The extension's UUID, the directory the package installs it in under gnome-shell/extensions.
+UUID = "linda@getlinda.github.io"
+#: GNOME Shell's own interface for its extensions.
+SHELL_PATH = "/org/gnome/Shell"
+EXTENSIONS_INTERFACE = "org.gnome.Shell.Extensions"
 #: Meta.WindowType of a program's main windows: normal, dialog, modal dialog and utility. Its menus and
 #: tooltips are windows of their own to GNOME Shell too.
 _MAIN_WINDOW_TYPES = frozenset({0, 3, 4, 7})
@@ -149,6 +154,80 @@ def _call(method: str, replyType: str, args=None, interface: str = INTERFACE):
 	return reply.unpack()
 
 
+def _shellCall(method: str, replyType: str, args=None, interface: str = EXTENSIONS_INTERFACE):
+	"""A call to GNOME Shell's own object, which manages its extensions."""
+	from gi.repository import Gio, GLib
+
+	try:
+		reply = _bus().call_sync(
+			BUS_NAME,
+			SHELL_PATH,
+			interface,
+			method,
+			args,
+			GLib.VariantType(replyType),
+			Gio.DBusCallFlags.NO_AUTO_START,
+			TIMEOUT_MS,
+			None,
+		)
+	except GLib.Error as e:
+		raise NotAvailable(e.message) from None
+	return reply.unpack()
+
+
+_enableTried = False
+_enableLock = threading.Lock()
+
+
+def enableInstalled() -> bool:
+	"""Enables the extension that the package installed, once a run, if GNOME Shell knows it and the user
+	has not turned extensions off: the package puts it with the system's extensions, which GNOME Shell
+	enables for nobody by itself. Whether it was enabled now.
+
+	GNOME Shell reads the extensions there as it starts, so one installed during the session is known only
+	from the next sign-in, which is logged.
+	"""
+	global _enableTried
+	with _enableLock:
+		if _enableTried:
+			return False
+		_enableTried = True
+	from gi.repository import GLib
+
+	from linuxPlatform import session
+
+	if session.isGreeter():
+		return False
+	try:
+		(info,) = _shellCall("GetExtensionInfo", "(a{sv})", GLib.Variant("(s)", (UUID,)))
+		if not info:
+			log.info(
+				"LNVDA's GNOME Shell extension is not known to GNOME Shell in this session: once it is "
+				"installed, it is enabled from the next sign-in",
+			)
+			return False
+		if info.get("enabled"):
+			log.info(
+				f"LNVDA's GNOME Shell extension is enabled but does not answer, in state {info.get('state')}"
+			)
+			return False
+		(userExtensions,) = _shellCall(
+			"Get",
+			"(v)",
+			GLib.Variant("(ss)", (EXTENSIONS_INTERFACE, "UserExtensionsEnabled")),
+			PROPERTIES_INTERFACE,
+		)
+		if not userExtensions:
+			log.info("LNVDA's GNOME Shell extension is left disabled: the user has turned extensions off")
+			return False
+		(enabled,) = _shellCall("EnableExtension", "(b)", GLib.Variant("(s)", (UUID,)))
+	except NotAvailable as e:
+		log.debug(f"GNOME Shell cannot say whether LNVDA's extension is enabled: {e}")
+		return False
+	log.info(f"LNVDA's GNOME Shell extension enabled: {enabled}")
+	return bool(enabled)
+
+
 def isAvailable() -> bool:
 	"""Whether the extension answers in this session, which is asked at most every AVAILABILITY_SECONDS."""
 	global _available
@@ -165,6 +244,12 @@ def isAvailable() -> bool:
 	except NotAvailable as e:
 		log.debug(f"Linda's GNOME Shell extension does not answer: {e}")
 		answered = False
+		if enableInstalled():
+			try:
+				_call("Get", "(v)", GLib.Variant("(ss)", (INTERFACE, "Version")), PROPERTIES_INTERFACE)
+				answered = True
+			except NotAvailable:
+				pass
 	_available = (now, answered)
 	return answered
 
@@ -306,6 +391,8 @@ class PointerWatch:
 			if not self._toldMissing:
 				self._toldMissing = True
 				log.info(f"Mouse tracking waits for Linda's GNOME Shell extension, version 2 or later: {e}")
+				# The next ask, after WATCH_RETRY_SECONDS, finds the extension once it is enabled.
+				enableInstalled()
 			self._scheduleRetry()
 			return
 		if not self.watching:
