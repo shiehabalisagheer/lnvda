@@ -43,6 +43,7 @@ import core
 import eventHandler
 import speech
 import ui
+import vision
 from linuxPlatform import inputHook
 from linuxPlatform.atspi import handler as atspiHandler
 from linuxPlatform.atspi.client import NodeGone
@@ -115,9 +116,14 @@ TYPED_ECHO_SECONDS = 0.5
 #: Milliseconds after Escape before the overview is looked at: the shell clears the search, or closes
 #: the overview, as it handles the key.
 ESCAPE_SETTLE_MS = 300
-#: Seconds within which the overview is not said again as it shows: GNOME 51 can give it a second
-#: show event as Super opens it, which would cut its words off after "Overview".
-OVERVIEW_REPEAT_SECONDS = 1.0
+#: Seconds after the overview is said within which it is not said again, and within which the shell's
+#: stage becoming the foreground does not cut it off: GNOME 51 activates its stage and focuses a panel
+#: inside the overview a moment after the overview shows, which cut its words off after "Overview" and
+#: said "Overview" again as the focus's ancestor.
+OVERVIEW_REPEAT_SECONDS = 2.0
+#: Levels above a focused object within which the overview around it is looked for: the panel GNOME 51
+#: focuses as the overview opens is a child of the overview's controls.
+OVERVIEW_FOCUS_LEVELS = 4
 #: Milliseconds the search's status label must keep its text before it is spoken: each keystroke
 #: renames it "Searching" and then, once the search has nothing, "No results".
 SEARCH_STATUS_SETTLE_MS = 300
@@ -525,6 +531,24 @@ def _isOverview(node) -> bool:
 		return False
 
 
+def _overviewAround(obj: NVDAObject) -> str | None:
+	"""The name of the showing overview that obj, a focused panel, is or lies in, or None. The overview
+	hides before the focus leaves it as it closes, so a focus in an overview that no longer shows is none.
+	"""
+	node = getattr(obj, "node", None)
+	c = atspiHandler.client()
+	try:
+		for _level in range(OVERVIEW_FOCUS_LEVELS + 1):
+			if node is None:
+				return None
+			if c.role(node) == "panel" and c.name(node).strip() and _isOverview(node):
+				return c.name(node).strip() if "showing" in c.states(node) else None
+			node = c.parent(node)
+	except NodeGone:
+		return None
+	return None
+
+
 def _focusIsInApp(appModule: appModuleHandler.AppModule) -> bool:
 	focus = api.getFocusObject()
 	if focus is None:
@@ -663,6 +687,14 @@ class AppModule(appModuleHandler.AppModule):
 		return None
 
 	def event_gainFocus(self, obj, nextHandler):
+		node = getattr(obj, "node", None)
+		if obj.role == controlTypes.Role.PANEL and obj.atspiName and node is not None and _isOverview(node):
+			# GNOME 51 can focus the overview itself as Super opens it, and as it closes the overview that
+			# opened with the session: it is said once as it shows, and not at all once hidden.
+			overview = _overviewAround(obj)
+			if overview:
+				self._sayOverviewOnce(overview)
+			return
 		if isinstance(obj, Stage):
 			if _isSwitcherModifierHeld():
 				choice = self._takePendingChoice(obj)
@@ -677,6 +709,12 @@ class AppModule(appModuleHandler.AppModule):
 				self._announceChoice(choice, popup=obj)
 				return
 			if _isSwitcherModifierHeld():
+				return
+			overview = _overviewAround(obj)
+			if overview:
+				# The panel GNOME 51 focuses as the overview opens says nothing of itself; the overview
+				# is said once, whether its show event came first or not, and not again as an ancestor.
+				self._sayOverviewOnce(overview)
 				return
 			text = _panelMessageText(obj)
 			if text:
@@ -732,12 +770,37 @@ class AppModule(appModuleHandler.AppModule):
 		except NodeGone:
 			return
 		if name:
-			now = time.monotonic()
-			if now - self._overviewSaidAt < OVERVIEW_REPEAT_SECONDS:
-				return
-			self._overviewSaidAt = now
-			self._cancelSearchStatus()
-			_sayOverview(name)
+			self._sayOverviewOnce(name)
+
+	def _overviewJustSaid(self) -> bool:
+		return time.monotonic() - self._overviewSaidAt < OVERVIEW_REPEAT_SECONDS
+
+	def _sayOverviewOnce(self, name: str) -> None:
+		if self._overviewJustSaid():
+			return
+		self._overviewSaidAt = time.monotonic()
+		self._cancelSearchStatus()
+		_sayOverview(name)
+
+	def event_focusEntered(self, obj, nextHandler):
+		"""The focus GNOME 51 puts inside the overview enters it, which said "Overview" as an ancestor: it is
+		said once as it shows, and not as it hides."""
+		node = getattr(obj, "node", None)
+		if obj.role == controlTypes.Role.PANEL and obj.atspiName and node is not None and _isOverview(node):
+			overview = _overviewAround(obj)
+			if overview:
+				self._sayOverviewOnce(overview)
+			return
+		nextHandler()
+
+	def event_foreground(self, obj, nextHandler):
+		"""The stage becomes the foreground a moment after the overview is said as Super opens it, which
+		would stop its words: the overview is left to finish."""
+		if isinstance(obj, Stage) and self._overviewJustSaid():
+			if vision.handler:
+				vision.handler.handleForeground(obj)
+			return
+		nextHandler()
 
 	def event_nameChange(self, obj, nextHandler):
 		if obj.role in LABEL_ROLES and _focusIsInApp(self) and _isSearchStatusOf(obj, api.getFocusObject()):

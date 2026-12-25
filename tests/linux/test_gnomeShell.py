@@ -1003,6 +1003,136 @@ result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
 	}, value
 
 
+def test_overviewIsSaidWholeAsGnome51FocusesInsideIt(tmp_path: Path):
+	"""GNOME 51, as Super opens the overview, shows it, then makes its stage the foreground and focuses an
+	unnamed panel inside the overview's controls. The foreground no longer stops the overview's words, and
+	the focus says nothing, where it said "Overview" again as its ancestor. When the focus comes first,
+	it says the overview, and the show event after it does not say it again, as when the overview itself is
+	focused. Past that moment the stage's foreground is NVDA's as before, and a focus left in the overview
+	as it closes, no longer showing, says nothing of it."""
+	value = _run(
+		tmp_path,
+		r"""
+import time
+
+import eventHandler
+import vision
+
+vision.handler = None
+gnome_shell._isSwitcherModifierHeld = lambda: False
+eventHandler.isPendingEvents = lambda *args, **kwargs: True
+
+
+def node(path):
+	return Node(":1.10", path, None)
+
+
+stageNode, overview, controls, entryBin, entry, text, workspaces = (
+	node(p) for p in ("/stage", "/ov", "/ov/c", "/ov/c/b", "/ov/c/b/e", "/ov/c/b/e/t", "/ov/c/ws")
+)
+parents = {
+	overview.key: stageNode,
+	controls.key: overview,
+	entryBin.key: controls,
+	entry.key: entryBin,
+	text.key: entry,
+	workspaces.key: controls,
+}
+roles = {stageNode.key: "window", text.key: "text"}
+firstChildren = {overview.key: controls, controls.key: entryBin, entryBin.key: entry, entry.key: text}
+
+
+class Client:
+	def parent(self, n):
+		return parents.get(n.key)
+
+	def role(self, n):
+		return roles.get(n.key, "panel")
+
+	def name(self, n):
+		return "Overview" if n == overview else ""
+
+	def states(self, n):
+		if n == overview and closed:
+			return frozenset()
+		return frozenset({"focusable", "showing"}) if n == entry else frozenset({"showing"})
+
+	def childAt(self, n, index):
+		return firstChildren.get(n.key) if index == 0 else None
+
+
+closed = False
+gnome_shell.atspiHandler.client = lambda: Client()
+gnome_shell._panelMessageText = lambda panel: ""
+
+
+class FakeStage(gnome_shell.Stage, FakeObj):
+	pass
+
+
+spoken = []
+cancelled = []
+ui.message = lambda text, **kw: spoken.append(text)
+speech.cancelSpeech = lambda: cancelled.append(True)
+passedOn = []
+stage = makeObj(FakeStage, controlTypes.Role.WINDOW, "Main stage", node=stageNode)
+overviewObj = makeObj(FakeObj, controlTypes.Role.PANEL, "Overview", node=overview)
+focused = makeObj(FakePanel, controlTypes.Role.PANEL, "", states={controlTypes.State.FOCUSED}, node=workspaces)
+
+# As GNOME 51 opens it: show, foreground, focus.
+app = FakeApp()
+app._searchStatusTimer = None
+app.event_show(overviewObj, lambda: passedOn.append("show"))
+app.event_foreground(stage, lambda: passedOn.append("foreground"))
+app.event_focusEntered(overviewObj, lambda: passedOn.append("entered"))
+app.event_gainFocus(focused, lambda: passedOn.append("focus"))
+inOrder = {"spoken": list(spoken), "cancelled": len(cancelled), "passedOn": list(passedOn)}
+
+# The focus before the show event.
+spoken.clear()
+passedOn.clear()
+app = FakeApp()
+app._searchStatusTimer = None
+app.event_gainFocus(focused, lambda: passedOn.append("focus"))
+app.event_show(overviewObj, lambda: passedOn.append("show"))
+focusFirst = {"spoken": list(spoken), "passedOn": list(passedOn)}
+
+# The overview itself focused as it opens says it once too.
+spoken.clear()
+app = FakeApp()
+app._searchStatusTimer = None
+overviewObj._states = {controlTypes.State.FOCUSED}
+app.event_gainFocus(overviewObj, lambda: passedOn.append("focus"))
+app.event_show(overviewObj, lambda: passedOn.append("show"))
+itself = list(spoken)
+
+# Long after the overview was said, the stage's foreground goes on to NVDA.
+passedOn.clear()
+app._overviewSaidAt = time.monotonic() - gnome_shell.OVERVIEW_REPEAT_SECONDS - 1
+app.event_foreground(stage, lambda: passedOn.append("foreground"))
+later = list(passedOn)
+
+# As Super closes it, the overview hides before the focus moves: that focus does not say it.
+spoken.clear()
+passedOn.clear()
+closed = True
+app._overviewSaidAt = time.monotonic() - gnome_shell.OVERVIEW_REPEAT_SECONDS - 1
+app.event_gainFocus(focused, lambda: passedOn.append("closing focus"))
+app.event_gainFocus(overviewObj, lambda: passedOn.append("closing overview"))
+app.event_focusEntered(overviewObj, lambda: passedOn.append("closing entered"))
+closing = {"spoken": list(spoken), "passedOn": list(passedOn)}
+result = {"inOrder": inOrder, "focusFirst": focusFirst, "itself": itself, "later": later, "closing": closing}
+""",
+	)
+	assert value == {
+		"inOrder": {"spoken": ["Overview, type to search"], "cancelled": 0, "passedOn": []},
+		"focusFirst": {"spoken": ["Overview, type to search"], "passedOn": []},
+		"itself": ["Overview, type to search"],
+		"later": ["foreground"],
+		"closing": {"spoken": [], "passedOn": []},
+	}, value
+
+
 def test_overviewSearchKeepsTypedCharactersAndEscapeSaysTheOverviewStillOpen(tmp_path: Path):
 	"""The first result the shell selects as a character is typed follows that character, which is not
 	cut off; one selected later cuts off what is being said, as before. Escape, which clears the search
