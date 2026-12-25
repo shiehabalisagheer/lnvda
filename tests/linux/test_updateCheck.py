@@ -138,6 +138,8 @@ class GitHub:
 	def __init__(self) -> None:
 		self.requests: list[tuple[str, str]] = []
 		self.release: dict | None = None
+		#: The newest releases, pre-releases included, newest first.
+		self.listed: list[dict] = []
 		self.package = PACKAGE
 		github = self
 
@@ -146,6 +148,11 @@ class GitHub:
 				github.requests.append((self.path, self.headers.get("User-Agent", "")))
 				if self.path == "/releases/latest" and github.release is not None:
 					data = json.dumps(github.release).encode()
+				elif self.path.startswith("/releases?"):
+					data = json.dumps(github.listed).encode()
+				elif self.path == "/error":
+					self.send_error(500)
+					return
 				elif self.path.startswith("/download/"):
 					data = github.package
 				else:
@@ -244,6 +251,8 @@ def test_aReleasesPackageIsReadByTheNameTheReleaseGivesIt(
 		for asset in github.release["assets"]
 		if asset["name"].endswith("_amd64.deb")
 	]
+	# a beta reads the newest releases, a stable release only the newest stable one
+	github.listed = [github.release]
 	done = run(tmp_path, ownDatabase(version=installed) + CHECK, SERVER=github.url)
 	done.assertClean()
 	assert (done.value and done.value["version"]) == offered
@@ -259,10 +268,57 @@ def test_theSameOrAnOlderReleaseIsNoUpdate(tmp_path: Path, github: GitHub, versi
 	assert done.value is None
 
 
-def test_noReleaseYetIsAnError(tmp_path: Path, github: GitHub):
-	"""GitHub answers 404 while the repository has no release, which the checker reports as an error,
-	and which an automatic check only tries again later."""
+def test_noStableReleaseYetIsNoUpdate(tmp_path: Path, github: GitHub):
+	"""GitHub answers 404 for the newest release while the repository has none but betas, which it leaves
+	out: there is nothing to offer yet, which the checker reports as no update, not as an error that
+	Help > Check for update would show and every automatic check would log."""
 	done = run(tmp_path, ownDatabase() + CHECK, SERVER=github.url)
+	done.assertClean()
+	assert done.value is None
+	assert github.requests == [("/releases/latest", "LNVDA update check")]
+
+
+@pytest.mark.parametrize(
+	("installed", "listed", "offered"),
+	[
+		pytest.param("2026.3.3~beta5", ["2026.3.3.Beta.6", "2026.3.2"], "2026.3.3~beta6", id="newer beta"),
+		pytest.param("2026.3.3~beta5", ["2026.3.3", "2026.3.3.Beta.6"], "2026.3.3", id="stable after it"),
+		pytest.param("2026.3.3~beta5", ["2026.3.3.Beta.5", "2026.3.2"], None, id="the newest beta"),
+		pytest.param("2026.3.3~beta5", [], None, id="no release"),
+	],
+)
+def test_aBetaIsToldOfTheNextBeta(
+	tmp_path: Path, github: GitHub, installed: str, listed: list[str], offered: str | None
+):
+	"""GitHub's newest release leaves out pre-releases, so a beta reads the newest releases with them."""
+	for name in listed:
+		fileName = f"lnvda_{name}.deb"
+		github.listed.append(
+			{
+				"tag_name": f"v{name}",
+				"html_url": f"{github.url}/releases/tag/v{name}",
+				"prerelease": "Beta" in name,
+				"assets": [
+					{"name": f"{name}.portable.tar.gz", "size": 1},
+					{
+						"name": fileName,
+						"size": 1,
+						"browser_download_url": f"{github.url}/download/{fileName}",
+					},
+				],
+			}
+		)
+	github.listed.append({"draft": True, "assets": [{"name": "lnvda_2027.1.deb", "size": 1}]})
+	done = run(tmp_path, ownDatabase(version=installed) + CHECK, SERVER=github.url)
+	done.assertClean()
+	assert (done.value and done.value["version"]) == offered
+	assert github.requests == [("/releases?per_page=20", "LNVDA update check")]
+
+
+def test_anotherFailureIsStillAnError(tmp_path: Path, github: GitHub):
+	"""A server error is still an error, which an automatic check only tries again later."""
+	github.publish(NEWER)
+	done = run(tmp_path, ownDatabase() + CHECK.replace('"/releases/latest"', '"/error"'), SERVER=github.url)
 	done.assertClean()
 	assert done.value == "HTTPError"
 
