@@ -149,6 +149,9 @@ def test_installsTheLayoutAndNothingElse(installed: Installed):
 		f"{PREFIX}/share/man/man1/linda.1",
 		f"{PREFIX}/share/man/man1/lnvda.1",
 		f"{PREFIX}/share/man/man1/linda-say.1",
+		# LNVDA's GNOME Shell extension, where GNOME Shell finds every user's extensions.
+		f"{PREFIX}/share/gnome-shell/extensions/linda@getlinda.github.io/extension.js",
+		f"{PREFIX}/share/gnome-shell/extensions/linda@getlinda.github.io/metadata.json",
 		*(f"{installed.libDir}/linda/{name}" for name in LIBRARIES),
 		f"{PREFIX}/libexec/linda/linda-keyd",
 		# With the prefix /usr, what lets Linda speak on GDM's login screen, where polkit and GDM look.

@@ -1777,7 +1777,7 @@ This can also be done in the [Tesseract OCR category](#Win10OcrSettings) of the 
 
 Recognition reads what is on the screen, so the content must be visible and not covered by another window.
 It is available in X11 sessions, where it can be used while [Screen Curtain](#VisionScreenCurtain) is enabled, and in GNOME's Wayland session, the one Ubuntu and Fedora start.
-In GNOME's Wayland session the screen is read through the desktop's screenshot portal, which GNOME provides, and the navigator object is found on the screen through NVDA's GNOME Shell extension, which must be installed and enabled.
+In GNOME's Wayland session the screen is read through the desktop's screenshot portal, which GNOME provides, and the navigator object is found on the screen through LNVDA's GNOME Shell extension. The package installs it, and LNVDA enables it the first time it needs it, unless you have turned extensions off. After installing or upgrading the package, sign out and back in once, since GNOME Shell only finds new extensions as it starts. The extension also lets mouse tracking follow the pointer in a GNOME Wayland session.
 Each recognition takes a screenshot of the whole desktop and removes its file once it is read.
 Other Wayland sessions let no program read the screen, so recognition is not available there.
 On screens whose contents are scaled up, such as with `GDK_SCALE=2`, the area that is recognized may not be the one of the navigator object.
