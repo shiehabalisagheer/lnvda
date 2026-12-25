@@ -460,7 +460,10 @@ def _getAvailableAddonsFromPath(
 	@param path: path from where to find addon directories.
 	"""
 	log.debug("Listing add-ons from %s", path)
-	for p in os.listdir(path):
+	# An updated add-on has its old directory, to be removed, and its new one, pending installation, which then
+	# takes the old one's place. So the pending ones come last: Windows lists names in alphabetical order, which
+	# does that, but a Linux file system lists them in an order of its own.
+	for p in sorted(os.listdir(path), key=lambda name: (name.endswith(ADDON_PENDINGINSTALL_SUFFIX), name)):
 		if p.endswith(DELETEDIR_SUFFIX):
 			if isFirstLoad and NVDAState.shouldWriteToDisk():
 				removeFailedDeletion(os.path.join(path, p))
