@@ -563,6 +563,18 @@ def _activeElsewhere(window: Node, x11Active: frozenset[int] | None) -> bool:
 	return bool(processID) and processID not in x11Active
 
 
+#: The toolkit of GNOME Shell's own objects, whose stage is the whole screen.
+SHELL_TOOLKIT = "clutter"
+
+
+def _isShellStage(c: Client, window: Node) -> bool:
+	"""Whether window is GNOME Shell's stage, which holds its top bar, overview and popups."""
+	try:
+		return c.toolkit(window).lower() == SHELL_TOOLKIT
+	except NodeGone:
+		return False
+
+
 def _scanForActiveWindow() -> Node | None:
 	"""The top-level that says it is active, asking every application that answers.
 
@@ -580,20 +592,33 @@ def _scanForActiveWindow() -> Node | None:
 	apps = applications()
 	apps.sort(key=lambda app: _clientModule.answeredSlowlyWithin(app.busName, BUSY_SECONDS))
 	x11Active = _x11ActiveProcesses()
+	shellStage = None
+	focusedStage = None
 	for app in apps:
 		try:
 			for window in c.children(app):
+				if focusedStage is None and _isShellStage(c, window) and "focused" in c.states(window):
+					focusedStage = window
 				if (
 					"active" in c.states(window)
 					and not wineArbitrator.shouldSuppressAtspiNode(window)
 					and not _activeElsewhere(window, x11Active)
 				):
+					if _isShellStage(c, window):
+						# GNOME Shell 51 leaves its stage active once it hands the keyboard to a window, as
+						# when the overview closes: a program's window that is active too has the focus.
+						shellStage = shellStage or window
+						continue
 					return window
 		except NodeGone:
 			continue
+	if shellStage is not None:
+		return shellStage
 	activePid = _x11ActiveWindowPid()
 	if activePid is None:
-		return None
+		# As GNOME Shell 51 starts a session, no window is active and its stage holds the keyboard: the
+		# desktop, or the overview, has the focus.
+		return focusedStage
 	candidates: list[Node] = []
 	for app in apps:
 		try:
@@ -1046,6 +1071,10 @@ def _searchFocusIn(window: Node) -> Node | None:
 	c = client()
 	try:
 		if "focused" in c.states(window):
+			# GNOME Shell's stage says it has the focus whatever of it does, as the overview's search
+			# entry or a panel in it: that is the focus.
+			if _isShellStage(c, window):
+				return c.firstMatchWithState(window, "focused") or window
 			return window
 		toolkit = c.toolkit(window)
 		if toolkit == "Qt":

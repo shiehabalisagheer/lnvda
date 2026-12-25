@@ -1003,6 +1003,87 @@ result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
 	}, value
 
 
+def test_theStageAsNvdasFirstFocusSaysTheOverviewOrTheDesktop(tmp_path: Path):
+	"""As LNVDA starts in a GNOME 51 session with no window active, GNOME Shell's stage is the focus: it says
+	the overview the session opened with, or "Desktop" on an empty desktop, where it said nothing and the
+	user had to move to hear anything. A later focus on the stage still says nothing."""
+	value = _run(
+		tmp_path,
+		r"""
+import eventHandler
+
+gnome_shell._isSwitcherModifierHeld = lambda: False
+
+
+def node(path):
+	return Node(":1.10", path, None)
+
+
+stageNode, group, overview, controls, entryBin, entry, text = (
+	node(p) for p in ("/stage", "/g", "/g/ov", "/g/ov/c", "/g/ov/c/b", "/g/ov/c/b/e", "/g/ov/c/b/e/t")
+)
+children = {stageNode.key: [group], group.key: [overview], overview.key: [controls]}
+firstChildren = {overview.key: controls, controls.key: entryBin, entryBin.key: entry, entry.key: text}
+showing = {"overview": True}
+
+
+class Client:
+	def role(self, n):
+		return "text" if n == text else "panel"
+
+	def name(self, n):
+		return {overview.key: "Overview", group.key: "Window group"}.get(n.key, "")
+
+	def states(self, n):
+		if n == overview:
+			return frozenset({"showing"}) if showing["overview"] else frozenset()
+		return frozenset({"focusable", "showing"}) if n == entry else frozenset({"showing"})
+
+	def childAt(self, n, index):
+		return firstChildren.get(n.key) if index == 0 else None
+
+
+gnome_shell.atspiHandler.client = lambda: Client()
+gnome_shell.childNodes = lambda n, limit=None: children.get(n.key, [])
+
+
+class FakeStage(gnome_shell.Stage, FakeObj):
+	pass
+
+
+spoken = []
+ui.message = lambda text, **kw: spoken.append(text)
+desktop = object()
+api.getDesktopObject = lambda: desktop
+focus = [desktop]
+api.getFocusObject = lambda: focus[0]
+stage = makeObj(FakeStage, controlTypes.Role.WINDOW, "Main stage", node=stageNode)
+
+
+def first():
+	spoken.clear()
+	app = FakeApp()
+	app._searchStatusTimer = None
+	app.event_gainFocus(stage, lambda: spoken.append("passed on"))
+	return list(spoken)
+
+
+result = {"overview": first()}
+showing["overview"] = False
+result["desktop"] = first()
+focus[0] = stage
+result["later"] = first()
+result["name"] = stage.name
+""",
+	)
+	assert value == {
+		"overview": ["Overview, type to search"],
+		"desktop": ["Desktop"],
+		"later": [],
+		"name": "Desktop",
+	}
+
+
 def test_overviewIsSaidWholeAsGnome51FocusesInsideIt(tmp_path: Path):
 	"""GNOME 51, as Super opens the overview, shows it, then makes its stage the foreground and focuses an
 	unnamed panel inside the overview's controls. The foreground no longer stops the overview's words, and

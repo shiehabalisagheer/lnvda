@@ -150,6 +150,11 @@ class ShellObject(NVDAObject):
 class Stage(ShellObject):
 	isPresentableFocusAncestor = False
 
+	def _get_name(self) -> str:
+		# Translators: The name of GNOME Shell's stage, which has the focus when no window does, as on an
+		# empty desktop after signing in, where NVDA on Windows says the desktop too.
+		return _("Desktop")
+
 
 def _notificationActions(node) -> list[tuple[str, object]]:
 	"""Named action buttons inside a message-list notification node, including hidden ones.
@@ -531,6 +536,29 @@ def _isOverview(node) -> bool:
 		return False
 
 
+def _showingOverviewIn(stage: NVDAObject) -> str | None:
+	"""The name of the overview showing on the stage, or None, searched through its first levels."""
+	node = getattr(stage, "node", None)
+	if node is None:
+		return None
+	c = atspiHandler.client()
+	nodes = [node]
+	try:
+		for _level in range(OVERVIEW_FOCUS_LEVELS):
+			nodes = [child for parent in nodes for child in childNodes(parent, limit=_PANEL_SCAN_LIMIT)]
+			for candidate in nodes:
+				if (
+					c.role(candidate) == "panel"
+					and c.name(candidate).strip()
+					and "showing" in c.states(candidate)
+					and _isOverview(candidate)
+				):
+					return c.name(candidate).strip()
+	except NodeGone:
+		return None
+	return None
+
+
 def _overviewAround(obj: NVDAObject) -> str | None:
 	"""The name of the showing overview that obj, a focused panel, is or lies in, or None. The overview
 	hides before the focus leaves it as it closes, so a focus in an overview that no longer shows is none.
@@ -700,6 +728,14 @@ class AppModule(appModuleHandler.AppModule):
 				choice = self._takePendingChoice(obj)
 				if choice is not None:
 					self._announceChoice(choice, popup=obj)
+			elif api.getFocusObject() is api.getDesktopObject():
+				# NVDA's first focus, as it starts while the shell has the keyboard and no window does:
+				# the overview that the session may open with, or else the empty desktop, is where the user is.
+				overview = _showingOverviewIn(obj)
+				if overview:
+					self._sayOverviewOnce(overview)
+				else:
+					ui.message(obj.name)
 			return
 		if isinstance(obj, UnnamedPanel):
 			choice = self._takePendingChoice(obj)
