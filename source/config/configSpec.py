@@ -209,6 +209,8 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	speakTypedWords = integer(default=0,min=0,max=2)
 	beepForLowercaseWithCapslock = boolean(default=true)
 	speakCommandKeys = boolean(default=false)
+	# Says copy, cut, paste, undo, redo and select all as their keys go to the program (Linux).
+	speakEditCommands = boolean(default=true)
 	speechInterruptForCharacters = boolean(default=true)
 	speechInterruptForEnter = boolean(default=true)
 	allowSkimReadingInSayAll = boolean(default=False)

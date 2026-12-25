@@ -22558,3 +22558,51 @@ msgid ""
 msgstr ""
 "تعذّر على LNVDA تثبيت التحديث. يمكنك تثبيته من الطرفية بالأمر:\n"
 "{command}"
+
+#. Translators: This is the label for a checkbox in the keyboard settings panel, which has NVDA say
+#. "copy", "paste", "undo" and the like as their shortcuts go to the program.
+msgid "Speak &editing commands such as copy, paste and undo"
+msgstr "نُطق أوامر التح&رير مثل النسخ واللصق والتراجع"
+
+#. Translators: Said on Linux as control+c goes to the program, which copies what is selected.
+msgctxt "editCommand"
+msgid "copy"
+msgstr "نسخ"
+
+#. Translators: Said on Linux as control+x goes to the program, which cuts what is selected.
+msgctxt "editCommand"
+msgid "cut"
+msgstr "قص"
+
+#. Translators: Said on Linux as control+v goes to the program, which pastes the clipboard.
+msgctxt "editCommand"
+msgid "paste"
+msgstr "لصق"
+
+#. Translators: Said on Linux as control+z goes to the program, which undoes the last change.
+msgctxt "editCommand"
+msgid "undo"
+msgstr "تراجع"
+
+#. Translators: Said on Linux as control+shift+z, or control+y where it redoes, goes to the
+#. program, which redoes what was undone.
+msgctxt "editCommand"
+msgid "redo"
+msgstr "إعادة"
+
+#. Translators: Said on Linux as control+a goes to the program, which selects everything.
+msgctxt "editCommand"
+msgid "select all"
+msgstr "تحديد الكل"
+
+#. Translators: Said on Linux once the program has put what was selected on the clipboard after
+#. control+c.
+msgctxt "editDone"
+msgid "copied"
+msgstr "تم النسخ"
+
+#. Translators: Said on Linux once the program has put what was selected on the clipboard after
+#. control+x.
+msgctxt "editDone"
+msgid "cut"
+msgstr "تم القص"

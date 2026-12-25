@@ -2044,6 +2044,13 @@ class KeyboardSettingsPanel(SettingsPanel):
 		self.bindHelpEvent("KeyboardSettingsSpeakCommandKeys", self.commandKeysCheckBox)
 		self.commandKeysCheckBox.SetValue(config.conf["keyboard"]["speakCommandKeys"])
 
+		# Translators: This is the label for a checkbox in the keyboard settings panel, which has NVDA say
+		# "copy", "paste", "undo" and the like as their shortcuts go to the program.
+		editCommandsText = _("Speak &editing commands such as copy, paste and undo")
+		self.editCommandsCheckBox = sHelper.addItem(wx.CheckBox(self, label=editCommandsText))
+		self.bindHelpEvent("KeyboardSettingsSpeakEditCommands", self.editCommandsCheckBox)
+		self.editCommandsCheckBox.SetValue(config.conf["keyboard"]["speakEditCommands"])
+
 		# Translators: This is the label for a checkbox in the
 		# keyboard settings panel.
 		alertForSpellingErrorsText = _("Play sound for &spelling errors while typing")
@@ -2106,6 +2113,7 @@ class KeyboardSettingsPanel(SettingsPanel):
 		config.conf["keyboard"]["allowSkimReadingInSayAll"] = self.skimReadingInSayAllCheckBox.IsChecked()
 		config.conf["keyboard"]["beepForLowercaseWithCapslock"] = self.beepLowercaseCheckBox.IsChecked()
 		config.conf["keyboard"]["speakCommandKeys"] = self.commandKeysCheckBox.IsChecked()
+		config.conf["keyboard"]["speakEditCommands"] = self.editCommandsCheckBox.IsChecked()
 		config.conf["keyboard"]["alertForSpellingErrors"] = self.alertForSpellingErrorsCheckBox.IsChecked()
 		config.conf["keyboard"]["handleInjectedKeys"] = self.handleInjectedKeysCheckBox.IsChecked()
 		config.conf["keyboard"]["multiPressTimeout"] = self.multiPressTimeoutEdit.GetValue()

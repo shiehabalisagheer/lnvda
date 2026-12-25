@@ -3227,6 +3227,14 @@ Key: NVDA+4
 
 When enabled, NVDA will announce all non-character keys you type on the keyboard. This includes key combinations such as control plus another letter.
 
+##### Speak editing commands such as copy, paste and undo {#KeyboardSettingsSpeakEditCommands}
+
+When enabled, which it is by default, LNVDA says the editing command as you press its shortcut: copy (control+c), cut (control+x), paste (control+v), undo (control+z), redo (control+shift+z, or control+y in office programs that redo with it) and select all (control+a).
+The shortcut reaches the program at once, as it does with the option off.
+On an X display, LNVDA says "copied" or "cut" only once the program has put what was selected on the clipboard, and nothing if nothing was copied.
+In a Wayland session a program may not watch the clipboard, so there LNVDA says the command ("copy", "cut") rather than whether it copied.
+Nothing is said in a terminal, where control+c stops the running program, at the login screen, or while "Speak command keys" is on, which already names these keys.
+
 ##### Play sound for spelling errors while typing {#KeyboardSettingsAlertForSpellingErrors}
 
 When enabled, a short buzzer sound will be played when a word you type contains a spelling error.
