@@ -1,7 +1,8 @@
 # Publishes an LNVDA release: builds the package from main and checks it on Ubuntu 24.04 and 26.04,
 # as ubuntu-deb does, then creates the tag and the release with the package as its asset. It runs
 # only when someone starts it by hand, from the Actions page or with
-#   gh workflow run release.yml -f tag=v2026.3.1-beta3 -f title="LNVDA 2026.3.1 Beta 3" -f notes=PATH
+#   gh workflow run release.yml -f tag=v2026.3.1-beta3 -f title="LNVDA 2026.3.1 Beta 3"
+# Its notes are the section of lnvda-changes.md headed by the release's title, which must have something in it.
 # A test release is marked as a pre-release, which LNVDA's update check passes over.
 name: release
 
@@ -14,10 +15,6 @@ on:
       title:
         description: "The release's title, such as LNVDA 2026.3.1 Beta 3; the package is named after it"
         required: true
-      notes:
-        description: "The release notes: a Markdown file in the repository. Empty: GitHub writes them from the merged pull requests"
-        required: false
-        default: ""
       prerelease:
         description: "A test release (Beta), which the update check does not offer"
         type: boolean
@@ -57,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-          NOTES: ${{ inputs.notes }}
+          TITLE: ${{ inputs.title }}
         run: |
           if [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "A release is made from main, not from $GITHUB_REF." >&2
@@ -74,10 +71,9 @@ jobs:
             echo "The tag $TAG already exists." >&2
             exit 1
           fi
-          if [ -n "$NOTES" ] && [ ! -f "$NOTES" ]; then
-            echo "The notes file $NOTES is not in the repository." >&2
-            exit 1
-          fi
+          # The notes are the release's section of lnvda-changes.md, found here so that a release with
+          # none stops before the package is built.
+          python3 -I tools/release-notes.py "$TITLE" lnvda-changes.md >/dev/null
 
   package:
     needs: check
@@ -101,7 +97,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           TITLE: ${{ inputs.title }}
-          NOTES: ${{ inputs.notes }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           # "LNVDA 2026.3.1 Beta 3" gives lnvda_2026.3.1.Beta.3.deb, as the earlier releases' packages.
@@ -113,12 +108,8 @@ jobs:
           dpkg-deb -x "$asset" unpacked
           python3 -I source/linuxPlatform/portableCopy.py unpacked "dist/$portable/lnvda"
           tar -C "dist/$portable" -czf "dist/$portable.tar.gz" lnvda
-          flags=(--target "$GITHUB_SHA" --title "$TITLE")
-          if [ -n "$NOTES" ]; then
-            flags+=(--notes-file "$NOTES")
-          else
-            flags+=(--generate-notes)
-          fi
+          python3 -I tools/release-notes.py "$TITLE" lnvda-changes.md >notes.md
+          flags=(--target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md)
           if [ "$PRERELEASE" = true ]; then
             flags+=(--prerelease --latest=false)
           else

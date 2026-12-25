@@ -30,6 +30,7 @@ Reports from real machines are worth a lot, from Wayland sessions above all: GNO
   nix develop . -c bash -c 'meson devenv -C build --workdir "$PWD" tests/linux/rig python3 -m pytest -q tests/linux/test_X.py'
   ```
 
+* A change that a user would notice adds its line to [lnvda-changes.md](./lnvda-changes.md), under the release it goes into: what is different for the user, in plain words. The release's page is that section, and a release with an empty one is not published.
 * Follow NVDA's style: tabs for indentation, and `ruff format .` and `ruff check .` clean.
 * LNVDA's own code writes nothing a person types to a log, at any level: no key names, key codes or characters. What NVDA's speech log records at the debug levels is the one exception, and it is left as NVDA has it.
 * Main is what people run as their screen reader, so every change goes through the same checks before it lands.
