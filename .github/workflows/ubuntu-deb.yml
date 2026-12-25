@@ -59,13 +59,15 @@ jobs:
       - name: Every module is installed and imports
         run: cd /tmp && /usr/lib/lnvda/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py" --source "$GITHUB_WORKSPACE/source"
       - name: The runner's directories are closed to other users, as a system's are
-        # The runner image leaves some directories, such as /usr/share, writable by their group, which the
-        # login screen's launcher rightly refuses to run from. Close each one it names, and nothing else.
+        # The runner image leaves /usr/share writable by its group, which the login screen's launcher
+        # rightly refuses to run from. Close each directory outside the package that it names; one of
+        # the package's own is a fault of the package, and fails the step.
         run: |
           for attempt in $(seq 50); do
             out=$(cd /tmp && /usr/bin/python3 -ISB /usr/lib/linda-gdm/launch.py --verify 2>&1) && exit 0
             path=$(sed -n 's/^LNVDA GDM: \(.*\) is writable by its group or by other users$/\1/p' <<<"$out")
             if [ -z "$path" ]; then echo "$out"; exit 1; fi
+            case "$path" in /usr/share/linda/* | /usr/lib/lnvda/* | /usr/lib/linda-gdm/*) echo "$out"; exit 1 ;; esac
             echo "Closing $path to its group and other users"
             sudo chmod go-w "$path"
           done
@@ -108,13 +110,15 @@ jobs:
       - name: Every module is installed and imports
         run: cd /tmp && /usr/lib/lnvda/bin/python3.12 -I -B "$GITHUB_WORKSPACE/packaging/ubuntu/check-installed.py" --source "$GITHUB_WORKSPACE/source"
       - name: The runner's directories are closed to other users, as a system's are
-        # The runner image leaves some directories, such as /usr/share, writable by their group, which the
-        # login screen's launcher rightly refuses to run from. Close each one it names, and nothing else.
+        # The runner image leaves /usr/share writable by its group, which the login screen's launcher
+        # rightly refuses to run from. Close each directory outside the package that it names; one of
+        # the package's own is a fault of the package, and fails the step.
         run: |
           for attempt in $(seq 50); do
             out=$(cd /tmp && /usr/bin/python3 -ISB /usr/lib/linda-gdm/launch.py --verify 2>&1) && exit 0
             path=$(sed -n 's/^LNVDA GDM: \(.*\) is writable by its group or by other users$/\1/p' <<<"$out")
             if [ -z "$path" ]; then echo "$out"; exit 1; fi
+            case "$path" in /usr/share/linda/* | /usr/lib/lnvda/* | /usr/lib/linda-gdm/*) echo "$out"; exit 1 ;; esac
             echo "Closing $path to its group and other users"
             sudo chmod go-w "$path"
           done
