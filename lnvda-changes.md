@@ -8,6 +8,12 @@ release it goes into: plain words on what is different, not how the code changed
 puts the section whose heading is the release's title, such as `## LNVDA 2026.3.3 Beta 7`, on the
 release's page, and stops if that section is missing or has nothing in it.
 
+## LNVDA 2026.3.3 Beta 8
+
+- **Typed words after a correction in the terminal:** with typed words spoken, a word you fix with
+  Backspace before ending it is said whole as you end it. Typing "احمج", removing the "ج" and typing
+  "د" says "احمد", where it said only "د". What you type at a password prompt is still not spoken.
+
 ## LNVDA 2026.3.3 Beta 7
 
 - **Focus at start on GNOME:** as LNVDA starts in a GNOME 51 session it says the window and control

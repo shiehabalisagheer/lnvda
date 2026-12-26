@@ -312,7 +312,18 @@ class EditableText(TextContainerObject, ScriptableObject):
 			speech.speakMessage(delChunk)
 		else:
 			speech.speakSpelling(delChunk)
+		typingWord = unit == textInfos.UNIT_CHARACTER and speech.isTypingWord()
 		self._caretScriptPostMovedHelper(None, gesture, newInfo)
+		if typingWord:
+			# A character corrected in the word being typed: the word goes on from what the field now
+			# holds before the caret, where it was forgotten and only what was typed after was said.
+			try:
+				before = newInfo.copy()
+				before.expand(textInfos.UNIT_LINE)
+				before.setEndPoint(newInfo, "endToStart")
+				speech.retakeTypedWord(before.text)
+			except Exception:  # noqa: BLE001
+				log.debugWarning("Cannot read the word being typed after a backspace", exc_info=True)
 
 	def script_caret_backspaceCharacter(self, gesture):
 		self._backspaceScriptHelper(textInfos.UNIT_CHARACTER, gesture)

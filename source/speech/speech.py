@@ -83,6 +83,11 @@ if typing.TYPE_CHECKING:
 
 _speechState: Optional["SpeechState"] = None
 _curWordChars: list[str] = []
+#: When the word being typed was last taken again from the text after a backspace, whose own typed
+#: backspace, if it comes after, has then nothing left to remove (Linux).
+_typedWordRetakenAt: float | None = None
+#: Seconds within which a typed backspace is the one the word was taken again for.
+TYPED_WORD_RETAKE_SECONDS = 1.0
 IDEOGRAPHIC_COMMA: Final[str] = "\u3001"
 _lastSpeech: tuple[SpeechSequence, characterProcessing.SymbolLevel | None] | None = None
 """Last spoken text and the symbol level with which it was spoken."""
@@ -1438,6 +1443,7 @@ def isFocusEditable() -> bool:
 
 
 def speakTypedCharacters(ch: str):
+	global _typedWordRetakenAt
 	typingIsProtected = api.isTypingProtected()
 	if typingIsProtected:
 		realChar = PROTECTED_CHAR
@@ -1446,8 +1452,15 @@ def speakTypedCharacters(ch: str):
 	if unicodedata.category(ch)[0] in "LMN":
 		_curWordChars.append(realChar)
 	elif ch == "\b":
-		# Backspace, so remove the last character from our buffer.
-		del _curWordChars[-1:]
+		if (
+			_typedWordRetakenAt is not None
+			and time.monotonic() - _typedWordRetakenAt <= TYPED_WORD_RETAKE_SECONDS
+		):
+			# The word was taken again from the text after this backspace removed the character.
+			_typedWordRetakenAt = None
+		else:
+			# Backspace, so remove the last character from our buffer.
+			del _curWordChars[-1:]
 	elif ch == "\u007f":
 		# delete character produced in some apps with control+backspace
 		return
@@ -3169,6 +3182,30 @@ def getTableInfoSpeech(
 #: The singleton _SpeechManager instance used for speech functions.
 #: @type: L{manager.SpeechManager}
 _manager = manager.SpeechManager()
+
+
+def isTypingWord() -> bool:
+	"""Whether a word is being built up with typed characters for speaking."""
+	return bool(_curWordChars)
+
+
+def retakeTypedWord(textBeforeCaret: str) -> None:
+	"""Takes the word being typed again from the text before the caret, after a backspace removed a
+	character of it, so that the word said as it ends is the word in the field and not only what was typed
+	after the backspace. The word is the run of letters, marks and digits that ends at the
+	caret, as typed characters build it.
+	"""
+	global _typedWordRetakenAt
+	if api.isTypingProtected():
+		del _curWordChars[-1:]
+	else:
+		word = []
+		for ch in reversed(textBeforeCaret):
+			if unicodedata.category(ch)[0] not in "LMN":
+				break
+			word.append(ch)
+		_curWordChars[:] = reversed(word)
+	_typedWordRetakenAt = time.monotonic()
 
 
 def clearTypedWordBuffer() -> None:
