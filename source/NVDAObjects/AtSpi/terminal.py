@@ -1371,7 +1371,11 @@ class VteTerminal(EnhancedTermTypedCharSupport):
 			speech.speakMessage(chunk)
 		else:
 			speech.speakSpelling(chunk)
+		typingWord = unit == textInfos.UNIT_CHARACTER and speech.isTypingWord()
 		self._caretScriptPostMovedHelper(None, gesture, newInfo)
+		if typingWord:
+			# Moving the caret forgets the word being typed; the shell has only taken a letter off it.
+			speech.retakeTypedWord(text[lineStart:start])
 
 	def _deleteScriptHelper(self, unit, gesture) -> None:
 		if not self._cursorIsDrawn():
