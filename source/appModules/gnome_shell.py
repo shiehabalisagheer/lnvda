@@ -592,6 +592,12 @@ class AppModule(appModuleHandler.AppModule):
 	#: for example after all windows have been hidden (issue #104).
 	backgroundEvents = frozenset({"stateChange", "nameChange"})
 
+	#: Whether the focus has just come into the shell from another program, or from nothing as NVDA starts.
+	_focusFromElsewhere = False
+
+	def event_appModule_gainFocus(self) -> None:
+		self._focusFromElsewhere = True
+
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
 		role = obj.role
 		if _isStage(obj):
@@ -715,6 +721,8 @@ class AppModule(appModuleHandler.AppModule):
 		return None
 
 	def event_gainFocus(self, obj, nextHandler):
+		cameFromElsewhere = self._focusFromElsewhere
+		self._focusFromElsewhere = False
 		node = getattr(obj, "node", None)
 		if obj.role == controlTypes.Role.PANEL and obj.atspiName and node is not None and _isOverview(node):
 			# GNOME 51 can focus the overview itself as Super opens it, and as it closes the overview that
@@ -728,9 +736,10 @@ class AppModule(appModuleHandler.AppModule):
 				choice = self._takePendingChoice(obj)
 				if choice is not None:
 					self._announceChoice(choice, popup=obj)
-			elif api.getFocusObject() is api.getDesktopObject():
-				# NVDA's first focus, as it starts while the shell has the keyboard and no window does:
-				# the overview that the session may open with, or else the empty desktop, is where the user is.
+			elif cameFromElsewhere:
+				# The focus came to the stage from outside the shell: no window has the keyboard, as when
+				# NVDA starts on an empty desktop or the last window closes. The overview that the session
+				# may open with, or else the empty desktop, is where the user is.
 				overview = _showingOverviewIn(obj)
 				if overview:
 					self._sayOverviewOnce(overview)
