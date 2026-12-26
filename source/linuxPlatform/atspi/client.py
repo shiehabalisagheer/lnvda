@@ -474,9 +474,14 @@ class Client:
 		if _hasNoBus or node.busName in _refused:
 			raise NodeGone(node.busName)
 		try:
-			return Atspi.Accessible.get_process_id(node.ref)
+			processID = Atspi.Accessible.get_process_id(node.ref)
 		except GLib.Error as e:
 			raise NodeGone(e.message) from None
+		if not 0 < processID < 2**31:
+			# libatspi gives (guint)-1, with no error, where the bus cannot name the process, as for an
+			# application whose connection the bus's daemon does not know.
+			raise NodeGone(f"{node.busName} has no process the bus can name")
+		return processID
 
 	def parent(self, node: Node) -> Node | None:
 		return self.node(call(node, Atspi.Accessible.get_parent))
