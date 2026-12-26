@@ -10,9 +10,11 @@ release's page, and stops if that section is missing or has nothing in it.
 
 ## LNVDA 2026.3.3 Beta 8
 
+- **Back to the desktop on GNOME:** when you close or minimise the last window, LNVDA says "Desktop",
+  where it said nothing. Arrow keys then move among the desktop's icons as before. (#83)
 - **Typed words after a correction in the terminal:** with typed words spoken, a word you fix with
   Backspace before ending it is said whole as you end it. Typing "احمج", removing the "ج" and typing
-  "د" says "احمد", where it said only "د". What you type at a password prompt is still not spoken.
+  "د" says "احمد", where it said only "د". What you type at a password prompt is still not spoken. (#84)
 
 ## LNVDA 2026.3.3 Beta 7
 

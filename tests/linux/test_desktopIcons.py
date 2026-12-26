@@ -165,6 +165,33 @@ def test_desktopIconsSayTheirPlaceInTheGrid(tmp_path: Path) -> None:
 	}, done.value
 
 
+WINDOW_CODE = """
+	import ui
+	from appModules import ding
+
+	spoken = []
+	ui.message = lambda text, **kwargs: spoken.append(text)
+	passedOn = []
+	app = object.__new__(ding.AppModule)
+	window = object.__new__(ding.DesktopWindow)
+	window._propertyCache = {}
+	app.event_gainFocus(window, lambda: passedOn.append("window"))
+	icon = object.__new__(ding.DesktopIcon)
+	icon._propertyCache = {}
+	app.event_gainFocus(icon, lambda: passedOn.append("icon"))
+	result = {"spoken": spoken, "passedOn": passedOn, "name": window.name}
+"""
+
+
+def test_theIconsWindowFocusedWithNoIconIsTheDesktop(tmp_path: Path) -> None:
+	"""As the last window closes, the monitor's window of icons is activated with no icon focused: it is
+	said as the desktop, where its title, the extension's own, was said or nothing at all. An icon is
+	said as before."""
+	done = harness.runChild(tmp_path, WINDOW_CODE, prepare="config", timeout=120)
+	done.assertClean()
+	assert done.value == {"spoken": ["Desktop"], "passedOn": ["icon"], "name": "Desktop"}
+
+
 SESSION_CONFIG = harness.HERE / "fixtures" / "sessionConfig" / "nvda.ini"
 #: Seconds from starting LNVDA to its first words; a start under the rig takes about three.
 STARTUP_BOUND = 60.0

@@ -16,10 +16,15 @@ below the icon's container, as above. In Ubuntu 26.04 it is the container itself
 icon with its kind after it ("Home Folder"). From Ubuntu 26.10 the extension is built on GTK 4: the
 icon is an empty focusable box at the end of its container, with GTK's label role, which would be read
 as a line of text. Each is read the same way, as a list item with its place.
+
+When the last window closes, or is minimised, the monitor's window is activated with no icon focused: the
+window itself is then the focus. It is read as the desktop, as NVDA says on Windows, where its title
+("Desktop Icons 1") would be said, or nothing at all.
 """
 
 import appModuleHandler
 import controlTypes
+import ui
 from linuxPlatform.atspi import client as atspiClient
 from linuxPlatform.atspi.client import AppHung, Node, NodeGone
 from NVDAObjects.AtSpi import AtSpi
@@ -111,8 +116,20 @@ class DesktopIcon(AtSpi):
 		return {"indexInGroup": icons.index(self.node) + 1, "similarItemsInGroup": len(icons)}
 
 
+class DesktopWindow(AtSpi):
+	"""A monitor's window of icons, which is the focus when no icon is."""
+
+	def _get_name(self) -> str:
+		# Translators: The name of the window of the desktop's icons, which has the focus when no window
+		# of a program does and no icon is focused, as when the last window closes.
+		return _("Desktop")
+
+
 class AppModule(appModuleHandler.AppModule):
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
+		if isinstance(obj, AtSpi) and obj.atspiRole == "frame" and obj.atspiParentRole == "application":
+			clsList.insert(0, DesktopWindow)
+			return
 		if (
 			isinstance(obj, AtSpi)
 			and obj.atspiRole in ("filler", "label")
@@ -124,3 +141,10 @@ class AppModule(appModuleHandler.AppModule):
 	def event_focusEntered(self, obj, nextHandler):
 		# The grid, the icons' boxes and the monitor's window: none names anything the user chose.
 		pass
+
+	def event_gainFocus(self, obj, nextHandler):
+		if isinstance(obj, DesktopWindow):
+			# Said alone: its role and the boxes in it name nothing for the user.
+			ui.message(obj.name)
+			return
+		nextHandler()
