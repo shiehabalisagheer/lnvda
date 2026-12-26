@@ -8,6 +8,11 @@ release it goes into: plain words on what is different, not how the code changed
 puts the section whose heading is the release's title, such as `## LNVDA 2026.3.3 Beta 7`, on the
 release's page, and stops if that section is missing or has nothing in it.
 
+## LNVDA 2026.3.3 Beta 8
+
+- **Back to the desktop on GNOME:** when you close or minimise the last window, LNVDA says "Desktop",
+  where it said nothing. Arrow keys then move among the desktop's icons as before.
+
 ## LNVDA 2026.3.3 Beta 7
 
 - **Focus at start on GNOME:** as LNVDA starts in a GNOME 51 session it says the window and control

@@ -1003,10 +1003,12 @@ result = {"queued": queued, "spoken": spoken, "passedOn": passedOn}
 	}, value
 
 
-def test_theStageAsNvdasFirstFocusSaysTheOverviewOrTheDesktop(tmp_path: Path):
-	"""As LNVDA starts in a GNOME 51 session with no window active, GNOME Shell's stage is the focus: it says
-	the overview the session opened with, or "Desktop" on an empty desktop, where it said nothing and the
-	user had to move to hear anything. A later focus on the stage still says nothing."""
+def test_theStageFocusedFromElsewhereSaysTheOverviewOrTheDesktop(tmp_path: Path):
+	"""When the focus comes to GNOME Shell's stage from outside the shell, no window has the keyboard: as
+	LNVDA starts in a GNOME 51 session with no window active, or as the last window closes. It says the
+	overview the session opened with, or "Desktop" on an empty desktop, where it said nothing and the user
+	had to move to hear anything. A focus on the stage from within the shell, as a menu closes, still says
+	nothing."""
 	value = _run(
 		tmp_path,
 		r"""
@@ -1053,33 +1055,31 @@ class FakeStage(gnome_shell.Stage, FakeObj):
 
 spoken = []
 ui.message = lambda text, **kw: spoken.append(text)
-desktop = object()
-api.getDesktopObject = lambda: desktop
-focus = [desktop]
-api.getFocusObject = lambda: focus[0]
 stage = makeObj(FakeStage, controlTypes.Role.WINDOW, "Main stage", node=stageNode)
+app = FakeApp()
+app._searchStatusTimer = None
 
 
-def first():
+def focusStage(fromElsewhere):
 	spoken.clear()
-	app = FakeApp()
-	app._searchStatusTimer = None
+	if fromElsewhere:
+		# NVDA tells the app module as the focus enters its program, before the focus event.
+		app.event_appModule_gainFocus()
 	app.event_gainFocus(stage, lambda: spoken.append("passed on"))
 	return list(spoken)
 
 
-result = {"overview": first()}
+result = {"overview": focusStage(True)}
 showing["overview"] = False
-result["desktop"] = first()
-focus[0] = stage
-result["later"] = first()
+result["desktop"] = focusStage(True)
+result["within the shell"] = focusStage(False)
 result["name"] = stage.name
 """,
 	)
 	assert value == {
 		"overview": ["Overview, type to search"],
 		"desktop": ["Desktop"],
-		"later": [],
+		"within the shell": [],
 		"name": "Desktop",
 	}
 
